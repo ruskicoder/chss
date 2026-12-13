@@ -20,6 +20,15 @@ function walk(dir: string): string[] {
   return out;
 }
 
+/** The shell cache version: sha256 over the worker template and each precached file's path and content. */
+export function swVersion(template: Buffer | string, files: [string, Buffer | string][]): string {
+  const hash = createHash('sha256').update(template);
+  for (const [name, content] of [...files].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) {
+    hash.update(name).update('\0').update(content).update('\0');
+  }
+  return hash.digest('hex').slice(0, 12);
+}
+
 export function swPrecache(): Plugin {
   let config: ResolvedConfig;
   return {
@@ -35,9 +44,10 @@ export function swPrecache(): Plugin {
         .filter((f) => !SKIP.some((re) => re.test(f)))
         .sort();
       const swPath = join(outDir, 'sw.js');
-      const hash = createHash('sha256').update(readFileSync(swPath));
-      for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
-      const version = hash.digest('hex').slice(0, 12);
+      // VERSION is a hash of the content of every precached file (index.html,
+      // the bundles, Stockfish, the opening book, ...) and of the worker
+      // template, so any change to the app gives a new shell cache name.
+      const version = swVersion(readFileSync(swPath), files.map((f) => [f, readFileSync(join(outDir, f))]));
       const list = ['./', ...files.filter((f) => f !== 'index.html').map((f) => './' + f)];
       const all = walk(outDir).map((p) => relative(outDir, p).split(sep).join('/'));
       const maiaHash = createHash('sha256');
