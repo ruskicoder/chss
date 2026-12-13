@@ -5,8 +5,9 @@
 //
 // Output: { "source": ..., "names": [[eco, name], ...], "pos": { key: index } }
 // Positions that end a named line get that line's name. Positions passed
-// through on the way get the name of the shortest line through them, unless
-// they have a name of their own.
+// through on the way, without a name of their own, get the name of the
+// nearest named position before them on the line (or, if there is none, of
+// the shortest line through them).
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,20 +32,29 @@ for (const f of ['a', 'b', 'c', 'd', 'e']) {
 
 const names = [];
 const exact = new Map();
-const passed = new Map(); // key -> { idx, plies }
-for (const r of rows) {
+const lines = rows.map((r) => {
   const idx = names.push([r.eco, r.name]) - 1;
   const chess = new Chess();
   const sans = r.pgn.replace(/\d+\.(\.\.)?/g, ' ').split(/\s+/).filter(Boolean);
-  sans.forEach((san, i) => {
+  const keys = sans.map((san) => {
     chess.move(san);
-    const k = key(chess.fen());
-    if (i === sans.length - 1) {
-      if (!exact.has(k)) exact.set(k, idx);
-    } else {
-      const p = passed.get(k);
-      if (!p || p.plies > sans.length) passed.set(k, { idx, plies: sans.length });
+    return key(chess.fen());
+  });
+  if (!exact.has(keys[keys.length - 1])) exact.set(keys[keys.length - 1], idx);
+  return { idx, keys };
+});
+// Second pass: name the positions passed through.
+const passed = new Map(); // key -> { idx, rank } (rank 0: named ancestor, else line length)
+for (const { idx, keys } of lines) {
+  let ancestor = -1;
+  keys.slice(0, -1).forEach((k) => {
+    if (exact.has(k)) {
+      ancestor = exact.get(k);
+      return;
     }
+    const cand = ancestor >= 0 ? { idx: ancestor, rank: 0 } : { idx, rank: keys.length };
+    const p = passed.get(k);
+    if (!p || cand.rank < p.rank) passed.set(k, cand);
   });
 }
 
