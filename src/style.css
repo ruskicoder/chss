@@ -4,6 +4,8 @@ html, body { margin: 0; }
 body {
   --accent: #81b64c;
   --accent-text: #a3d16b;
+  /* Darker accent for white text (5:1). */
+  --accent-strong: #4a7a22;
   --bg: #302e2b;
   --panel: #262421;
   --panel-2: #211f1c;
@@ -111,7 +113,7 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,
 /* Players */
 .player { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-height: 46px; }
 .player .av { width: 34px; height: 34px; border-radius: 4px; background: #5b5853; display: grid; place-items: center; font-weight: 800; flex: none; }
-.player.you .av { background: var(--accent); color: #fff; }
+.player.you .av { background: var(--accent-strong); color: #fff; }
 .player .nm { font-weight: 700; }
 .player .rt { opacity: .7; font-weight: 400; }
 .thinking { font-size: 12px; opacity: .85; }
@@ -144,12 +146,12 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,
 /* Widgets */
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; background: rgba(0, 0, 0, .25); padding: 3px; border-radius: 8px; }
 .seg button { border: 0; background: transparent; min-height: 32px; padding: 6px 4px; border-radius: 6px; font-weight: 600; opacity: .85; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; opacity: 1; }
+.seg button[aria-pressed="true"] { background: var(--accent-strong); color: #fff; opacity: 1; box-shadow: inset 0 -2px 0 var(--accent); }
 .seg button:disabled { opacity: .4; cursor: default; }
 .btn { border: 0; border-radius: 6px; min-height: 36px; padding: 8px 14px; font-weight: 700; background: rgba(255, 255, 255, .1); }
 .btn:hover { background: rgba(255, 255, 255, .16); }
-.btn.primary { background: #5d8a2f; color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
-.btn.primary:hover { background: #6a9a37; }
+.btn.primary { background: var(--accent-strong); color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+.btn.primary:hover { background: #3f6c1c; }
 .btn.sm { min-height: 28px; padding: 4px 10px; font-size: 13px; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; min-height: 32px; border: 0; background: transparent; text-align: left; width: 100%; }
 .toggle .sw { width: 36px; height: 20px; border-radius: 10px; background: #6b6862; position: relative; flex: none; }
@@ -192,7 +194,7 @@ select option { background: #262421; }
 .lines .sc.w { background: #f4f4f2; color: #333; }
 .lines .sc.b { background: #403d39; color: #eee; }
 .lines .pv { display: flex; flex-wrap: wrap; gap: 0 2px; }
-.lines .pv button { border: 0; background: transparent; padding: 2px 3px; border-radius: 3px; min-height: 24px; }
+.lines .pv button { border: 0; background: transparent; padding: 2px 3px; border-radius: 3px; min-height: 24px; min-width: 24px; }
 .lines .pv button:hover { background: rgba(255, 255, 255, .12); }
 .lines .pv .no { opacity: .6; padding: 2px 0 2px 3px; }
 .lines .empty { opacity: .7; padding: 6px 0; }
