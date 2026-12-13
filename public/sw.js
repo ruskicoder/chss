@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     // Network first so a new deploy shows at once; the cached shell offline.
     event.respondWith(
-      fetch(req).catch(() => caches.match('./', { ignoreSearch: true }).then((r) => r || caches.match(req))),
+      fetch(req).catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true }).then((r) => r || caches.match(req, { ignoreVary: true }))),
     );
     return;
   }
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
   if (isMaiaRuntime(path)) {
     event.respondWith(
       caches.open(RUNTIME).then((c) =>
-        c.match(req).then(
+        c.match(req, { ignoreVary: true }).then(
           (hit) =>
             hit ||
             fetch(req).then((res) => {
@@ -69,5 +69,5 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)));
+  event.respondWith(caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(req)));
 });

@@ -542,7 +542,7 @@ export function startApp(): void {
     const actions = $('maiaActions');
     const maiaStyle = MAIA_STYLES.includes(settings.style);
     const s = humanState.status;
-    box.classList.remove('err');
+    box.classList.remove('bad');
     prog.hidden = true;
     actions.innerHTML = '';
     box.hidden = !(settings.mode === 'bot' && maiaStyle && (s === 'downloading' || s === 'loading' || s === 'error' || fallback));
@@ -554,13 +554,13 @@ export function startApp(): void {
     } else if (s === 'loading') {
       msg.textContent = 'Starting the human model…';
     } else if (s === 'error' || fallback) {
-      box.classList.add('err');
+      box.classList.add('bad');
       const why = humanState.message ? ` (${humanState.message})` : '';
       const now =
         fallback === 'god' ? 'The bot now plays God (Stockfish, full strength).' : fallback === 'limited' ? `The bot now plays Stockfish at limited strength, about ${Math.max(engine.eloRange[0], settings.rating)}.` : '';
       msg.textContent = `The human model is not available${why}. ${now}`.trim();
       actions.innerHTML =
-        `<button type="button" class="btn sm" data-maia="limited" aria-pressed="${fallback === 'limited'}">Stockfish, limited strength</button>` +
+        `<button type="button" class="btn sm" data-maia="limited" aria-pressed="${fallback === 'limited'}">Stockfish (limited)</button>` +
         `<button type="button" class="btn sm" data-maia="god" aria-pressed="${fallback === 'god'}">God</button>` +
         '<button type="button" class="btn sm" data-maia="retry">Retry</button>';
       if (settings.rating < engine.eloRange[0] && fallback === 'limited')

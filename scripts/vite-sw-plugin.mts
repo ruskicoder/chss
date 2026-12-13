@@ -32,11 +32,11 @@ export function swPrecache(): Plugin {
         .map((p) => relative(outDir, p).split(sep).join('/'))
         .filter((f) => !SKIP.some((re) => re.test(f)))
         .sort();
-      const hash = createHash('sha256');
+      const swPath = join(outDir, 'sw.js');
+      const hash = createHash('sha256').update(readFileSync(swPath));
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
       const version = hash.digest('hex').slice(0, 12);
       const list = ['./', ...files.filter((f) => f !== 'index.html').map((f) => './' + f)];
-      const swPath = join(outDir, 'sw.js');
       const sw = readFileSync(swPath, 'utf8')
         .replace('__CHSS_VERSION__', version)
         .replace("['__CHSS_PRECACHE__']", JSON.stringify(list));

@@ -135,7 +135,7 @@ export function feedbackText(rec: MoveRecord): { title: string; detail: string }
   else if (BAD_LABELS.includes(rec.label) && rec.bestBefore) {
     detail = `Best was ${rec.bestBefore.san}, ${formatScore(rec.bestBefore)}.`;
     if (rec.label === 'miss') detail = `The opponent's last move could be punished. ${detail}`;
-  } else if (rec.evalAfter) detail = `Evaluation ${formatScore(rec.evalAfter)}.`;
+  } else if (rec.evalAfter && rec.evalAfter.mate !== 0) detail = `Evaluation ${formatScore(rec.evalAfter)}.`;
   return { title, detail };
 }
 
