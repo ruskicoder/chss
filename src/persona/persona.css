@@ -1,0 +1,77 @@
+/* Persona UI: chat bubble and bot picker. Matches Draft A (dark panels, green accent).
+   Text on these backgrounds is 4.5:1 or better; persona colours are checked in test/persona.test.ts. */
+.pc-chat, .pc-picker {
+  --pc-bg: #2e2b28;
+  --pc-panel: #262421;
+  --pc-fg: #e8e6e3;
+  --pc-muted: #b4b0aa;
+  --pc-accent: #81b64c;
+  --pc-color: #81b64c;
+  color: var(--pc-fg);
+  font: inherit;
+}
+.pc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* Chat bubble */
+.pc-chat { display: flex; flex-direction: column; gap: 4px; }
+.pc-chat-row { display: flex; align-items: flex-start; gap: 8px; }
+.pc-chat-av { width: 40px; height: 40px; flex: none; border-radius: 8px; overflow: hidden; background: #3a3733; box-shadow: 0 0 0 2px var(--pc-color); }
+.pc-chat-av svg { display: block; width: 100%; height: 100%; }
+.pc-chat-av:empty { box-shadow: none; }
+/* The slot keeps its height when the bubble fades, so nothing below moves. */
+.pc-chat-slot { flex: 1; min-width: 0; height: 4.6em; position: relative; }
+.pc-chat-bubble {
+  position: absolute; inset: 0 auto auto 0; max-width: 100%;
+  background: var(--pc-bg); border: 1px solid rgba(255, 255, 255, .08); border-left: 3px solid var(--pc-color);
+  border-radius: 4px 10px 10px 10px; padding: 5px 10px 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+  opacity: 0; visibility: hidden; transform: translateY(2px);
+  transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s;
+}
+.pc-chat-bubble::before {
+  content: ""; position: absolute; left: -9px; top: 8px; border: 6px solid transparent; border-right-color: var(--pc-color); border-left-width: 0;
+}
+.pc-chat-bubble.pc-show { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .2s ease, visibility 0s; }
+.pc-chat-name { display: block; font-size: 12px; font-weight: 800; color: var(--pc-color); line-height: 1.2; }
+.pc-chat-text { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.35; }
+.pc-chat-logbtn {
+  flex: none; min-width: 28px; min-height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px;
+  background: rgba(255, 255, 255, .08); color: var(--pc-fg); cursor: pointer; padding: 0;
+}
+.pc-chat-logbtn:hover { background: rgba(255, 255, 255, .15); }
+.pc-chat-logbtn[aria-expanded="true"] { background: rgba(129, 182, 76, .25); box-shadow: inset 0 -2px 0 var(--pc-accent); }
+.pc-chat-logbtn svg { width: 16px; height: 16px; }
+.pc-chat-log {
+  list-style: none; margin: 0 0 0 48px; padding: 6px 8px; max-height: 160px; overflow-y: auto; scrollbar-width: thin;
+  background: var(--pc-panel); border: 1px solid rgba(255, 255, 255, .08); border-radius: 6px; font-size: 13px;
+}
+.pc-chat-log li { padding: 3px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
+.pc-chat-log li:first-child { border-top: 0; }
+.pc-chat-log .pc-log-name { font-weight: 700; margin-right: 4px; }
+.pc-chat-log .pc-empty { color: var(--pc-muted); }
+.pc-chat.pc-muted .pc-chat-av { opacity: .55; }
+.pc-chat :focus-visible, .pc-picker :focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
+
+/* Bot picker */
+.pc-picker { display: flex; flex-direction: column; gap: 8px; }
+.pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pc-card {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 64px; min-width: 24px; padding: 8px 10px; text-align: left;
+  border: 2px solid transparent; border-radius: 8px; background: rgba(255, 255, 255, .06); color: var(--pc-fg); cursor: pointer; font: inherit;
+}
+.pc-card:hover { background: rgba(255, 255, 255, .11); }
+.pc-card[aria-checked="true"] { border-color: var(--pc-accent); background: rgba(129, 182, 76, .16); }
+.pc-card[aria-checked="true"]::after {
+  content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--pc-accent);
+}
+.pc-card-av { width: 44px; height: 44px; flex: none; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 2px var(--pc-color); }
+.pc-card-av svg { display: block; width: 100%; height: 100%; }
+.pc-card-txt { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.pc-card-name { font-weight: 800; line-height: 1.2; }
+.pc-card-title { font-size: 12px; color: var(--pc-muted); line-height: 1.25; }
+.pc-card-meta { font-size: 12px; font-weight: 700; color: var(--pc-fg); font-variant-numeric: tabular-nums; }
+.pc-card-meta span + span::before { content: "\00a0\00b7\00a0"; color: var(--pc-muted); }
+.pc-bio { margin: 0; font-size: 13px; color: var(--pc-fg); background: var(--pc-bg); border-left: 3px solid var(--pc-color); border-radius: 4px; padding: 6px 10px; min-height: 3.4em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-chat-bubble, .pc-chat-bubble.pc-show { transition: none; transform: none; }
+}
