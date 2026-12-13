@@ -329,24 +329,29 @@ export function startApp(): void {
 
   // Rendering -----------------------------------------------------------------
 
-  function arrow(uci: Uci, brush: string): DrawShape | null {
+  function arrow(uci: Uci, brush: string): DrawShape[] {
     const m = parseUci(uci);
-    return m ? { orig: m.from as Key, dest: m.to as Key, brush } : null;
+    if (!m) return [];
+    const width = brush === 'best' ? 13 : 12;
+    return [
+      { orig: m.from as Key, dest: m.to as Key, brush: 'edge', modifiers: { lineWidth: width } },
+      { orig: m.from as Key, dest: m.to as Key, brush },
+    ];
   }
 
   function shapes(): DrawShape[] {
-    const out: (DrawShape | null)[] = [];
+    const out: DrawShape[] = [];
     const fen = store.fen;
     const h = help();
     if (!store.result().over) {
       const mine = settings.mode === 'manual' || store.turn() === store.userColor;
-      if (h.hint && mine && analysis?.fen === fen && analysis.lines[0]) out.push(arrow(analysis.lines[0].pv[0], 'best'));
-      if (h.threat && threat?.fen === fen) out.push(arrow(threat.uci, 'threat'));
-      if (h.humanArrow && humanTop?.fen === fen) out.push(arrow(humanTop.uci, 'human'));
+      if (h.hint && mine && analysis?.fen === fen && analysis.lines[0]) out.push(...arrow(analysis.lines[0].pv[0], 'best'));
+      if (h.threat && threat?.fen === fen) out.push(...arrow(threat.uci, 'threat'));
+      if (h.humanArrow && humanTop?.fen === fen) out.push(...arrow(humanTop.uci, 'human'));
     }
     const cur = store.current;
     if (settings.labels && cur?.label) out.push({ orig: cur.uci.slice(2, 4) as Key, customSvg: { html: badgeSvg(cur.label) } });
-    return out.filter((s): s is DrawShape => !!s);
+    return out;
   }
 
   function renderShapes(): void {
@@ -694,10 +699,9 @@ export function startApp(): void {
   $('fbShowBest').addEventListener('click', () => {
     const rec = store.current;
     if (!rec?.bestBefore) return;
-    const a = arrow(rec.bestBefore.uci, 'best');
     showPreview({
       fen: rec.fenBefore,
-      shapes: a ? [a] : [],
+      shapes: arrow(rec.bestBefore.uci, 'best'),
       text: `Best was ${rec.bestBefore.san}, ${formatScore(rec.bestBefore)}.`,
     });
     announce(`Best was ${rec.bestBefore.san}, ${formatScore(rec.bestBefore)}.`);

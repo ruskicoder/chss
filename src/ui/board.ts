@@ -15,9 +15,11 @@ const BRUSHES = {
   red: { key: 'r', color: '#c33', opacity: 0.9, lineWidth: 10 },
   blue: { key: 'b', color: '#36c', opacity: 0.9, lineWidth: 10 },
   yellow: { key: 'y', color: '#e6c200', opacity: 0.9, lineWidth: 10 },
-  best: { key: 'eb', color: ARROW_COLORS.best, opacity: 0.85, lineWidth: 11 },
-  threat: { key: 'et', color: ARROW_COLORS.threat, opacity: 0.85, lineWidth: 9 },
-  human: { key: 'eh', color: ARROW_COLORS.human, opacity: 0.75, lineWidth: 9 },
+  best: { key: 'eb', color: ARROW_COLORS.best, opacity: 0.95, lineWidth: 10 },
+  threat: { key: 'et', color: ARROW_COLORS.threat, opacity: 0.95, lineWidth: 9 },
+  human: { key: 'eh', color: ARROW_COLORS.human, opacity: 0.9, lineWidth: 9 },
+  // Dark edge drawn under engine arrows so they keep contrast on dark squares.
+  edge: { key: 'ee', color: '#141414', opacity: 0.75, lineWidth: 14 },
 };
 
 export function legalDests(fen: string): Dests {

@@ -35,7 +35,8 @@ export function badgeSvg(label: Label): string {
   const cx = 80;
   const cy = 20;
   const r = 19;
-  const circle = `<circle cx="${cx}" cy="${cy + 1.5}" r="${r}" fill="rgba(0,0,0,.35)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${l.color}" stroke="#fff" stroke-width="2.5"/>`;
+  // Dark outer ring keeps the badge visible on light squares, white ring on dark ones.
+  const circle = `<circle cx="${cx}" cy="${cy}" r="${r + 2.5}" fill="rgba(0,0,0,.6)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${l.color}" stroke="#fff" stroke-width="2.5"/>`;
   if (l.sym === 'book') {
     return `${circle}<g transform="translate(${cx - 12},${cy - 12}) scale(1.5)"><path d="${BOOK_PATH}" fill="#fff"/><path d="M8 3.6v10" stroke="${l.color}" stroke-width="1"/></g>`;
   }

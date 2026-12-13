@@ -21,7 +21,7 @@ Licence: GPL-3.0 (see `LICENSE`). Third-party licences: see `NOTICE.md`.
 - **Setup tab.** Board editor: place pieces from the palette, drag pieces off to remove them, set side to move, castling and en passant, or paste a FEN. *Done* starts a game from the position; illegal positions are refused with the reason.
 - **Settings tab.** Green or blue board, legal move dots, labels on the board, evaluation bar, always promote to queen, number of engine lines. Settings are kept in your browser.
 
-The human model (Maia-3, about 45.7 MB, plus its runtime) is downloaded only when you first choose a Human, Balanced or Speed bot or turn on the human move arrow. A Stockfish-only visit downloads under 3 MB in total (about 1 MB with the gzip compression most servers apply).
+The human model (Maia-3, about 45.7 MB, plus its runtime) is downloaded only when you first choose a Human, Balanced or Speed bot or turn on the human move arrow. A Stockfish-only visit downloads under 3 MB in total (about 1.4 MB with the gzip compression most servers apply).
 
 ## Development
 
