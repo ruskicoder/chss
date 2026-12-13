@@ -72,7 +72,18 @@ function managedHuman(create: () => HumanEngine): HumanEngine {
   };
 }
 
-export function startApp(): void {
+const RESUME_KEY = 'chss.resume.v1';
+
+export interface AppHandle {
+  /** True if reloading now would not interrupt the editor, a promotion choice or a model download. */
+  canReloadNow(): boolean;
+  /** Keeps the current game in sessionStorage; the next load restores it. */
+  saveForReload(): void;
+  /** Shows a small notice, with an optional button. */
+  notice(text: string, action?: { label: string; run: () => void }): void;
+}
+
+export function startApp(): AppHandle {
   const settings = loadSettings();
   const store = new GameStore();
   store.mode = settings.mode;
@@ -1022,8 +1033,52 @@ export function startApp(): void {
 
   // Start ---------------------------------------------------------------------
 
+  // Update notice --------------------------------------------------------------
+
+  let toastTimer: ReturnType<typeof setTimeout> | null = null;
+  function notice(text: string, action?: { label: string; run: () => void }): void {
+    const el = $('toast');
+    $('toastText').textContent = text;
+    const btn = $<HTMLButtonElement>('toastAction');
+    btn.hidden = !action;
+    btn.onclick = action ? () => action.run() : null;
+    if (action) btn.textContent = action.label;
+    el.hidden = false;
+    announce(text);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = action ? null : setTimeout(() => (el.hidden = true), 5000);
+  }
+  $('toastClose').addEventListener('click', () => ($('toast').hidden = true));
+
+  // Start ---------------------------------------------------------------------
+
   renderSettingsTab();
   applyLayout();
   engine.start().catch(() => {});
-  onPosition();
+  let resumed = false;
+  try {
+    const raw = sessionStorage.getItem(RESUME_KEY);
+    sessionStorage.removeItem(RESUME_KEY);
+    if (raw) {
+      const r = JSON.parse(raw);
+      if (r.orientation === 'white' || r.orientation === 'black') orientation = r.orientation;
+      resumed = store.restore(r.game); // emits 'position', which runs onPosition()
+      if (resumed) notice('New version loaded. Your game was kept.');
+    }
+  } catch {
+    // No sessionStorage or a bad entry: start normally.
+  }
+  if (!resumed) onPosition();
+
+  return {
+    canReloadNow: () => !setup.active && !board.promoting && humanState.status !== 'downloading' && humanState.status !== 'loading',
+    saveForReload() {
+      try {
+        sessionStorage.setItem(RESUME_KEY, JSON.stringify({ game: store.snapshot(), orientation }));
+      } catch {
+        // Storage blocked: the reload starts a new game.
+      }
+    },
+    notice,
+  };
 }

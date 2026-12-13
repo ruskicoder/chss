@@ -217,6 +217,11 @@ select option { background: #262421; }
 .about { font-size: 13px; opacity: .9; }
 .about p { margin: 0 0 8px; }
 
+/* Update notice */
+.toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 10px; background: #1b1a18; border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px; padding: 8px 8px 8px 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); max-width: calc(100vw - 20px); }
+.toast-x { border: 0; background: transparent; min-width: 28px; min-height: 28px; border-radius: 4px; }
+.toast-x:hover { background: rgba(255, 255, 255, .12); }
+
 /* Narrow: panel under the board */
 @media (max-width: 900px) {
   body { --board: min(620px, calc(100vw - 62px)); }
@@ -235,6 +240,7 @@ select option { background: #262421; }
   .player { min-height: 38px; padding: 2px 0; }
   .player .av { width: 28px; height: 28px; }
   .panel { width: 100%; border-radius: 8px; }
+  .toast { bottom: 72px; }
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; border-top: 1px solid rgba(255, 255, 255, .08); }
   .tabs button { flex-direction: column; gap: 0; padding: 6px 0 10px; font-size: 11px; border-bottom: 0; border-top: 3px solid transparent; }
   .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent-text); }
