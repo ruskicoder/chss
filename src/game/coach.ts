@@ -10,6 +10,12 @@ import { parseUci } from './store';
 
 /** Depth at which a label stops being provisional. */
 export const FIRM_DEPTH = 14;
+/**
+ * Depth at which a label of a move that gives up material stops being
+ * provisional. Sacrifices often look bad at shallow depth, so they are
+ * checked deeper before the label is fixed.
+ */
+export const SAC_FIRM_DEPTH = 16;
 
 /** Win chance (0..100) for the side the score belongs to. Lichess formula; mate counts as 100 or 0. */
 export function winChance(s: Score): number {
@@ -29,18 +35,29 @@ export interface ClassifyInput {
   wAfter: number;
   /** Mover's win chance with the engine's second line; undefined if there is none. */
   wSecond?: number;
-  /** Material points the mover gives up along the engine line (see sacrificedMaterial). */
+  /**
+   * Mover's win chance with the best engine line that is not the move played,
+   * i.e. how good the position was without this move. Undefined if unknown.
+   */
+  wAlt?: number;
+  /** Material points the move gives up (see sacrifice). 0 when it gives up nothing. */
   sacrifice: number;
   /** Label of the opponent's previous move. */
   prevOpponent?: Label;
 }
+
+/** Brilliant needs the mover's win chance after the move at least this high (not losing, about -0.5 or better). */
+export const BRILLIANT_MIN_AFTER = 45;
+/** No Brilliant when the mover was already this far ahead without the move (about +6 or a mate). */
+export const BRILLIANT_MAX_ALT = 90;
 
 /** The label table from the design. First match wins. */
 export function classify(i: ClassifyInput): Label {
   if (i.inBook) return 'book';
   const loss = Math.max(0, i.wBest - i.wAfter);
   const bestOrExcellent = i.playedBest || loss < 2;
-  if (bestOrExcellent && i.sacrifice >= 2 && i.wAfter >= 50 && i.wBest < 97) return 'brilliant';
+  const before = i.wAlt ?? i.wBest;
+  if (bestOrExcellent && i.sacrifice >= 2 && i.wAfter >= BRILLIANT_MIN_AFTER && before < BRILLIANT_MAX_ALT) return 'brilliant';
   if (i.playedBest && i.wSecond !== undefined && i.wBest - i.wSecond >= 10) return 'great';
   if (i.playedBest || loss <= 0.5) return 'best';
   if ((i.prevOpponent === 'mistake' || i.prevOpponent === 'blunder') && loss >= 10) return 'miss';
@@ -53,10 +70,58 @@ export function classify(i: ClassifyInput): Label {
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
-function balance(c: Chess, color: 'w' | 'b'): number {
-  let s = 0;
-  for (const row of c.board()) for (const p of row) if (p) s += (p.color === color ? 1 : -1) * VALUE[p.type];
-  return s;
+/** Material points of `color` minus the opponent's. */
+function material(c: Chess, color: 'w' | 'b'): number {
+  let total = 0;
+  for (const row of c.board()) for (const p of row) if (p) total += (p.color === color ? 1 : -1) * VALUE[p.type];
+  return total;
+}
+
+/** What the mover loses along a line of moves. */
+export interface MaterialLoss {
+  /** Net material points lost (negative when the mover gains). */
+  total: number;
+  /** Points of the mover's own pieces (not pawns) that the opponent captures. */
+  ownPieces: number;
+}
+
+const NOTHING: MaterialLoss = { total: 0, ownPieces: 0 };
+
+function newChess(fen: string): Chess | null {
+  try {
+    return new Chess(fen);
+  } catch {
+    return null;
+  }
+}
+
+/** Plays a UCI move; returns the piece it captured ('' for none) or null if illegal. */
+function play(c: Chess, uci: Uci): string | null {
+  const m = parseUci(uci);
+  if (!m) return null;
+  try {
+    return c.move(m).captured ?? '';
+  } catch {
+    return null;
+  }
+}
+
+/** Follows `line` from `fenBefore` (the mover's move first) and measures the loss after each ply. */
+function lossesAlong(fenBefore: string, line: Uci[]): MaterialLoss[] {
+  const c = newChess(fenBefore);
+  if (!c) return [];
+  const mover = c.turn();
+  const before = material(c, mover);
+  let ownPieces = 0;
+  const out: MaterialLoss[] = [];
+  for (const uci of line) {
+    const byOpponent = c.turn() !== mover;
+    const captured = play(c, uci);
+    if (captured === null) break;
+    if (byOpponent && captured && captured !== 'p') ownPieces += VALUE[captured];
+    out.push({ total: before - material(c, mover), ownPieces });
+  }
+  return out;
 }
 
 /**
@@ -66,36 +131,111 @@ function balance(c: Chess, color: 'w' | 'b'): number {
  * counts as nothing. Returns 0 when nothing is given up.
  */
 export function sacrificedMaterial(fenBefore: string, uci: Uci, pv: Uci[]): number {
-  let c: Chess;
-  try {
-    c = new Chess(fenBefore);
-  } catch {
-    return 0;
-  }
-  const mover = c.turn();
-  const before = balance(c, mover);
-  const first = parseUci(uci);
-  if (!first) return 0;
-  try {
-    c.move(first);
-  } catch {
-    return 0;
-  }
-  const points: number[] = [balance(c, mover)];
-  for (let ply = 1; ply <= 4 && ply <= pv.length; ply++) {
-    const m = parseUci(pv[ply - 1]);
-    if (!m) break;
-    try {
-      c.move(m);
-    } catch {
-      break;
-    }
-    points.push(balance(c, mover));
-  }
-  // points[k] is the balance after ply k (0 = the move itself).
+  return Math.max(0, pvLoss(fenBefore, uci, pv).total);
+}
+
+/** The line version of sacrificedMaterial, with the mover's pieces lost. */
+export function pvLoss(fenBefore: string, uci: Uci, pv: Uci[]): MaterialLoss {
+  const points = lossesAlong(fenBefore, [uci, ...pv.slice(0, 4)]);
+  if (!points.length) return NOTHING;
+  // points[k] is the loss after ply k (0 = the move itself).
   const checkpoints = [2, 4].filter((k) => k < points.length).map((k) => points[k]);
-  const reached = checkpoints.length ? Math.max(...checkpoints) : points[points.length - 1];
-  return Math.max(0, before - reached);
+  const pool = checkpoints.length ? checkpoints : [points[points.length - 1]];
+  return pool.reduce((a, b) => (b.total < a.total ? b : a));
+}
+
+const MATE = 1000;
+
+/**
+ * Capture search for the side to move: captures and promotions only (every
+ * legal move when in check), with stand-pat, to `depth` plies. Returns the
+ * material score for the side to move and the line of moves that reaches it.
+ */
+function quiesce(c: Chess, depth: number, alpha: number, beta: number): { score: number; line: Uci[] } {
+  const stand = material(c, c.turn());
+  const inCheck = c.inCheck();
+  let best = -Infinity;
+  let line: Uci[] = [];
+  if (!inCheck) {
+    best = stand;
+    if (stand >= beta) return { score: stand, line };
+    if (stand > alpha) alpha = stand;
+  }
+  if (depth === 0) return { score: stand, line };
+  let moves = c.moves({ verbose: true });
+  if (inCheck && moves.length === 0) return { score: -MATE, line };
+  if (!inCheck) moves = moves.filter((m) => m.captured || m.promotion);
+  const gain = (m: (typeof moves)[number]) => VALUE[m.captured ?? 'k'] * 10 - VALUE[m.piece];
+  moves.sort((a, b) => gain(b) - gain(a));
+  for (const m of moves) {
+    c.move(m);
+    const r = quiesce(c, depth - 1, -beta, -alpha);
+    c.undo();
+    const s = -r.score;
+    if (s > best) {
+      best = s;
+      line = [m.from + m.to + (m.promotion ?? ''), ...r.line];
+    }
+    if (s > alpha) alpha = s;
+    if (alpha >= beta) break;
+  }
+  return { score: best, line };
+}
+
+const Q_DEPTH = 6;
+/** Loss given to a move after which the capture line mates the opponent: a big gain, no pieces lost. */
+const MATED: MaterialLoss = { total: -50, ownPieces: 0 };
+
+/**
+ * Material the move leaves en prise or gives up at once: the move is played,
+ * then both sides capture as well as they can (either side may also stop).
+ */
+export function staticLoss(fenBefore: string, uci: Uci): MaterialLoss {
+  const c = newChess(fenBefore);
+  if (!c || play(c, uci) === null) return NOTHING;
+  const r = quiesce(c, Q_DEPTH, -Infinity, Infinity);
+  if (r.score <= -MATE) return MATED;
+  const points = lossesAlong(fenBefore, [uci, ...r.line]);
+  return points[points.length - 1] ?? NOTHING;
+}
+
+/**
+ * The capture-search loss of the move that keeps the most material (fewest
+ * own pieces lost on a tie). A sacrifice is measured against it: a loss every
+ * move shares (a forked rook) is not the move's sacrifice, and a capture
+ * every move could make (winning back a piece) is not its gain.
+ */
+export function forcedLoss(fenBefore: string): MaterialLoss {
+  const c = newChess(fenBefore);
+  if (!c) return NOTHING;
+  let base: MaterialLoss | null = null;
+  for (const m of c.moves({ verbose: true })) {
+    const l = staticLoss(fenBefore, m.from + m.to + (m.promotion ?? ''));
+    if (!base || l.total < base.total || (l.total === base.total && l.ownPieces < base.ownPieces)) base = l;
+  }
+  return base ?? NOTHING;
+}
+
+/**
+ * Points of material the move sacrifices, compared with the move that keeps
+ * the most material: what it leaves en prise or gives up (by the capture
+ * search, or along the engine line `pv` after the move). It counts only when
+ * the move gives up at least 2 points net and at least a minor piece of its
+ * own (a knight, bishop, rook or queen; a rook for a minor piece is the
+ * exchange), so pawn sacrifices, trades and recaptures give 0.
+ */
+export function sacrifice(
+  fenBefore: string,
+  uci: Uci,
+  pv: Uci[],
+  cached: { staticLoss?: () => MaterialLoss; forcedLoss?: () => MaterialLoss } = {},
+): number {
+  const own = [cached.staticLoss ? cached.staticLoss() : staticLoss(fenBefore, uci), pvLoss(fenBefore, uci, pv)].filter((l) => l.ownPieces >= 3);
+  if (!own.length) return 0;
+  const base = cached.forcedLoss ? cached.forcedLoss() : forcedLoss(fenBefore);
+  let net = 0;
+  for (const l of own) if (l.ownPieces - base.ownPieces >= 3) net = Math.max(net, l.total - base.total);
+  return net >= 2 ? net : 0;
 }
 
 export const LABEL_NAME: Record<Label, string> = {
@@ -173,6 +313,9 @@ export class Coach {
   /** Deepest complete evaluation seen per position (book key). */
   readonly evals = new Map<string, EvalEntry>();
   private requested = new Set<string>();
+  /** Sacrifice inputs that need no engine: capture search per move, forced loss per position. */
+  private staticMemo = new Map<string, MaterialLoss>();
+  private forcedMemo = new Map<string, MaterialLoss>();
   book: OpeningBook | null = null;
 
   constructor(
@@ -194,7 +337,24 @@ export class Coach {
   clear(): void {
     this.evals.clear();
     this.requested.clear();
+    this.staticMemo.clear();
+    this.forcedMemo.clear();
   }
+
+  /** sacrifice() with the engine-free parts cached, since a provisional label is recomputed often. */
+  private sacrificeOf(fenBefore: string, uci: Uci, pv: Uci[]): number {
+    const pos = bookKey(fenBefore);
+    const memo = <T>(map: Map<string, T>, key: string, f: () => T) => () => {
+      let v = map.get(key);
+      if (v === undefined) map.set(key, (v = f()));
+      return v;
+    };
+    return sacrifice(fenBefore, uci, pv, {
+      staticLoss: memo(this.staticMemo, pos + '|' + uci, () => staticLoss(fenBefore, uci)),
+      forcedLoss: memo(this.forcedMemo, pos, () => forcedLoss(fenBefore)),
+    });
+  }
+
 
   /**
    * Labels every move it can. `liveFen` is the position the live analysis is
@@ -218,14 +378,18 @@ export class Coach {
     return changed;
   }
 
-  private entry(fen: string, liveFen: string | null, multiPv: number): EvalEntry | undefined {
+  /** True if the entry is deep enough and has the lines asked for (or every legal move). */
+  private enough(e: EvalEntry | undefined, fen: string, multiPv: number, depth: number): boolean {
+    return !!e && e.depth >= depth && (e.lines.length >= multiPv || e.lines.length >= legalCount(fen));
+  }
+
+  private entry(fen: string, liveFen: string | null, multiPv: number, depth = FIRM_DEPTH): EvalEntry | undefined {
     const e = this.evals.get(bookKey(fen));
-    const enough = e && e.depth >= FIRM_DEPTH && (e.lines.length >= multiPv || e.lines.length >= legalCount(fen));
-    if (!enough && (!liveFen || bookKey(liveFen) !== bookKey(fen))) {
-      const k = bookKey(fen) + '|' + multiPv;
+    if (!this.enough(e, fen, multiPv, depth) && (!liveFen || bookKey(liveFen) !== bookKey(fen))) {
+      const k = bookKey(fen) + '|' + multiPv + '|' + depth;
       if (!this.requested.has(k)) {
         this.requested.add(k);
-        this.request(fen, FIRM_DEPTH, multiPv).catch(() => this.requested.delete(k));
+        this.request(fen, depth, multiPv).catch(() => this.requested.delete(k));
       }
     }
     return e;
@@ -262,16 +426,26 @@ export class Coach {
     }
     const best = before.lines[0];
     const second = before.lines.find((l) => l.multipv === 2);
+    const alt = before.lines.find((l) => l.pv[0] !== rec.uci);
+    const sac = this.sacrificeOf(rec.fenBefore, rec.uci, pvAfter);
     const label = classify({
       inBook: false,
       playedBest: best.pv[0] === rec.uci,
       wBest: winChance(best),
       wAfter,
       wSecond: second ? winChance(second) : undefined,
-      sacrifice: sacrificedMaterial(rec.fenBefore, rec.uci, pvAfter),
+      wAlt: alt ? winChance(alt) : undefined,
+      sacrifice: sac,
       prevOpponent: i > 0 ? this.store.moves[i - 1].label : undefined,
     });
-    const provisional = before.depth < FIRM_DEPTH || afterDepth < FIRM_DEPTH;
+    // A move that gives up material is checked deeper before its label is fixed,
+    // and every label waits for a second engine line (Great and Brilliant need it).
+    const firm = sac >= 2 ? SAC_FIRM_DEPTH : FIRM_DEPTH;
+    if (firm > FIRM_DEPTH) {
+      this.entry(rec.fenBefore, liveFen, 2, firm);
+      if (!res.over) this.entry(rec.fenAfter, liveFen, 1, firm);
+    }
+    const provisional = !this.enough(before, rec.fenBefore, 2, firm) || afterDepth < firm;
     const whiteToMoveBefore = rec.color === 'white';
     const bestBefore = { uci: best.pv[0], san: sanOf(rec.fenBefore, best.pv[0]), ...toWhite(best, whiteToMoveBefore) };
     rec.label = label;

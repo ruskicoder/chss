@@ -35,8 +35,8 @@ flowchart LR
 Data flow for one move:
 
 1. The user drops a piece. `chessground` reports `from, to`; `GameStore.play()` validates with `chess.js`, appends a `MoveRecord`, moves the cursor and emits `changed`.
-2. `EngineQueue` stops the current search and starts live analysis of the new position (`go infinite`, MultiPV from settings). Info lines stream to the UI: eval bar, lines, best-move arrow.
-3. `Coach` compares the previous position's best score with the new position's score and sets the move label. The label is shown at once as provisional and fixed when the new search reaches depth 14 (about 0.3 s on desktop by the measured speed).
+2. `EngineQueue` stops the current search and starts live analysis of the new position (`go infinite`, MultiPV from settings, at least 3 while the hint is on). Info lines stream to the UI: eval bar and lines. The best-move arrows go through `ArrowStabilizer` (below) and are redrawn only when it changes them.
+3. `Coach` compares the previous position's best score with the new position's score and sets the move label. The label is shown at once as provisional and fixed when both searches reach depth 14 (about 0.3 s on desktop by the measured speed) with two lines for the position before; a move that gives up material waits for depth 16, since sacrifices often look bad at shallow depth (Lasker v Bauer, 15.Bxh7+: +1.91 at depth 14, +5.78 at depth 16).
 4. If the Threat arrow is on, `EngineQueue` runs a 150 ms search on the null-move position before resuming live analysis.
 5. In Bot mode, when the bot is to move, `BotController` asks Maia, Stockfish or both, waits its think delay, then calls `GameStore.play()`.
 
@@ -45,7 +45,10 @@ Footprint: the app shell (HTML, CSS, JS bundle) is expected under 200 KB; Stockf
 ## Components and Interfaces
 
 ### Board (`src/ui/board.ts`)
-Wraps `chessground` 9.2.1. Config: `movable.dests` from `chess.js`, `premovable` off, `drawable.autoShapes` for engine arrows (brushes `best` green, `threat` red, `human` blue) and move-label badges (`customSvg` on the destination square), `drawable.enabled` for the user's own right-drag arrows. Exposes `set(fen, lastMove, dests, orientation)`, `setShapes(shapes)`, `onMove(cb)`.
+Wraps `chessground` 9.2.1. Config: `movable.dests` from `chess.js`, `premovable` off, `drawable.autoShapes` for engine arrows (brushes `best`, `best2`, `best3` green at opacity 0.9, 0.55 and 0.3 and decreasing width, `threat` red, `human` blue) and move-label badges (`customSvg` on the destination square), `drawable.enabled` for the user's own right-drag arrows. Exposes `set(fen, lastMove, dests, orientation)`, `setShapes(shapes)` (a no-op when the shapes are unchanged), `onMove(cb)`. Selecting, hovering or dragging a piece never calls `setShapes`.
+
+### ArrowStabilizer (`src/engine/stableArrows.ts`)
+Turns live analysis into at most 3 ranked best-move arrows that do not jump. Lines are looked at once per new depth. Nothing is drawn before depth 12 unless the search is complete. A new rank-1 move replaces the shown one only at depth 12 or more and only if it is better by 15 centipawns or more, changes the mate status, or has been the engine's top move at 2 depths in a row; a shown move that drops out of the engine's lines is replaced at once. Ranks 2 and 3 keep their order unless the lower one becomes 15 centipawns better. A search restarted for the same position is ignored until it is deeper than before. The Analysis tab marks lines with the same ranks; the legend shows the three tiers. Threat and human arrows are drawn after the engine arrows.
 
 ### GameStore (`src/game/store.ts`)
 The single source of truth: `startFen`, `moves: MoveRecord[]`, `cursor`, `mode`, `userColor`. Methods `play(uci)`, `goto(index)`, `undo()`, `load(fen)`, `reset()`. Emits `changed`. Playing while `cursor < moves.length - 1` truncates later moves (Requirement 6.4).
@@ -72,11 +75,15 @@ Win chance for the side to move, from centipawns (Lichess formula): `W = 50 + 50
 | Label | Rule (first match wins) |
 |---|---|
 | Book | Position after the move is in the opening book and every earlier move was Book |
-| Brilliant | Best or Excellent, and along the engine line the mover gives up at least 2 points of material within 4 plies, and the mover's W after ≥ 50 and W before < 97 |
+| Brilliant | Best or Excellent, and the move sacrifices material (below), and the mover's W after ≥ 45 (not losing), and the mover was not already winning without it: W of the best line other than the move played < 90 (W before when there is no other line) |
 | Great | Played the engine's best move, and the second line is at least 10 points of W worse |
 | Best | Played the engine's best move, or loss ≤ 0.5 |
 | Miss | The opponent's previous move was a Mistake or Blunder, and loss ≥ 10 |
 | Excellent / Good / Inaccuracy / Mistake / Blunder | loss < 2 / < 5 / < 10 / < 20 / ≥ 20 |
+
+A move sacrifices material when it gives up at least 2 points net and at least a knight or bishop's worth of its own pieces (so a rook for a minor piece, the exchange, counts), compared with the move that keeps the most material. "Gives up" is measured two ways and the larger counts: a capture search after the move (captures and promotions, all moves in check, stand-pat for both sides, 6 plies), which sees a piece left en prise even when the engine's reply declines it; and the engine line after the move, at plies 2 and 4. Comparing with the move that keeps the most material means a loss every move shares (a forked rook) is not a sacrifice and a piece every move could win back is not a gain. Trades, recaptures and pawn sacrifices give 0.
+
+Why Brilliant never fired before v2: it needed W before < 97, which a sacrifice that leads to mate never meets (mate counts as 100); it measured material only along the engine line, which often declines the sacrifice; it measured against the current material, so a sacrifice that also wins back a hanging piece (Lasker v Bauer, 15.Bxh7+) counted as a gain; and labels were fixed at depth 14, where many sound sacrifices still look bad.
 
 The feedback text names the label, the better move in SAN and its score. The game-end summary counts labels per side.
 
@@ -86,8 +93,11 @@ Built at build time from lichess-org/chess-openings `a.tsv` to `e.tsv` (CC0-1.0,
 ### Service worker (`public/sw.js`)
 Precaches the app shell, Stockfish files and the opening book on install; caches Maia and ORT files after their first download. Cache name carries the build hash so a new deploy replaces the old files.
 
+### Sound (`src/ui/sound.ts`)
+All sounds are synthesised with the Web Audio API; there are no audio files. Move: a short wooden knock (a falling low sine with a band-passed noise attack). Capture: a sharp high-passed click over a lower knock. Check: knock and a short bell tone. Castle: two knocks. Promotion: knock and a rising three-note arpeggio. Game start: two soft notes; game end: three falling notes. Illegal move: a low double buzz. History steps and undo: a soft tick. The audio context is created on the first pointer or key press (browser autoplay rules); before that nothing plays. Sounds play only for moves as they are made (user, typed or bot), never for moves replayed while stepping through history. Settings: Sound on or off (also the mute button in the header) and volume, on at 60 % by default.
+
 ### Settings (`src/settings.ts`)
-`localStorage` key `chss.settings.v1`: theme, toggles, rating, style, MultiPV, always-queen.
+`localStorage` key `chss.settings.v1`: theme, toggles, rating, style, MultiPV, always-queen, sound, volume.
 
 ## Data Models
 
@@ -105,6 +115,7 @@ interface Settings {
   theme: 'green'|'blue'; style: 'human'|'balanced'|'speed'|'god'; rating: number;
   hint: boolean; threat: boolean; humanArrow: boolean; dots: boolean; labels: boolean;
   evalBar: boolean; multiPv: number; alwaysQueen: boolean;
+  sound: boolean; volume: number; // volume 0..1
 }
 ```
 
@@ -127,7 +138,7 @@ Errors are logged to the console with a `[chss]` prefix; nothing is sent anywher
 
 ## Testing Strategy
 
-- **Unit (Vitest, `--no-file-parallelism`):** win-chance formula and label table with fixed scores; null-move FEN; UCI `info` parser; Maia input tokens and move un-mirroring against Maia's own `tensor.test.ts` cases; opening-book key; rating clamp; store truncation and undo.
+- **Unit (Vitest, `--no-file-parallelism`):** win-chance formula and label table with fixed scores; sacrifice detection and the Brilliant label on real positions with recorded Stockfish lines (`test/brilliant.test.ts`; `npm run check:brilliant` runs the same positions against Stockfish); the arrow stabiliser (info lines in, arrows out); null-move FEN; UCI `info` parser; Maia input tokens and move un-mirroring against Maia's own `tensor.test.ts` cases; opening-book key; rating clamp; store truncation and undo.
 - **Engine smoke (Node):** Stockfish lite returns `bestmove` for a set of FENs (start, mate in 1, stalemate, endgame).
 - **Browser check (built-in browser pane on the production build):** each flow in the Flow Map below, console free of errors, at 1440 px and 390 px widths; Maia downloads, caches and plays; offline reload works.
 - **Edge cases:** promotion, castling, en passant, checkmate and stalemate ends, threefold repetition, position set up with Black to move, threat arrow skipped when in check.

@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "test": "vitest run --no-file-parallelism",
     "smoke": "node scripts/smoke-stockfish.mjs",
+    "check:brilliant": "npm run copy-engine && CHSS_ENGINE=1 vitest run test/brilliant-engine.test.ts",
     "openings": "node scripts/build-openings.mjs",
     "vendor:ort": "node scripts/vendor-ort.mjs",
     "smoke:maia": "node scripts/maia-smoke.mjs"
