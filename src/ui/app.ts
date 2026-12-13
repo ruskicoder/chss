@@ -5,6 +5,7 @@ import type { Color, Key } from 'chessground/types';
 import { Chess } from 'chess.js';
 import type { HumanEngine, HumanEngineStatus } from '../engine/human';
 import { createMaiaEngine } from '../engine/maia';
+import { ArrowStabilizer, MAX_ARROWS } from '../engine/stableArrows';
 import { EngineQueue } from '../engine/stockfish';
 import { formatScore, toWhite, type Line, type Uci } from '../engine/uci';
 import { loadBook, type Book } from '../game/book';
@@ -16,6 +17,7 @@ import { clampRating, loadSettings, RATING_MAX, RATING_MIN, saveSettings, type B
 import { Board } from './board';
 import { badgeHTML, badgeSvg } from './labels';
 import { copyText, SetupEditor } from './setup';
+import { moveSoundKind, SoundPlayer } from './sound';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -105,12 +107,15 @@ export function startApp(): AppHandle {
     (fen) => {
       abortBot();
       store.load(fen);
+      sound.play('start');
     },
     () => orientation,
   );
 
   let tab: Tab = 'play';
   let analysis: { fen: string; lines: Line[] } | null = null;
+  /** Ranked best-move arrows that do not jump as the search deepens. */
+  const stable = new ArrowStabilizer();
   let threat: { fen: string; uci: Uci } | null = null;
   let humanTop: { fen: string; uci: Uci } | null = null;
   let preview: { fen: string; lastMove?: [string, string]; shapes: DrawShape[]; text: string } | null = null;
@@ -123,6 +128,27 @@ export function startApp(): AppHandle {
   let book: Book | null = null;
   let bookRequested = false;
   const announced = new WeakSet<MoveRecord>();
+
+  // Sound -------------------------------------------------------------------
+
+  const sound = new SoundPlayer({ enabled: settings.sound, volume: settings.volume });
+  // Browsers allow audio only after a user gesture: the first press unlocks it.
+  const unlockSound = () => sound.unlock();
+  document.addEventListener('pointerdown', unlockSound, { capture: true });
+  document.addEventListener('keydown', unlockSound, { capture: true });
+
+  /** Sound for a move as it is played (never for history steps). */
+  function moveSound(rec: MoveRecord): void {
+    sound.play(moveSoundKind(rec.san));
+    if (store.result().over) sound.play('end', 0.35);
+  }
+
+  /** Moves the cursor through the history with a soft tick. */
+  function stepTo(index: number): void {
+    const before = store.cursor;
+    store.goto(index);
+    if (store.cursor !== before) sound.play('tick');
+  }
 
   const save = () => saveSettings(settings);
   const help = (): HelpToggles => settings.help[settings.mode];
@@ -150,6 +176,10 @@ export function startApp(): AppHandle {
       .catch(() => {});
   });
 
+  /** Lines the engine searches: the setting, but at least 3 while the hint arrows are on. */
+  const analysisMultiPv = () => (help().hint ? Math.max(settings.multiPv, MAX_ARROWS) : settings.multiPv);
+  let analysisPv = 0;
+
   function startAnalysis(): void {
     const fen = store.fen;
     if (store.result().over) {
@@ -157,14 +187,25 @@ export function startApp(): AppHandle {
       return;
     }
     if (analysis?.fen !== fen) analysis = null;
-    engine.analyse(fen, settings.multiPv, (lines) => {
+    analysisPv = analysisMultiPv();
+    engine.analyse(fen, analysisPv, (lines, complete) => {
       if (store.fen !== fen) return;
       analysis = { fen, lines };
       renderEval();
-      renderShapes();
+      // Arrows are redrawn only when the stabiliser changes them, not on every info line.
+      if (stable.update(fen, lines, complete, MAX_ARROWS)) renderShapes();
       if (tab === 'analysis') renderAnalysis();
       if (store.moves.some((m) => !m.label || m.provisional)) coachUpdate();
     });
+  }
+
+  /** Restarts analysis with fresh arrows, e.g. after the number of lines changed. */
+  function restartAnalysis(): void {
+    analysis = null;
+    stable.reset();
+    startAnalysis();
+    renderShapes();
+    renderAnalysis();
   }
 
   function requestThreat(): void {
@@ -313,7 +354,10 @@ export function startApp(): AppHandle {
 
   function playBot(uci: Uci): void {
     const rec = store.play(uci);
-    if (rec) announce(`Bot played ${rec.san}.`);
+    if (rec) {
+      moveSound(rec);
+      announce(`Bot played ${rec.san}.`);
+    }
   }
 
   // Store events --------------------------------------------------------------
@@ -349,23 +393,39 @@ export function startApp(): AppHandle {
 
   board.onMove((uci) => {
     if (!userTurn() && store.atEnd) {
+      sound.play('illegal');
       renderBoard();
       return;
     }
     const rec = store.play(uci);
-    if (!rec) renderBoard();
-    else if (settings.mode === 'bot') announce(`You played ${rec.san}.`);
+    if (!rec) {
+      sound.play('illegal');
+      renderBoard();
+      return;
+    }
+    moveSound(rec);
+    if (settings.mode === 'bot') announce(`You played ${rec.san}.`);
   });
 
   // Rendering -----------------------------------------------------------------
 
-  function arrow(uci: Uci, brush: string): DrawShape[] {
+  /** Brush and edge for an arrow; engine best moves come in ranks 1 to 3. */
+  const ARROW_STYLE: Record<string, { brush: string; edge: string; width: number }> = {
+    best: { brush: 'best', edge: 'edge', width: 15 },
+    best2: { brush: 'best2', edge: 'edge2', width: 13 },
+    best3: { brush: 'best3', edge: 'edge3', width: 10 },
+    threat: { brush: 'threat', edge: 'edge', width: 12 },
+    human: { brush: 'human', edge: 'edge', width: 12 },
+  };
+  const rankBrush = (rank: number) => (rank <= 1 ? 'best' : rank === 2 ? 'best2' : 'best3');
+
+  function arrow(uci: Uci, kind: string): DrawShape[] {
     const m = parseUci(uci);
     if (!m) return [];
-    const width = brush === 'best' ? 13 : 12;
+    const st = ARROW_STYLE[kind];
     return [
-      { orig: m.from as Key, dest: m.to as Key, brush: 'edge', modifiers: { lineWidth: width } },
-      { orig: m.from as Key, dest: m.to as Key, brush },
+      { orig: m.from as Key, dest: m.to as Key, brush: st.edge, modifiers: { lineWidth: st.width } },
+      { orig: m.from as Key, dest: m.to as Key, brush: st.brush },
     ];
   }
 
@@ -375,7 +435,10 @@ export function startApp(): AppHandle {
     const h = help();
     if (!store.result().over) {
       const mine = settings.mode === 'manual' || store.turn() === store.userColor;
-      if (h.hint && mine && analysis?.fen === fen && analysis.lines[0]) out.push(...arrow(analysis.lines[0].pv[0], 'best'));
+      if (h.hint && mine && stable.position === fen) {
+        // Weakest first, so rank 1 is drawn on top; threat and human arrows come after.
+        for (const a of [...stable.arrows].reverse()) out.push(...arrow(a.uci, rankBrush(a.rank)));
+      }
       if (h.threat && threat?.fen === fen) out.push(...arrow(threat.uci, 'threat'));
       if (h.humanArrow && mine && humanTop?.fen === fen) out.push(...arrow(humanTop.uci, 'human'));
     }
@@ -647,7 +710,7 @@ export function startApp(): AppHandle {
       return;
     }
     const whiteToMove = store.turn() === 'white';
-    const lines = analysis.lines;
+    const lines = analysis.lines.slice(0, settings.multiPv);
     $('anEval').textContent = formatScore(toWhite(lines[0], whiteToMove));
     $('anDepth').textContent = `Depth ${Math.min(...lines.map((l) => l.depth))} · Stockfish 19 lite`;
     const parts = fen.split(' ');
@@ -675,7 +738,11 @@ export function startApp(): AppHandle {
           if (!white) no++;
           white = !white;
         }
-        return `<div class="ln"><span class="sc ${good ? 'w' : 'b'}">${formatScore(s)}</span><span class="pv">${html}</span></div>`;
+        const rank = stable.position === fen ? stable.rankOf(l.pv[0]) : 0;
+        const rk = rank
+          ? `<span class="rk rk${rank}" title="Arrow rank ${rank}" aria-label="Arrow rank ${rank}">${rank}</span>`
+          : '<span class="rk rk0" aria-hidden="true"></span>';
+        return `<div class="ln">${rk}<span class="sc ${good ? 'w' : 'b'}">${formatScore(s)}</span><span class="pv">${html}</span></div>`;
       })
       .join('');
   }
@@ -684,6 +751,9 @@ export function startApp(): AppHandle {
     setPressed('[data-theme]', 'data-theme', settings.theme);
     document.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) => b.setAttribute('aria-checked', String(settings[b.dataset.set as 'dots'])));
     $<HTMLSelectElement>('multiPv').value = String(settings.multiPv);
+    $<HTMLInputElement>('volume').value = String(Math.round(settings.volume * 100));
+    $<HTMLInputElement>('volume').disabled = !settings.sound;
+    renderMute();
     document.body.classList.toggle('theme-blue', settings.theme === 'blue');
     document.body.classList.toggle('body-noeval', !settings.evalBar);
     document.body.classList.toggle('no-dots', !settings.dots);
@@ -754,6 +824,7 @@ export function startApp(): AppHandle {
       store.mode = m;
       save();
       if (m === 'manual') abortBot();
+      if (analysisMultiPv() !== analysisPv) restartAnalysis();
       requestThreat();
       requestHuman();
       renderAll();
@@ -836,6 +907,7 @@ export function startApp(): AppHandle {
       h[key] = !h[key];
       save();
       if (key === 'threat') requestThreat();
+      if (key === 'hint' && analysisMultiPv() !== analysisPv) restartAnalysis();
       if (key === 'humanArrow' && h.humanArrow) {
         if (human.status() === 'ready') requestHuman();
         else if (human.status() === 'idle') loadHuman();
@@ -855,7 +927,11 @@ export function startApp(): AppHandle {
 
   document.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) =>
     b.addEventListener('click', () => {
-      const k = b.dataset.set as 'dots' | 'labels' | 'evalBar' | 'alwaysQueen';
+      const k = b.dataset.set as 'dots' | 'labels' | 'evalBar' | 'alwaysQueen' | 'sound';
+      if (k === 'sound') {
+        setSound(!settings.sound);
+        return;
+      }
       settings[k] = !settings[k];
       board.alwaysQueen = settings.alwaysQueen;
       save();
@@ -864,11 +940,38 @@ export function startApp(): AppHandle {
     }),
   );
 
+  function setSound(on: boolean): void {
+    settings.sound = on;
+    sound.enabled = on;
+    save();
+    renderSettingsTab();
+    if (on) sound.play('move');
+    announce(on ? 'Sound on.' : 'Sound off.');
+  }
+
+  function renderMute(): void {
+    const b = $<HTMLButtonElement>('muteBtn');
+    b.setAttribute('aria-pressed', String(!settings.sound));
+    b.title = settings.sound ? 'Mute sounds' : 'Unmute sounds';
+    b.classList.toggle('muted', !settings.sound);
+  }
+
+  $('muteBtn').addEventListener('click', () => setSound(!settings.sound));
+
+  const volume = $<HTMLInputElement>('volume');
+  volume.addEventListener('input', () => {
+    settings.volume = Math.max(0, Math.min(1, +volume.value / 100));
+    sound.volume = settings.volume;
+  });
+  volume.addEventListener('change', () => {
+    save();
+    sound.play('move');
+  });
+
   $<HTMLSelectElement>('multiPv').addEventListener('change', (e) => {
     settings.multiPv = Math.max(1, Math.min(5, +(e.target as HTMLSelectElement).value));
     save();
-    analysis = null;
-    startAnalysis();
+    restartAnalysis();
   });
 
   $('newGame').addEventListener('click', () => {
@@ -880,13 +983,16 @@ export function startApp(): AppHandle {
     engine.cancel('label');
     if (tab === 'setup') switchTab('play', true);
     store.reset();
+    sound.play('start');
     announce(settings.mode === 'bot' ? `New game. You play ${store.userColor}.` : 'New game.');
   });
 
   $('undo').addEventListener('click', () => {
     if (setup.active) return;
     abortBot();
+    const n = store.moves.length;
     store.undo();
+    if (store.moves.length !== n) sound.play('tick');
   });
 
   $('flip').addEventListener('click', () => {
@@ -897,13 +1003,13 @@ export function startApp(): AppHandle {
     renderPlayers();
   });
 
-  $('navFirst').addEventListener('click', () => store.goto(-1));
-  $('navPrev').addEventListener('click', () => store.goto(store.cursor - 1));
-  $('navNext').addEventListener('click', () => store.goto(store.cursor + 1));
-  $('navLast').addEventListener('click', () => store.goto(store.moves.length - 1));
+  $('navFirst').addEventListener('click', () => stepTo(-1));
+  $('navPrev').addEventListener('click', () => stepTo(store.cursor - 1));
+  $('navNext').addEventListener('click', () => stepTo(store.cursor + 1));
+  $('navLast').addEventListener('click', () => stepTo(store.moves.length - 1));
   $('history').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
-    if (b) store.goto(+b.dataset.i!);
+    if (b) stepTo(+b.dataset.i!);
   });
 
   document.addEventListener('keydown', (e) => {
@@ -912,10 +1018,10 @@ export function startApp(): AppHandle {
     if (t.closest('input, textarea, select, [contenteditable], [role="tab"]')) return;
     if (setup.active) return;
     if (e.key === 'Escape' && preview) showPreview(null);
-    else if (e.key === 'ArrowLeft') store.goto(store.cursor - 1);
-    else if (e.key === 'ArrowRight') store.goto(store.cursor + 1);
-    else if (e.key === 'Home') store.goto(-1);
-    else if (e.key === 'End') store.goto(store.moves.length - 1);
+    else if (e.key === 'ArrowLeft') stepTo(store.cursor - 1);
+    else if (e.key === 'ArrowRight') stepTo(store.cursor + 1);
+    else if (e.key === 'Home') stepTo(-1);
+    else if (e.key === 'End') stepTo(store.moves.length - 1);
     else return;
     e.preventDefault();
   });
@@ -936,12 +1042,14 @@ export function startApp(): AppHandle {
     } else {
       const rec = store.playText(text);
       if (rec) {
+        moveSound(rec);
         input.value = '';
         msg.textContent = `Played ${rec.san}.`;
         return;
       }
       msg.textContent = `${text} is not a legal move here.`;
     }
+    sound.play('illegal');
     msg.classList.add('typemove-err');
     announce(msg.textContent);
   });
@@ -967,6 +1075,7 @@ export function startApp(): AppHandle {
         setup.close();
         abortBot();
         store.load(fen);
+        sound.play('start');
       } else {
         setup.close();
       }

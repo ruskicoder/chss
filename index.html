@@ -17,6 +17,7 @@
   <header class="topbar">
     <span class="brand">CHSS</span>
     <span class="mode-chip" id="modeChip">Play vs bot</span>
+    <button type="button" class="mute" id="muteBtn" aria-pressed="false" aria-label="Mute sounds" title="Mute sounds"><svg class="ic-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="ic-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </header>
 
   <main class="boardcol" aria-label="Board">
@@ -85,18 +86,18 @@
       <div class="hint-sm" id="typeMoveMsg">SAN or UCI. Left and right arrow keys step through the moves.</div>
 
       <div class="label-sm">Help while playing</div>
-      <button type="button" class="toggle" role="switch" data-help="hint">Hint (best move arrow) <span class="sw" aria-hidden="true"></span></button>
+      <button type="button" class="toggle" role="switch" data-help="hint">Hint (top 3 best move arrows) <span class="sw" aria-hidden="true"></span></button>
       <button type="button" class="toggle" role="switch" data-help="threat">Threat arrow <span class="sw" aria-hidden="true"></span></button>
       <button type="button" class="toggle" role="switch" data-help="humanArrow">Human move arrow <span class="sw" aria-hidden="true"></span></button>
       <div class="hint-sm" id="humanArrowNote" hidden></div>
-      <div class="legend" aria-label="Arrow colours"><span><i class="legend-dot best"></i>Best</span><span><i class="legend-dot threat"></i>Threat</span><span><i class="legend-dot human"></i>Human move</span><span><i class="legend-dot user"></i>Yours (right-drag)</span></div>
+      <div class="legend" aria-label="Arrow colours"><span><i class="legend-dot best r1"></i><i class="legend-dot best r2"></i><i class="legend-dot best r3"></i>Best 1, 2, 3</span><span><i class="legend-dot threat"></i>Threat</span><span><i class="legend-dot human"></i>Human move</span><span><i class="legend-dot user"></i>Yours (right-drag)</span></div>
     </section>
 
     <section class="pbody" role="tabpanel" id="pane-analysis" aria-labelledby="tab-analysis" hidden>
       <div class="an-head"><span class="an-eval" id="anEval">…</span><span class="an-depth" id="anDepth">Engine starting…</span></div>
       <div class="opening" id="anOpening"></div>
       <div class="lines" id="anLines" aria-label="Engine lines"></div>
-      <div class="hint-sm">Click a move in a line to preview the position after it.</div>
+      <div class="hint-sm">Click a move in a line to preview the position after it. The numbers 1 to 3 match the best move arrows.</div>
       <div class="label-sm"><label for="anFen">Position (FEN)</label></div>
       <div class="fenrow"><input id="anFen" type="text" readonly spellcheck="false"><button type="button" class="btn sm" id="anCopy">Copy</button></div>
     </section>
@@ -127,6 +128,10 @@
       <button type="button" class="toggle" role="switch" data-set="labels">Move labels on the board <span class="sw" aria-hidden="true"></span></button>
       <button type="button" class="toggle" role="switch" data-set="evalBar">Evaluation bar <span class="sw" aria-hidden="true"></span></button>
       <button type="button" class="toggle" role="switch" data-set="alwaysQueen">Always promote to queen <span class="sw" aria-hidden="true"></span></button>
+      <div class="label-sm">Sound</div>
+      <button type="button" class="toggle" role="switch" data-set="sound">Sounds <span class="sw" aria-hidden="true"></span></button>
+      <div class="field"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="100" step="5"></div>
+      <div class="label-sm">Engine</div>
       <div class="field"><label for="multiPv">Engine lines</label><select id="multiPv"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
       <div class="label-sm">About</div>
       <div class="about">

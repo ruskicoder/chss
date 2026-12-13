@@ -13,7 +13,7 @@ body {
   --light: #ebecd0;
   --dark: #779556;
   --hl: rgba(255, 255, 51, .42);
-  --board: min(620px, calc(100vh - 190px), calc(100vw - 460px));
+  --board: min(620px, calc(100vh - 226px), calc(100vw - 460px));
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
   color: var(--fg);
   background: var(--bg);
@@ -30,8 +30,14 @@ a { color: var(--accent-text); }
 .skip:focus { left: 4px; }
 
 /* Layout */
-.app { display: flex; gap: 14px; justify-content: center; padding: 14px; align-items: flex-start; }
-.topbar { display: none; }
+.app { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; padding: 10px 14px 14px; align-items: flex-start; }
+.topbar { display: flex; flex: 0 0 100%; max-width: calc(var(--board) + 34px + 14px + 380px); align-items: center; gap: 10px; font-weight: 800; min-height: 30px; }
+.topbar .brand { letter-spacing: .04em; }
+.mode-chip { font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, .1); padding: 4px 8px; border-radius: 12px; }
+.mute { margin-left: auto; border: 0; background: transparent; min-width: 32px; min-height: 32px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; opacity: .85; }
+.mute:hover { background: rgba(255, 255, 255, .12); opacity: 1; }
+.mute .ic-off, .mute.muted .ic-on { display: none; }
+.mute.muted .ic-off { display: inline; }
 .boardcol { display: flex; flex-direction: column; min-width: 0; }
 .boardrow { display: flex; gap: 8px; }
 .boardrow .evalbar.v { height: var(--board); }
@@ -139,6 +145,9 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,
 .legend { font-size: 12px; opacity: .9; display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
 .legend-dot { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
 .legend-dot.best { background: #4f9d2d; }
+.legend-dot.best.r1 { opacity: .9; height: 6px; width: 12px; margin-right: 2px; }
+.legend-dot.best.r2 { opacity: .55; height: 5px; width: 12px; margin-right: 2px; }
+.legend-dot.best.r3 { opacity: .3; height: 3px; width: 12px; }
 .legend-dot.threat { background: #d6402f; }
 .legend-dot.human { background: #3a7bd5; }
 .legend-dot.user { background: #e6a02a; }
@@ -190,6 +199,12 @@ select option { background: #262421; }
 .opening { font-size: 13px; opacity: .9; min-height: 1.4em; }
 .lines { font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .lines .ln { display: flex; gap: 8px; padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, .08); align-items: baseline; }
+.lines .rk { flex: none; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; align-self: center; color: #fff; }
+.lines .rk1 { background: rgba(79, 157, 45, .9); }
+.lines .rk2 { background: rgba(79, 157, 45, .55); }
+.lines .rk3 { background: rgba(79, 157, 45, .3); }
+.lines .rk0 { visibility: hidden; }
+.field input[type="range"] { width: 180px; accent-color: var(--accent); }
 .lines .sc { flex: none; min-width: 50px; padding: 1px 5px; border-radius: 3px; text-align: center; font-weight: 700; }
 .lines .sc.w { background: #f4f4f2; color: #333; }
 .lines .sc.b { background: #403d39; color: #eee; }
@@ -225,7 +240,8 @@ select option { background: #262421; }
 /* Narrow: panel under the board */
 @media (max-width: 900px) {
   body { --board: min(620px, calc(100vw - 62px)); }
-  .app { flex-direction: column; align-items: center; }
+  .app { flex-direction: column; align-items: center; flex-wrap: nowrap; }
+  .topbar { flex: none; width: calc(var(--board) + 34px); }
   .panel { width: calc(var(--board) + 34px); max-height: none; }
 }
 
@@ -233,8 +249,7 @@ select option { background: #262421; }
 @media (max-width: 600px) {
   body { --board: calc(100vw - 20px); padding-bottom: 64px; }
   .app { padding: 6px 10px; gap: 8px; }
-  .topbar { display: flex; width: 100%; align-items: center; justify-content: space-between; font-weight: 800; padding: 4px 0; }
-  .mode-chip { font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, .1); padding: 4px 8px; border-radius: 12px; }
+  .topbar { width: 100%; padding: 4px 0; }
   .boardrow { flex-direction: column; gap: 6px; }
   .player, .under { margin-left: 0; }
   .player { min-height: 38px; padding: 2px 0; }

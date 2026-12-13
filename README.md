@@ -17,9 +17,9 @@ Licence: GPL-3.0 (see `LICENSE`). Third-party licences: see `NOTICE.md`.
 - **Moving.** Drag or click pieces, or type a move in SAN (`Nf3`, `exd5`, `O-O`, `e8=Q`) or UCI (`g1f3`) in the *Type a move* box. Right-drag draws your own arrows and circles; a left click clears them.
 - **History.** One row under the board. Click a move, use the buttons, or the Left, Right, Home and End keys. In Manual mode, playing from an earlier position replaces the later moves. *Undo* in Bot mode takes back the bot's move and yours.
 - **Feedback.** Every move gets a label after Stockfish has checked it (a faded badge means it is still checking). For inaccuracies, mistakes, blunders and misses the message names the better move, and *Show best move* displays it on the board.
-- **Analysis tab.** Evaluation, depth, opening name and the top engine lines (1 to 5, set in Settings). Click a move in a line to preview the position after it.
+- **Analysis tab.** Evaluation, depth, opening name and the top engine lines (1 to 5, set in Settings). The numbers 1 to 3 beside the lines match the best-move arrows. Click a move in a line to preview the position after it.
 - **Setup tab.** Board editor: place pieces from the palette, drag pieces off to remove them, set side to move, castling and en passant, or paste a FEN. *Done* starts a game from the position; illegal positions are refused with the reason.
-- **Settings tab.** Green or blue board, legal move dots, labels on the board, evaluation bar, always promote to queen, number of engine lines. Settings are kept in your browser.
+- **Settings tab.** Green or blue board, legal move dots, labels on the board, evaluation bar, always promote to queen, sounds and volume, number of engine lines. Settings are kept in your browser. The speaker button in the header mutes and unmutes sounds.
 
 The human model (Maia-3, 45.7 MB, plus a 14.8 MB runtime, or about 3.8 MB if the server compresses `.wasm`) is downloaded only when the bot first needs it with a Human, Balanced or Speed style, or when you turn on the human move arrow. The Play tab shows the download progress and has a Cancel button. The model is then kept in the browser's storage, so later visits start it in about 1.5 s. A Stockfish-only visit downloads under 3 MB in total (about 1.4 MB with the gzip compression most servers apply).
 
