@@ -16,7 +16,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((c) => c.addAll(PRECACHE))
+      // cache: 'reload' skips the browser's HTTP cache (GitHub Pages sends
+      // max-age=600), so a new version never stores an older index.html.
+      .then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -57,6 +59,25 @@ function cacheAfterUse(cacheName, req) {
   );
 }
 
+// Navigations (index.html, './'): network first, revalidating the HTTP cache,
+// so the next online load after a deploy gets the new index.html. The cached
+// shell is the offline fallback.
+async function navigate(req, path) {
+  try {
+    let res = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+    // A navigation must not be answered with a redirected response.
+    if (res.redirected) res = await fetch(req);
+    if (res.ok && (path === '' || path === 'index.html')) {
+      const c = await caches.open(SHELL);
+      await c.put('./', res.clone());
+    }
+    return res;
+  } catch {
+    const hit = (await caches.match('./', { ignoreSearch: true, ignoreVary: true })) || (await caches.match(req, { ignoreVary: true }));
+    return hit || Response.error();
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -66,10 +87,7 @@ self.addEventListener('fetch', (event) => {
   if (path === null) return;
 
   if (req.mode === 'navigate') {
-    // Network first so a new deploy shows at once; the cached shell offline.
-    event.respondWith(
-      fetch(req).catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true }).then((r) => r || caches.match(req, { ignoreVary: true }))),
-    );
+    event.respondWith(navigate(req, path));
     return;
   }
 
