@@ -169,6 +169,7 @@ export class GameStore {
     if (this.mode === 'manual') {
       this.moves.pop();
     } else {
+      if (!this.moves.some((m) => m.color === this.userColor)) return;
       let removedUserMove = false;
       while (this.moves.length > 0) {
         const m = this.moves.pop()!;
