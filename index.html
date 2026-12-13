@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 </head>
-<body>
+<body class="pieces-chss">
 <a class="skip" href="#typeMove">Skip to move input</a>
 <div class="app" id="app">
   <header class="topbar">
@@ -53,6 +53,9 @@
       <div class="seg" role="group" aria-label="Mode"><button type="button" data-mode="bot">Play vs bot</button><button type="button" data-mode="manual">Manual (both sides)</button></div>
 
       <div id="botControls">
+        <div class="label-sm">Opponent</div>
+        <div id="botPicker"></div>
+
         <div class="label-sm" id="lblColor">Your colour</div>
         <div class="seg" role="group" aria-labelledby="lblColor"><button type="button" data-color="white">White</button><button type="button" data-color="black">Black</button><button type="button" data-color="random">Random</button></div>
         <div class="hint-sm">Applies from the next new game.</div>
@@ -123,11 +126,15 @@
     <section class="pbody" role="tabpanel" id="pane-settings" aria-labelledby="tab-settings" hidden>
       <div class="label-sm" id="lblTheme">Board theme</div>
       <div class="seg" role="group" aria-labelledby="lblTheme"><button type="button" data-theme="green">Green</button><button type="button" data-theme="blue">Blue</button></div>
+      <div class="label-sm" id="lblPieces">Piece set</div>
+      <div class="seg" role="group" aria-labelledby="lblPieces"><button type="button" data-pieces="chss">CHSS</button><button type="button" data-pieces="cburnett">cburnett</button></div>
       <div class="label-sm">Board</div>
       <button type="button" class="toggle" role="switch" data-set="dots">Legal move dots <span class="sw" aria-hidden="true"></span></button>
       <button type="button" class="toggle" role="switch" data-set="labels">Move labels on the board <span class="sw" aria-hidden="true"></span></button>
       <button type="button" class="toggle" role="switch" data-set="evalBar">Evaluation bar <span class="sw" aria-hidden="true"></span></button>
       <button type="button" class="toggle" role="switch" data-set="alwaysQueen">Always promote to queen <span class="sw" aria-hidden="true"></span></button>
+      <div class="label-sm">Bot</div>
+      <button type="button" class="toggle" role="switch" data-set="commentary">Commentary (the bot's chat bubble) <span class="sw" aria-hidden="true"></span></button>
       <div class="label-sm">Sound</div>
       <button type="button" class="toggle" role="switch" data-set="sound">Sounds <span class="sw" aria-hidden="true"></span></button>
       <div class="field"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="100" step="5"></div>
@@ -137,7 +144,7 @@
       <div class="about">
         <p>CHSS is free software under the GNU GPL v3. Everything runs on your device; nothing is sent anywhere.</p>
         <p>Engines: Stockfish 19 lite (GPL-3.0) via stockfish.js; Maia-3 by CSSLab, University of Toronto (GPL-3.0), on onnxruntime-web (MIT).</p>
-        <p>Board: chessground (GPL-3.0). Rules: chess.js (BSD-2-Clause). Pieces: cburnett set by Colin M.L. Burnett (GPL-2.0-or-later). Openings: lichess chess-openings (CC0-1.0).</p>
+        <p>Board: chessground (GPL-3.0). Rules: chess.js (BSD-2-Clause). Pieces: the CHSS set, original work for this app (GPL-3.0), and the cburnett set by Colin M.L. Burnett (GPL-2.0-or-later). Bot characters and their avatars are original and depict no real person. Openings: lichess chess-openings (CC0-1.0).</p>
         <p><a href="https://github.com/ruskicoder/chss">Source code</a></p>
       </div>
     </section>

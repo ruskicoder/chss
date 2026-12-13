@@ -12,8 +12,12 @@ CHSS includes or downloads the following works. Each keeps its own licence.
 | Maia-3 model `maia3/maia3_simplified.onnx`, and the worker (`public/maia-worker.js`) and tensor code (`src/engine/maiaTensor.ts`, `src/engine/data/`) adapted from Maia's (CSSLab, University of Toronto) | Human, Balanced and Speed bots, human move arrow | GPL-3.0 | https://github.com/CSSLab/maia-platform-frontend |
 | onnxruntime-web 1.31.1 (Microsoft), files in `public/ort/` | Runs the Maia-3 model | MIT | https://github.com/microsoft/onnxruntime |
 | chess.js 1.4.0 (Jeff Hlywa) | Move rules, FEN and SAN | BSD-2-Clause | https://github.com/jhlywa/chess.js |
-| cburnett piece set (Colin M.L. Burnett), as shipped in chessground | Pieces | GPL-2.0-or-later | https://github.com/lichess-org/chessground |
+| cburnett piece set (Colin M.L. Burnett), as shipped in chessground | Pieces (option in Settings) | GPL-2.0-or-later | https://github.com/lichess-org/chessground |
 | lichess-org/chess-openings | Opening book, `openings.json` | CC0-1.0 | https://github.com/lichess-org/chess-openings |
+
+Pieces: the default CHSS piece set (`public/pieces/chss/`) is original work made for this app, released under GPL-3.0 with the rest of the repository; see `PIECES.md`.
+
+Bot characters: the personas, their avatars (`src/persona/avatars.ts`) and their lines are original work made for this app, under GPL-3.0. None depicts or names a real person.
 
 Sounds: CHSS uses no audio files. Every sound is synthesised in code with the Web Audio API (`src/ui/sound.ts`), so there is nothing to attribute.
 

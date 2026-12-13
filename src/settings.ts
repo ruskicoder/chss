@@ -1,5 +1,7 @@
 // User settings, kept in localStorage under chss.settings.v1.
 
+import { DEFAULT_PERSONA_ID, PERSONAS, personaById } from './persona/personas';
+
 export const RATING_MIN = 600;
 export const RATING_MAX = 2600;
 export const RATING_DEFAULT = 1500;
@@ -7,6 +9,7 @@ export const RATING_DEFAULT = 1500;
 export type Theme = 'green' | 'blue';
 export type BotStyle = 'human' | 'balanced' | 'speed' | 'god';
 export type Mode = 'bot' | 'manual';
+export type PieceSet = 'chss' | 'cburnett';
 
 /** Arrow toggles. They are kept per mode: off by default in Bot mode, on in Manual mode. */
 export interface HelpToggles {
@@ -31,12 +34,21 @@ export interface Settings {
   sound: boolean;
   /** Sound volume, 0..1. */
   volume: number;
+  /** The bot's character (a persona id from src/persona). */
+  persona: string;
+  /** The bot's chat bubble on or off. */
+  commentary: boolean;
+  /** Piece artwork: the original CHSS set or cburnett. */
+  pieces: PieceSet;
 }
+
+/** New visitors meet chess: its style and rating are the defaults. */
+const DEFAULT_PERSONA = personaById(DEFAULT_PERSONA_ID) ?? PERSONAS[0];
 
 export const DEFAULTS: Settings = {
   theme: 'green',
-  style: 'human',
-  rating: RATING_DEFAULT,
+  style: DEFAULT_PERSONA.style,
+  rating: clampRating(DEFAULT_PERSONA.rating),
   mode: 'bot',
   userColor: 'white',
   help: {
@@ -50,6 +62,9 @@ export const DEFAULTS: Settings = {
   alwaysQueen: false,
   sound: true,
   volume: 0.6,
+  persona: DEFAULT_PERSONA.id,
+  commentary: true,
+  pieces: 'chss',
 };
 
 const KEY = 'chss.settings.v1';
@@ -93,6 +108,9 @@ export function sanitize(raw: unknown): Settings {
     alwaysQueen: bool(r.alwaysQueen, DEFAULTS.alwaysQueen),
     sound: bool(r.sound, DEFAULTS.sound),
     volume: typeof r.volume === 'number' && Number.isFinite(r.volume) ? Math.min(1, Math.max(0, r.volume)) : DEFAULTS.volume,
+    persona: typeof r.persona === 'string' && personaById(r.persona) ? r.persona : DEFAULTS.persona,
+    commentary: bool(r.commentary, DEFAULTS.commentary),
+    pieces: pick(r.pieces, ['chss', 'cburnett'] as const, DEFAULTS.pieces),
   };
 }
 

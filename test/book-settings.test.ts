@@ -60,4 +60,18 @@ describe('rating clamp', () => {
     expect(s.help.bot).toEqual({ hint: true, threat: false, humanArrow: false });
     expect(s.help.manual).toEqual({ hint: true, threat: true, humanArrow: true });
   });
+
+  it('starts new visitors with chess: human style at 1800, commentary on, the CHSS pieces', () => {
+    const s = sanitize({});
+    expect(s.persona).toBe('chess');
+    expect(s.style).toBe('human');
+    expect(s.rating).toBe(1800);
+    expect(s.commentary).toBe(true);
+    expect(s.pieces).toBe('chss');
+  });
+
+  it('keeps known personas and piece sets, and drops unknown ones', () => {
+    expect(sanitize({ persona: 'old-bertram', pieces: 'cburnett', commentary: false })).toMatchObject({ persona: 'old-bertram', pieces: 'cburnett', commentary: false });
+    expect(sanitize({ persona: 'coach-vex', pieces: 'merida', commentary: 'no' })).toMatchObject({ persona: 'chess', pieces: 'chss', commentary: true });
+  });
 });

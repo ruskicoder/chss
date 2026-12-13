@@ -8,7 +8,9 @@ Licence: GPL-3.0 (see `LICENSE`). Third-party licences: see `NOTICE.md`.
 
 ## Using it
 
-- **Play tab.** Choose *Play vs bot* or *Manual (both sides)*. In Bot mode pick your colour (from the next new game), the bot style and the rating (600 to 2600; typed values are clamped).
+- **Play tab.** Choose *Play vs bot* or *Manual (both sides)*. In Bot mode pick an opponent, your colour (from the next new game), the bot style and the rating (600 to 2600; typed values are clamped).
+  - *Opponents.* Eight original characters, each with a style, a rating and its own commentary in a chat bubble beside the bot's name. Picking one sets the style and rating; you can still change them by hand.
+  - *chess* is the default opponent. It opens with gambits (1.e4 and the Vienna Gambit, the Fantasy Variation against the Caro-Kann; the Stafford and Englund Gambits as Black), then always plays the most forcing move Stockfish rates within a pawn of the best: checks, captures, sacrifices (rooks first) and pawn storms at your king. It never trades down when it can keep attacking and avoids repeating positions. It comments on every move. Blunder once and its face changes: it plays at full strength until the game ends.
   - *Human*: plays like a real player at that rating, mistakes included.
   - *Balanced*: human-like candidate moves, Stockfish picks the strongest.
   - *Speed*: replies at once with the most likely human move.
@@ -19,7 +21,7 @@ Licence: GPL-3.0 (see `LICENSE`). Third-party licences: see `NOTICE.md`.
 - **Feedback.** Every move gets a label after Stockfish has checked it (a faded badge means it is still checking). For inaccuracies, mistakes, blunders and misses the message names the better move, and *Show best move* displays it on the board.
 - **Analysis tab.** Evaluation, depth, opening name and the top engine lines (1 to 5, set in Settings). The numbers 1 to 3 beside the lines match the best-move arrows. Click a move in a line to preview the position after it.
 - **Setup tab.** Board editor: place pieces from the palette, drag pieces off to remove them, set side to move, castling and en passant, or paste a FEN. *Done* starts a game from the position; illegal positions are refused with the reason.
-- **Settings tab.** Green or blue board, legal move dots, labels on the board, evaluation bar, always promote to queen, sounds and volume, number of engine lines. Settings are kept in your browser. The speaker button in the header mutes and unmutes sounds.
+- **Settings tab.** Green or blue board, piece set (the original CHSS set or cburnett), legal move dots, labels on the board, evaluation bar, always promote to queen, bot commentary, sounds and volume, number of engine lines. Settings are kept in your browser. The speaker button in the header mutes and unmutes sounds.
 
 The human model (Maia-3, 45.7 MB, plus a 14.8 MB runtime, or about 3.8 MB if the server compresses `.wasm`) is downloaded only when the bot first needs it with a Human, Balanced or Speed style, or when you turn on the human move arrow. The Play tab shows the download progress and has a Cancel button. The model is then kept in the browser's storage, so later visits start it in about 1.5 s. A Stockfish-only visit downloads under 3 MB in total (about 1.4 MB with the gzip compression most servers apply).
 

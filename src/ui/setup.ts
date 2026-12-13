@@ -77,7 +77,7 @@ export class SetupEditor {
     };
     for (const color of ['white', 'black'] as Color[]) {
       for (const role of ROLES)
-        add(`${color} ${role}`, `<piece class="${role} ${color}"></piece>`, { kind: 'piece', piece: { role, color } }, 'pc cg-wrap');
+        add(`${color} ${role}`, `<piece class="${role} ${color}"></piece>`, { kind: 'piece', piece: { role, color } }, `pc pc-${color} cg-wrap`);
       if (color === 'white') add('Move pieces', '✋', { kind: 'move' }, 'pc tool');
       else add('Erase', '⌫', { kind: 'erase' }, 'pc tool');
     }

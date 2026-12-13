@@ -11,10 +11,13 @@ import { formatScore, toWhite, type Line, type Uci } from '../engine/uci';
 import { loadBook, type Book } from '../game/book';
 import { BotController, HumanUnavailableError, MAIA_STYLES, type Fallback } from '../game/bot';
 import { BAD_LABELS, Coach, feedbackText, LABEL_NAME, labelCounts, winChance } from '../game/coach';
-import { nullMoveFen } from '../game/fen';
+import { bookKey, nullMoveFen } from '../game/fen';
 import { GameStore, parseUci, type Label, type MoveRecord } from '../game/store';
-import { clampRating, loadSettings, RATING_MAX, RATING_MIN, saveSettings, type BotStyle, type HelpToggles, type Mode } from '../settings';
+import { CHESS_ID, chessAvatar, createCommentator, personaById, PERSONAS, type CommentEvent, type Persona, type PersonaCommentator } from '../persona';
+import { clampRating, loadSettings, RATING_MAX, RATING_MIN, saveSettings, type BotStyle, type HelpToggles, type Mode, type PieceSet } from '../settings';
 import { Board } from './board';
+import { mountBotPicker } from './botPicker';
+import { mountChatBubble } from './chatBubble';
 import { badgeHTML, badgeSvg } from './labels';
 import { copyText, SetupEditor } from './setup';
 import { moveSoundKind, SoundPlayer } from './sound';
@@ -76,6 +79,15 @@ function managedHuman(create: () => HumanEngine): HumanEngine {
 
 const RESUME_KEY = 'chss.resume.v1';
 
+/** How long chess waits for the coach to judge the player's move before it replies. */
+const LABEL_WAIT_MS = 4000;
+/** The player has been thinking this long: chess mocks the hesitation, once per turn. */
+const IDLE_MS = 30_000;
+/** If the last move of a finished game is never labelled, the game-end line still comes. */
+const END_WAIT_MS = 4000;
+
+const CHESS_INFO = 'Gambits and forcing moves: always the most violent move within a pawn of the best. One blunder and it plays at full strength until the game ends.';
+
 export interface AppHandle {
   /** True if reloading now would not interrupt the editor, a promotion choice or a model download. */
   canReloadNow(): boolean;
@@ -106,7 +118,9 @@ export function startApp(): AppHandle {
     board,
     (fen) => {
       abortBot();
+      resetGameState();
       store.load(fen);
+      gameStart();
       sound.play('start');
     },
     () => orientation,
@@ -128,6 +142,152 @@ export function startApp(): AppHandle {
   let book: Book | null = null;
   let bookRequested = false;
   const announced = new WeakSet<MoveRecord>();
+
+  // Persona and commentary ----------------------------------------------------
+
+  let persona: Persona = personaById(settings.persona) ?? PERSONAS[0];
+  let commentator: PersonaCommentator = createCommentator(persona);
+  /** Moves the commentator has seen, in order. */
+  const commented = new WeakSet<MoveRecord>();
+  let endSent = false;
+  let endTimer: ReturnType<typeof setTimeout> | undefined;
+  let idle: { key: string; timer: ReturnType<typeof setTimeout> } | null = null;
+  /** chess: the player blundered this game, so it plays full strength until the game ends (kept through undo). */
+  let chessFull = false;
+  /** chess is waiting for the label of the player's last move. */
+  let labelWait: { fen: string; until: number; timer: ReturnType<typeof setTimeout> } | null = null;
+
+  const chatHost = document.createElement('div');
+  chatHost.className = 'botchat';
+  const chat = mountChatBubble(chatHost);
+  chat.setMuted(!settings.commentary);
+
+  const isChess = () => persona.id === CHESS_ID;
+  /** chess picks its own moves in its native style, and always once the player has blundered. */
+  const chessPlays = () => settings.mode === 'bot' && isChess() && (settings.style === persona.style || chessFull);
+  /** The persona with chess's face for its current mood (uneasy uses the calm face). */
+  const face = (): Persona => (isChess() ? { ...persona, avatarSvg: chessAvatar(commentator.mood) } : persona);
+
+  function say(ev: CommentEvent): void {
+    if (settings.mode !== 'bot') return;
+    const line = commentator.comment(ev);
+    if (isChess() && commentator.userBlundered) chessFull = true;
+    if (line) chat.say(line, face());
+    renderPlayers();
+  }
+
+  function moveEvent(i: number): CommentEvent {
+    const rec = store.moves[i];
+    const white = (sc?: { cp?: number; mate?: number }) => (sc ? winChance(sc) : 50);
+    const mover = (w: number) => (rec.color === 'white' ? w : 100 - w);
+    const prev = i > 0 ? store.moves[i - 1].evalAfter : undefined;
+    const san = rec.san;
+    const kind = san.startsWith('O-O') ? 'castle' : san.includes('=') ? 'promotion' : /[+#]/.test(san) ? 'check' : san.includes('x') ? 'capture' : 'move';
+    return {
+      kind,
+      by: rec.color === store.userColor ? 'user' : 'bot',
+      san,
+      quality: rec.label,
+      opening: rec.opening?.name,
+      winBefore: mover(white(prev)),
+      winAfter: store.result(i).over ? undefined : mover(white(rec.evalAfter)),
+      moveNumber: moveNumber(i).no,
+    };
+  }
+
+  /** Marks every move so far as seen, e.g. after a restore or a mode change, so old moves get no lines. */
+  function markAllCommented(): void {
+    for (const m of store.moves) commented.add(m);
+    endSent = store.result(store.moves.length - 1).over;
+  }
+
+  /** Sends one event per labelled move, in order, then the game end. */
+  function pumpCommentary(): void {
+    if (settings.mode !== 'bot') return;
+    for (let i = 0; i < store.moves.length; i++) {
+      const rec = store.moves[i];
+      if (commented.has(rec)) continue;
+      if (!rec.label || rec.provisional) break;
+      commented.add(rec);
+      say(moveEvent(i));
+    }
+    const last = store.moves.length - 1;
+    const res = store.result(last);
+    if (!res.over || endSent) return;
+    if (store.moves.every((m) => commented.has(m))) {
+      endSent = true;
+      clearTimeout(endTimer);
+      const result = res.result === '1/2-1/2' ? 'draw' : (res.result === '1-0') === (store.userColor === 'white') ? 'user-won' : 'bot-won';
+      say({ kind: 'game-end', by: 'bot', result, reason: res.reason, moveNumber: moveNumber(last).no });
+    } else if (endTimer === undefined) {
+      endTimer = setTimeout(() => {
+        endTimer = undefined;
+        for (const m of store.moves) commented.add(m);
+        pumpCommentary();
+      }, END_WAIT_MS);
+    }
+  }
+
+  function clearIdle(): void {
+    if (idle) clearTimeout(idle.timer);
+    idle = null;
+  }
+
+  /** Starts the hesitation timer when it becomes the player's turn; once per turn. */
+  function scheduleIdle(): void {
+    const fen = endFen();
+    const userToMove = (fen.split(' ')[1] === 'b' ? 'black' : 'white') === store.userColor;
+    if (settings.mode !== 'bot' || !userToMove || store.result(store.moves.length - 1).over) {
+      clearIdle();
+      return;
+    }
+    const key = `${store.moves.length}|${fen}`;
+    if (idle?.key === key) return;
+    clearIdle();
+    idle = {
+      key,
+      timer: setTimeout(() => {
+        if (idle?.key !== key) return;
+        say({ kind: 'idle', by: 'user', moveNumber: store.moves.length ? moveNumber(store.moves.length - 1).no : 1 });
+      }, IDLE_MS),
+    };
+  }
+
+  function stopLabelWait(): void {
+    if (labelWait) clearTimeout(labelWait.timer);
+    labelWait = null;
+  }
+
+  /** A new game: chess forgets the last blunder. Call before the store resets. */
+  function resetGameState(): void {
+    chessFull = false;
+    stopLabelWait();
+    endSent = false;
+    clearTimeout(endTimer);
+    endTimer = undefined;
+    clearIdle();
+  }
+
+  function gameStart(): void {
+    markAllCommented();
+    say({ kind: 'game-start', by: 'bot', moveNumber: 0 });
+  }
+
+  function selectPersona(p: Persona): void {
+    persona = p;
+    settings.style = p.style;
+    if (p.style !== 'god') settings.rating = clampRating(p.rating);
+    settings.persona = p.id;
+    save();
+    commentator = createCommentator(p);
+    chat.clear();
+    abortBot();
+    resetGameState();
+    gameStart();
+    renderAll();
+    requestHuman();
+    maybeBotMove();
+  }
 
   // Sound -------------------------------------------------------------------
 
@@ -316,14 +476,32 @@ export function startApp(): AppHandle {
       return;
     }
     if (thinking && botFen === fen) return;
+    // chess replies once the coach has judged the player's move: one blunder and it plays full strength.
+    if (isChess() && !chessFull && store.moves.some((m) => m.color === store.userColor && m.label === 'blunder' && !m.provisional)) chessFull = true;
+    if (isChess() && !chessFull) {
+      const last = store.moves[store.moves.length - 1];
+      if (last && last.color === store.userColor && (!last.label || last.provisional)) {
+        if (labelWait?.fen !== fen) {
+          stopLabelWait();
+          labelWait = { fen, until: Date.now() + LABEL_WAIT_MS, timer: setTimeout(maybeBotMove, LABEL_WAIT_MS) };
+          renderPlayers();
+          return;
+        }
+        if (Date.now() < labelWait.until) return;
+      }
+    }
+    stopLabelWait();
     botAbort?.abort();
     const ctrl = new AbortController();
     botAbort = ctrl;
     thinking = true;
     botFen = fen;
     renderPlayers();
-    bot
-      .move(fen, settings.style, settings.rating, effectiveFallback(), ctrl.signal)
+    const seen = new Set([bookKey(store.startFen), ...store.moves.map((m) => bookKey(m.fenAfter))]);
+    const job = chessPlays()
+      ? bot.chessMove(fen, { full: chessFull, seen }, ctrl.signal)
+      : bot.move(fen, settings.style, settings.rating, effectiveFallback(), ctrl.signal);
+    job
       .then((m) => {
         if (ctrl.signal.aborted) return;
         thinking = false;
@@ -356,7 +534,7 @@ export function startApp(): AppHandle {
     const rec = store.play(uci);
     if (rec) {
       moveSound(rec);
-      announce(`Bot played ${rec.san}.`);
+      announce(`${persona.name} played ${rec.san}.`);
     }
   }
 
@@ -371,6 +549,8 @@ export function startApp(): AppHandle {
     requestHuman();
     ensureBook();
     coachUpdate();
+    pumpCommentary();
+    scheduleIdle();
     renderAll();
     maybeBotMove();
   }
@@ -388,6 +568,8 @@ export function startApp(): AppHandle {
         const t = feedbackText(last);
         announce(`${t.title} ${t.detail}`);
       }
+      pumpCommentary();
+      if (labelWait?.fen === store.fen) maybeBotMove();
     }
   });
 
@@ -588,31 +770,49 @@ export function startApp(): AppHandle {
       const isBot = settings.mode === 'bot' && color !== store.userColor;
       const isYou = settings.mode === 'bot' && color === store.userColor;
       el.classList.toggle('you', isYou);
+      el.classList.toggle('bot', isBot);
       const av = el.querySelector<HTMLElement>('.av')!;
+      av.classList.toggle('av-img', isBot);
+      if (isBot) {
+        el.style.setProperty('--pc-color', persona.color);
+        if (chatHost.parentElement !== el) el.appendChild(chatHost);
+      }
       const nm = el.querySelector<HTMLElement>('.nm')!;
       const th = el.querySelector<HTMLElement>('.thinking')!;
       const cname = color === 'white' ? 'White' : 'Black';
       if (isBot) {
         const fb = effectiveFallback();
         const detail =
-          settings.style === 'god' || fb === 'god'
-            ? 'God · Stockfish'
-            : fb === 'limited'
-              ? `${settings.rating} · Stockfish limited`
-              : `${settings.rating} · ${settings.style[0].toUpperCase()}${settings.style.slice(1)}`;
-        av.textContent = 'B';
-        nm.innerHTML = `Bot <span class="rt">(${esc(detail)})</span>`;
+          isChess() && chessFull
+            ? 'full strength'
+            : chessPlays()
+              ? `${settings.rating} · Gambits`
+              : settings.style === 'god' || fb === 'god'
+                ? 'God · Stockfish'
+                : fb === 'limited'
+                  ? `${settings.rating} · Stockfish limited`
+                  : `${settings.rating} · ${settings.style[0].toUpperCase()}${settings.style.slice(1)}`;
+        const svg = face().avatarSvg;
+        if (av.dataset.svg !== svg) {
+          av.innerHTML = svg; // Static markup from src/persona/avatars.ts.
+          av.dataset.svg = svg;
+        }
+        av.dataset.mood = isChess() ? commentator.mood : '';
+        nm.innerHTML = `${esc(persona.name)} <span class="rt">(${esc(detail)})</span>`;
       } else if (isYou) {
+        delete av.dataset.svg;
         av.textContent = 'Y';
         nm.innerHTML = `You <span class="rt">(${cname})</span>`;
       } else {
+        delete av.dataset.svg;
         av.textContent = cname[0];
         nm.textContent = cname;
       }
-      th.hidden = !(isBot && thinking);
+      th.hidden = !(isBot && (thinking || !!labelWait));
     };
     fill('playerTop', top);
     fill('playerBottom', bottom);
+    chatHost.hidden = settings.mode !== 'bot' || !settings.commentary;
     $('modeChip').textContent = settings.mode === 'bot' ? 'Play vs bot' : 'Manual · both sides';
   }
 
@@ -625,7 +825,7 @@ export function startApp(): AppHandle {
     setPressed('[data-color]', 'data-color', settings.userColor);
     setPressed('[data-style]', 'data-style', settings.style);
     $('botControls').hidden = settings.mode !== 'bot';
-    $('styleInfo').textContent = STYLE_INFO[settings.style](settings.rating);
+    $('styleInfo').textContent = chessPlays() ? CHESS_INFO : STYLE_INFO[settings.style](settings.rating);
     const range = $<HTMLInputElement>('ratingRangeInput');
     const num = $<HTMLInputElement>('ratingNum');
     range.disabled = num.disabled = settings.style === 'god';
@@ -749,6 +949,8 @@ export function startApp(): AppHandle {
 
   function renderSettingsTab(): void {
     setPressed('[data-theme]', 'data-theme', settings.theme);
+    setPressed('[data-pieces]', 'data-pieces', settings.pieces);
+    document.body.classList.toggle('pieces-chss', settings.pieces === 'chss');
     document.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) => b.setAttribute('aria-checked', String(settings[b.dataset.set as 'dots'])));
     $<HTMLSelectElement>('multiPv').value = String(settings.multiPv);
     $<HTMLInputElement>('volume').value = String(Math.round(settings.volume * 100));
@@ -824,6 +1026,7 @@ export function startApp(): AppHandle {
       store.mode = m;
       save();
       if (m === 'manual') abortBot();
+      else markAllCommented();
       if (analysisMultiPv() !== analysisPv) restartAnalysis();
       requestThreat();
       requestHuman();
@@ -857,7 +1060,7 @@ export function startApp(): AppHandle {
   range.addEventListener('input', () => {
     settings.rating = clampRating(range.value);
     num.value = String(settings.rating);
-    $('styleInfo').textContent = STYLE_INFO[settings.style](settings.rating);
+    $('styleInfo').textContent = chessPlays() ? CHESS_INFO : STYLE_INFO[settings.style](settings.rating);
   });
   range.addEventListener('change', () => {
     save();
@@ -917,6 +1120,14 @@ export function startApp(): AppHandle {
     }),
   );
 
+  document.querySelectorAll<HTMLButtonElement>('[data-pieces]').forEach((b) =>
+    b.addEventListener('click', () => {
+      settings.pieces = b.dataset.pieces as PieceSet;
+      save();
+      renderSettingsTab();
+    }),
+  );
+
   document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((b) =>
     b.addEventListener('click', () => {
       settings.theme = b.dataset.theme as typeof settings.theme;
@@ -927,9 +1138,18 @@ export function startApp(): AppHandle {
 
   document.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) =>
     b.addEventListener('click', () => {
-      const k = b.dataset.set as 'dots' | 'labels' | 'evalBar' | 'alwaysQueen' | 'sound';
+      const k = b.dataset.set as 'dots' | 'labels' | 'evalBar' | 'alwaysQueen' | 'sound' | 'commentary';
       if (k === 'sound') {
         setSound(!settings.sound);
+        return;
+      }
+      if (k === 'commentary') {
+        settings.commentary = !settings.commentary;
+        chat.setMuted(!settings.commentary);
+        save();
+        renderSettingsTab();
+        renderPlayers();
+        announce(settings.commentary ? 'Commentary on.' : 'Commentary off.');
         return;
       }
       settings[k] = !settings[k];
@@ -982,7 +1202,9 @@ export function startApp(): AppHandle {
     }
     engine.cancel('label');
     if (tab === 'setup') switchTab('play', true);
+    resetGameState();
     store.reset();
+    gameStart();
     sound.play('start');
     announce(settings.mode === 'bot' ? `New game. You play ${store.userColor}.` : 'New game.');
   });
@@ -992,7 +1214,14 @@ export function startApp(): AppHandle {
     abortBot();
     const n = store.moves.length;
     store.undo();
-    if (store.moves.length !== n) sound.play('tick');
+    if (store.moves.length !== n) {
+      sound.play('tick');
+      stopLabelWait();
+      endSent = false;
+      clearTimeout(endTimer);
+      endTimer = undefined;
+      say({ kind: 'undo', by: 'user', moveNumber: store.moves.length ? moveNumber(store.moves.length - 1).no : 1 });
+    }
   });
 
   $('flip').addEventListener('click', () => {
@@ -1074,7 +1303,9 @@ export function startApp(): AppHandle {
         const fen = setup.fen();
         setup.close();
         abortBot();
+        resetGameState();
         store.load(fen);
+        gameStart();
         sound.play('start');
       } else {
         setup.close();
@@ -1161,6 +1392,7 @@ export function startApp(): AppHandle {
 
   // Start ---------------------------------------------------------------------
 
+  mountBotPicker($('botPicker'), PERSONAS, persona.id, selectPersona);
   renderSettingsTab();
   applyLayout();
   engine.start().catch(() => {});
@@ -1172,12 +1404,18 @@ export function startApp(): AppHandle {
       const r = JSON.parse(raw);
       if (r.orientation === 'white' || r.orientation === 'black') orientation = r.orientation;
       resumed = store.restore(r.game); // emits 'position', which runs onPosition()
-      if (resumed) notice('New version loaded. Your game was kept.');
+      if (resumed) {
+        markAllCommented();
+        notice('New version loaded. Your game was kept.');
+      }
     }
   } catch {
     // No sessionStorage or a bad entry: start normally.
   }
-  if (!resumed) onPosition();
+  if (!resumed) {
+    onPosition();
+    gameStart();
+  }
 
   return {
     canReloadNow: () => !setup.active && !board.promoting && humanState.status !== 'downloading' && humanState.status !== 'loading',

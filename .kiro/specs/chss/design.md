@@ -69,6 +69,21 @@ The worker is adapted from Maia's `public/maia-worker.js` (memory cap, IndexedDB
 
 If Maia fails to load, the bot offers God or a Stockfish-limited fallback (`UCI_LimitStrength`, `UCI_Elo`) and says so (Requirement 9.4).
 
+#### chess, the default opponent (`chessBookMove`, `scoreChessCandidates`, `chessPick`, `BotController.chessMove`)
+chess plays its own rule while the style is its native Human (if the player picks another style by hand, that style plays), and always once the player has blundered. It does not use Maia.
+
+1. **Repertoire**, by the position's book key (moves so far, then the reply): as White 1.e4; 1...e5 2.Nc3, then 3.f4 after 2...Nf6 or 2...Nc6 (Vienna Gambit); 1...c6 2.d4, 2...d5 3.f3 (Fantasy Variation). As Black 1.e4 e5; 2.Nf3 Nf6; 3.Nxe5 Nc6 (Stafford Gambit); 1.d4 e5; 2.dxe5 Nc6; 3.Nf3 Qe7 (Englund Gambit). Book moves need no search and keep the 0.6 to 1.8 s think delay.
+2. **Scorer.** Out of book: Stockfish `go depth 12`, MultiPV 5. Candidates are lines within 100 cp of the best (30 cp at full strength). Score: check or mate threat (a line with mate > 0, or a mate in 1 if the mover could move again) +3; capture +2; sacrifice (the coach's `sacrifice()` test) +3, rook sacrifice +4; attacks a square next to the enemy king +1; a, b, g or h pawn push on the enemy king's flank +1; quiet backward piece move -2. Highest score wins; ties go to Stockfish's order.
+3. **Suffering.** When the best line is +200 cp or more: a trade of equal non-pawn pieces -2, a move that raises the number of own pieces within two squares of the enemy king +1.
+4. **No draws.** When the best line is -50 cp or better, candidates that reach a position already seen this game, stalemate or a drawn position are dropped while another candidate remains. There are no draw offers in the app.
+5. **One blunder.** The app waits up to 4 s for the final label of the player's last move before chess replies. From the player's first final Blunder label (or the commentator's `userBlundered`) to the next new game, setup load or persona change, chess skips the book and searches `go movetime 1500` at MultiPV 5 with the 30 cp margin. The flag survives undo. The player row then reads "chess (full strength)".
+
+### Personas and commentary (`src/persona/`, `src/ui/botPicker.ts`, `src/ui/chatBubble.ts`)
+See `PERSONA-INTEGRATION.md`. The Play tab shows the picker above the colour choice; picking a persona sets the style and rating (God personas keep the rating), starts a new commentator and sends `game-start`. The bubble sits inside the bot's player row, beside its name, with its own log button; it is hidden in Manual mode and when Commentary is off in Settings (the commentator still sees every event, so chess's mood and the blunder rule keep working). Events: `game-start` (new game, startup without a restored game, setup load, persona change), one move event per ply in order once its label is final, `game-end` after the last move's line (or 4 s later if that label never arrives), `undo`, and `idle` 30 s into the player's turn, once per turn. Restored games and moves made in Manual mode get no lines. chess's avatar in the player row follows `chessAvatar(commentator.mood)`: calm and uneasy share a face, evil has red eyes and a red ring.
+
+### Piece sets (`src/ui/pieces-chss.css`, `public/pieces/chss/`)
+The CHSS set is the default; cburnett is the option. The setting toggles the class `pieces-chss` on `<body>`, which covers the board, the drag ghost, the promotion picker and the Setup palette. The palette's piece tiles use the board colours (white pieces on the dark square colour, black pieces on the light one) so both sets keep their outline contrast on the dark panel.
+
 ### Coach (`src/game/coach.ts`)
 Win chance for the side to move, from centipawns (Lichess formula): `W = 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)`; mate counts as 100 or 0. `loss = W(best before) - W(after, mover's view)`.
 
@@ -97,7 +112,7 @@ Precaches the app shell, Stockfish files and the opening book on install; caches
 All sounds are synthesised with the Web Audio API; there are no audio files. Move: a short wooden knock (a falling low sine with a band-passed noise attack). Capture: a sharp high-passed click over a lower knock. Check: knock and a short bell tone. Castle: two knocks. Promotion: knock and a rising three-note arpeggio. Game start: two soft notes; game end: three falling notes. Illegal move: a low double buzz. History steps and undo: a soft tick. The audio context is created on the first pointer or key press (browser autoplay rules); before that nothing plays. Sounds play only for moves as they are made (user, typed or bot), never for moves replayed while stepping through history. Settings: Sound on or off (also the mute button in the header) and volume, on at 60 % by default.
 
 ### Settings (`src/settings.ts`)
-`localStorage` key `chss.settings.v1`: theme, toggles, rating, style, MultiPV, always-queen, sound, volume.
+`localStorage` key `chss.settings.v1`: theme, toggles, rating, style, MultiPV, always-queen, sound, volume, persona (default `chess`, unknown ids fall back to it), commentary (on), pieces (`chss` or `cburnett`, default `chss`). New visitors start with chess's style and rating (Human, 1800).
 
 ## Data Models
 
@@ -138,7 +153,7 @@ Errors are logged to the console with a `[chss]` prefix; nothing is sent anywher
 
 ## Testing Strategy
 
-- **Unit (Vitest, `--no-file-parallelism`):** win-chance formula and label table with fixed scores; sacrifice detection and the Brilliant label on real positions with recorded Stockfish lines (`test/brilliant.test.ts`; `npm run check:brilliant` runs the same positions against Stockfish); the arrow stabiliser (info lines in, arrows out); null-move FEN; UCI `info` parser; Maia input tokens and move un-mirroring against Maia's own `tensor.test.ts` cases; opening-book key; rating clamp; store truncation and undo.
+- **Unit (Vitest, `--no-file-parallelism`):** win-chance formula and label table with fixed scores; sacrifice detection and the Brilliant label on real positions with recorded Stockfish lines (`test/brilliant.test.ts`; `npm run check:brilliant` runs the same positions against Stockfish); the arrow stabiliser (info lines in, arrows out); chess's repertoire and move scorer (`test/chessBot.test.ts`: forcing moves within the margin, the rook sacrifice bonus, the narrower margin after a blunder, book moves, repetition avoided when not losing); persona lines and moods (`test/persona.test.ts`); null-move FEN; UCI `info` parser; Maia input tokens and move un-mirroring against Maia's own `tensor.test.ts` cases; opening-book key; rating clamp; store truncation and undo.
 - **Engine smoke (Node):** Stockfish lite returns `bestmove` for a set of FENs (start, mate in 1, stalemate, endgame).
 - **Browser check (built-in browser pane on the production build):** each flow in the Flow Map below, console free of errors, at 1440 px and 390 px widths; Maia downloads, caches and plays; offline reload works.
 - **Edge cases:** promotion, castling, en passant, checkmate and stalemate ends, threefold repetition, position set up with Black to move, threat arrow skipped when in check.
@@ -171,6 +186,6 @@ WCAG 2.2 AA. Criteria this design touches:
 
 ## Licences and attribution
 
-Repository GPL-3.0. `NOTICE.md` lists: Stockfish (GPL-3.0), chessground (GPL-3.0), Maia-3 model, worker and tensor code (GPL-3.0, CSSLab), onnxruntime-web (MIT), chess.js (BSD-2-Clause), cburnett pieces (Colin M.L. Burnett, GPL-2.0-or-later via chessground), lichess chess-openings (CC0-1.0).
+Repository GPL-3.0. `NOTICE.md` lists: Stockfish (GPL-3.0), chessground (GPL-3.0), Maia-3 model, worker and tensor code (GPL-3.0, CSSLab), onnxruntime-web (MIT), chess.js (BSD-2-Clause), cburnett pieces (Colin M.L. Burnett, GPL-2.0-or-later via chessground), lichess chess-openings (CC0-1.0). The CHSS piece set, the persona avatars and their lines are original work under the repository's GPL-3.0.
 
 The 45.7 MB Maia-3 model is committed under `public/maia3/` (under GitHub's 100 MB file limit) so a self-hosted copy works fully offline.
