@@ -1,5 +1,8 @@
-// Builds the CHSS piece set: public/pieces/chss/{w,b}{K,Q,R,B,N,P}.svg.
-// One geometry, two palettes. Run: node scripts/build-pieces.mjs
+// Builds the CHSS piece sets from one geometry, in three styles:
+//   public/pieces/chss/          shaded: gradient, facets, 3 unit outline
+//   public/pieces/chss-flat/     flat: one solid fill per colour, 3 unit outline
+//   public/pieces/chss-outline/  outline: light or dark fill, bold 4.5 unit outline
+// Each holds {w,b}{K,Q,R,B,N,P}.svg. Run: node scripts/build-pieces.mjs
 //
 // Each piece is a stack of parts drawn back to front. A part is a closed
 // silhouette filled with the piece gradient, a few flat facet shapes clipped
@@ -9,9 +12,23 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'pieces', 'chss');
+const PIECES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'pieces');
 
 const STROKE = 3; // outline weight in viewBox units (3% of the square)
+const STROKE_BOLD = 4.5; // outline weight of the Outline style
+
+// Flat style: one solid fill per colour, the shaded set's outline and details.
+const FLAT = {
+  w: { fill: '#f3ead9', line: '#29231d', detail: '#29231d' },
+  b: { fill: '#4a4540', line: '#16130f', detail: '#e9dfcd' },
+};
+
+// Outline style: white is a light fill, black a dark fill whose inner part
+// lines are drawn light so the parts stay readable.
+const OUTLINE = {
+  w: { fill: '#fffdf8', line: '#231e19', detail: '#231e19' },
+  b: { fill: '#36322e', line: '#16130f', detail: '#ece4d6', inner: '#ece4d6' },
+};
 
 const PALETTES = {
   w: {
@@ -155,22 +172,46 @@ const PIECES = {
     ];
   },
   N: () => {
-    const head = [
-      [29.5, 72.5], [31.5, 63.5], [38, 56.5], [27, 58.5], [20.5, 55.5], [16.5, 49], [18.5, 42.5],
-      [26.5, 32], [36.5, 21], [41.5, 16.5], [43.5, 6.5], [50.5, 12.5], [57.5, 14], [66.5, 21.5],
-      [72.5, 34.5], [74.5, 50], [73, 62], [70.5, 72.5],
+    // Mane: tufts along an arched crest. Each lock is two planes, the upper
+    // one lit, the lower one in shadow, meeting at a point on the mane's spine.
+    const locks = [
+      // [notch before, tip, spine point]
+      [[49, 12.5], [59, 8], [56, 17]],
+      [[61, 15.5], [71, 17.5], [63.5, 25.5]],
+      [[70, 26], [78.5, 33], [69, 36]],
+      [[74.5, 40], [79, 50.5], [70.5, 49]],
+      [[74.5, 54.5], [76.5, 65], [69, 62]],
     ];
+    const outer = locks.flatMap(([n, t]) => [n, t]);
+    const mane = P([...outer, [71, 72.5], [62.5, 72.5], [64.5, 60], [63.5, 46], [60, 32], [54, 21.5], [49, 17]]);
+    const next = (i) => (i + 1 < locks.length ? locks[i + 1][0] : [71, 72.5]);
     return [
       ...PLINTH,
       {
-        d: P(head),
-        hi: [P([[16.5, 49], [18.5, 42.5], [26.5, 32], [36.5, 21], [41.5, 16.5], [43.5, 6.5], [46, 16], [39, 29], [30, 42], [22, 49]])],
-        sh: [P([[50.5, 12.5], [57.5, 14], [66.5, 21.5], [72.5, 34.5], [74.5, 50], [73, 62], [70.5, 72.5], [55, 72.5], [59, 60], [60, 46], [56, 30]])],
-        dk: [
-          P([[57.5, 14], [66.5, 21.5], [72.5, 34.5], [74.5, 50], [73, 62], [70.5, 72.5], [65, 72.5], [66.5, 65], [64, 59], [68, 51.5], [64.5, 45], [67, 37], [61.5, 31.5], [62, 23.5], [55.5, 19]]),
-          P([[27, 58.5], [38, 56.5], [31.5, 63.5], [29.5, 72.5], [36.5, 72.5], [37, 64], [41, 58]]),
-          P([[20.5, 55.5], [27, 58.5], [31, 52.5], [23, 51.5]]),
-        ],
+        // neck and chest, the arched crest mostly under the mane
+        d: 'M29.5 72.5C24 66 26 59.5 35 56L44 53L47 16Q58 10 67 18Q77 31 75.5 49Q74.5 62 71 72.5Z',
+        hi: [P([[0, 40], [38, 56], [31, 62], [32.5, 73], [0, 73]])],
+        sh: [P([[52, 20], [56, 73], [100, 73], [100, 0]])],
+        dk: [P([[24, 60], [37, 60.5], [44, 55], [51.5, 45], [54, 55], [45, 62.5], [36, 65.5], [27, 66]])],
+      },
+      {
+        d: mane,
+        sh: ['M0 0H100V100H0Z'],
+        hi: locks.map(([n, t, c]) => P([n, t, c])),
+        dk: locks.map(([, t, c], i) => P([t, next(i), c])),
+      },
+      { d: 'M51 17L56 6.5L59.5 16.5Z', sh: ['M0 0H100V100H0Z'] },
+      {
+        // head: brow, nose bridge, rounded muzzle, chin, jaw and cheek
+        d: 'M52 15L44.5 17Q38 20.5 32.5 27L19.5 41Q13.5 47 14.5 52Q15.5 57.5 21.5 59L28 60.5Q37.5 61.5 44 55.5Q51 49 51.5 41Q52 28 52 15Z',
+        hi: [P([[53, 14], [44.5, 17], [32.5, 27], [19.5, 41], [14, 50], [21, 48], [29.5, 38.5], [38, 30], [46.5, 25], [53, 23]])],
+        sh: [P([[54, 20], [47.5, 32], [46, 44], [38, 62], [60, 62], [60, 20]])],
+        dk: [P([[13, 54], [21.5, 59], [28, 60.5], [37.5, 61.5], [44, 55.5], [34, 56.5], [25, 56]])],
+      },
+      {
+        d: 'M43 18.5Q43.5 11.5 47 5Q52 11 52.5 17.5Z',
+        hi: [P([[40, 0], [47, 5], [47.5, 19], [40, 19]])],
+        sh: [P([[49, 8], [54, 8], [54, 19], [48.5, 19]])],
       },
     ];
   },
@@ -214,10 +255,12 @@ const PIECES = {
 // Detail strokes drawn over the parts (inner lines, eyes, slits).
 const DETAILS = {
   B: (c) => `<path d="M57 25L46.5 36.5" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
-  N: (c, line) =>
-    `<path d="M39.5 26.5L33.5 30L39 30.5Z" fill="${c}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>` +
-    `<path d="M17.6 50H24.5" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>` +
-    `<circle cx="23" cy="44.5" r="1.7" fill="${c}"/>`,
+  N: (c, line, color) =>
+    // eye (almond, with a catchlight on white and a pupil on black), open nostril, mouth
+    `<path d="M31.5 34Q36 28.5 42 29.5Q38.5 35.5 31.5 34Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
+    (color === 'w' ? `<circle cx="37.6" cy="31.3" r="1.1" fill="#fffaf0"/>` : `<circle cx="37.3" cy="31.8" r="1.6" fill="${line}"/>`) +
+    `<path d="M16.8 45.6Q20.5 42.6 22.8 46Q22.2 49.6 18.4 49Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
+    `<path d="M15.6 54.2Q20 54.4 24 56.6" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`,
   R: (c) => `<path d="M36.5 41.5H63.5" stroke="${c}" stroke-width="1.6" opacity=".55"/>`,
 };
 
@@ -246,7 +289,7 @@ function svg(color, kind) {
         `<use href="#${pid}" fill="none" stroke="${pal.line}"/>`,
     );
   });
-  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.line) : '';
+  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.line, color) : '';
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
     `<defs>${defs.join('')}</defs>` +
@@ -254,11 +297,54 @@ function svg(color, kind) {
   );
 }
 
-mkdirSync(OUT, { recursive: true });
-for (const color of ['w', 'b']) {
-  for (const kind of ['K', 'Q', 'R', 'B', 'N', 'P']) {
-    const s = svg(color, kind);
-    writeFileSync(join(OUT, `${color}${kind}.svg`), s);
-    console.log(`${color}${kind}.svg ${s.length} B`);
+function svgFlat(color, kind) {
+  const pal = FLAT[color];
+  const parts = PIECES[kind]().map((part) => `<path d="${part.d}"/>`);
+  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.line, color) : '';
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+    `<g fill="${pal.fill}" stroke="${pal.line}" stroke-width="${STROKE}" stroke-linejoin="round">${parts.join('')}</g>${detail}</svg>\n`
+  );
+}
+
+function svgOutline(color, kind) {
+  const pal = OUTLINE[color];
+  const parts = PIECES[kind]();
+  const head =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+    `<g fill="${pal.fill}" stroke="${pal.line}" stroke-width="${STROKE_BOLD}" stroke-linejoin="round">`;
+  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.line, color) : '';
+  if (!pal.inner) return head + parts.map((part) => `<path d="${part.d}"/>`).join('') + `</g>${detail}</svg>\n`;
+  // Dark pieces: after each part, redraw its edge as a thin light line where
+  // it lies over the parts behind it (clip = union of the earlier parts).
+  const id = `chss-outline-${color}${kind}`;
+  const defs = [];
+  const body = [];
+  parts.forEach((part, i) => {
+    defs.push(`<path id="${id}-${i}" d="${part.d}"/>`);
+    body.push(`<use href="#${id}-${i}"/>`);
+    if (i === 0) return;
+    const uses = parts.slice(0, i).map((_, j) => `<use href="#${id}-${j}"/>`).join('');
+    defs.push(`<clipPath id="${id}-${i}c">${uses}</clipPath>`);
+    body.push(`<use href="#${id}-${i}" fill="none" stroke="${pal.inner}" stroke-width="1.5" clip-path="url(#${id}-${i}c)"/>`);
+  });
+  return head.replace('<g ', `<defs>${defs.join('')}</defs><g `) + body.join('') + `</g>${detail}</svg>\n`;
+}
+
+const STYLES = [
+  ['chss', svg],
+  ['chss-flat', svgFlat],
+  ['chss-outline', svgOutline],
+];
+
+for (const [dir, render] of STYLES) {
+  const out = join(PIECES_DIR, dir);
+  mkdirSync(out, { recursive: true });
+  for (const color of ['w', 'b']) {
+    for (const kind of ['K', 'Q', 'R', 'B', 'N', 'P']) {
+      const s = render(color, kind);
+      writeFileSync(join(out, `${color}${kind}.svg`), s);
+      console.log(`${dir}/${color}${kind}.svg ${s.length} B`);
+    }
   }
 }

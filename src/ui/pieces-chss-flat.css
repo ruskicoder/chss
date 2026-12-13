@@ -1,0 +1,35 @@
+/* CHSS Flat piece style (same shapes as the CHSS set with one flat fill per colour, no gradients or facets).
+ * Original, GPL-3.0, see PIECES.md. Built by scripts/build-pieces.mjs.
+ * Active when an ancestor of the board has the class pieces-chss-flat, for example
+ * <body class="pieces-chss-flat">. It is imported after pieces-chss.css, so it
+ * wins over the shaded set if both classes are present; use one class at a time.
+ * Covers every <piece> inside a .cg-wrap: the board, the dragged piece, the
+ * ghost, the promotion picker (.promo-box.cg-wrap) and the Setup palette
+ * (.palette .pc.cg-wrap). The second selector also allows the class on the
+ * .cg-wrap element itself.
+ * URLs are root-relative public paths: Vite prefixes the base (/chss/) when it
+ * processes this file, in dev and in the build. */
+.pieces-chss-flat .cg-wrap piece.king.white,
+.pieces-chss-flat.cg-wrap piece.king.white { background-image: url('/pieces/chss-flat/wK.svg'); }
+.pieces-chss-flat .cg-wrap piece.queen.white,
+.pieces-chss-flat.cg-wrap piece.queen.white { background-image: url('/pieces/chss-flat/wQ.svg'); }
+.pieces-chss-flat .cg-wrap piece.rook.white,
+.pieces-chss-flat.cg-wrap piece.rook.white { background-image: url('/pieces/chss-flat/wR.svg'); }
+.pieces-chss-flat .cg-wrap piece.bishop.white,
+.pieces-chss-flat.cg-wrap piece.bishop.white { background-image: url('/pieces/chss-flat/wB.svg'); }
+.pieces-chss-flat .cg-wrap piece.knight.white,
+.pieces-chss-flat.cg-wrap piece.knight.white { background-image: url('/pieces/chss-flat/wN.svg'); }
+.pieces-chss-flat .cg-wrap piece.pawn.white,
+.pieces-chss-flat.cg-wrap piece.pawn.white { background-image: url('/pieces/chss-flat/wP.svg'); }
+.pieces-chss-flat .cg-wrap piece.king.black,
+.pieces-chss-flat.cg-wrap piece.king.black { background-image: url('/pieces/chss-flat/bK.svg'); }
+.pieces-chss-flat .cg-wrap piece.queen.black,
+.pieces-chss-flat.cg-wrap piece.queen.black { background-image: url('/pieces/chss-flat/bQ.svg'); }
+.pieces-chss-flat .cg-wrap piece.rook.black,
+.pieces-chss-flat.cg-wrap piece.rook.black { background-image: url('/pieces/chss-flat/bR.svg'); }
+.pieces-chss-flat .cg-wrap piece.bishop.black,
+.pieces-chss-flat.cg-wrap piece.bishop.black { background-image: url('/pieces/chss-flat/bB.svg'); }
+.pieces-chss-flat .cg-wrap piece.knight.black,
+.pieces-chss-flat.cg-wrap piece.knight.black { background-image: url('/pieces/chss-flat/bN.svg'); }
+.pieces-chss-flat .cg-wrap piece.pawn.black,
+.pieces-chss-flat.cg-wrap piece.pawn.black { background-image: url('/pieces/chss-flat/bP.svg'); }
