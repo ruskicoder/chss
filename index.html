@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 </head>
-<body class="pieces-chss">
+<body>
 <a class="skip" href="#typeMove">Skip to move input</a>
 <div class="app" id="app">
   <header class="topbar">
@@ -20,7 +20,7 @@
     <button type="button" class="mute" id="muteBtn" aria-pressed="false" aria-label="Mute sounds" title="Mute sounds"><svg class="ic-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="ic-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </header>
 
-  <main class="boardcol" aria-label="Board">
+  <main class="boardcol pieces-chss" aria-label="Board">
     <div class="player" id="playerTop"><div class="av" aria-hidden="true"></div><div><div class="nm"></div><div class="thinking" hidden>Thinking…</div></div></div>
     <div class="boardrow">
       <div id="evalbar" class="evalbar v" role="img" aria-label="Evaluation"><div class="white-part"></div><span class="ev-txt"></span></div>
@@ -105,7 +105,7 @@
       <div class="fenrow"><input id="anFen" type="text" readonly spellcheck="false"><button type="button" class="btn sm" id="anCopy">Copy</button></div>
     </section>
 
-    <section class="pbody" role="tabpanel" id="pane-setup" aria-labelledby="tab-setup" hidden>
+    <section class="pbody pieces-chss" role="tabpanel" id="pane-setup" aria-labelledby="tab-setup" hidden>
       <div class="hint-sm">Pick a piece, then click squares to place it. Drag pieces off the board to remove them.</div>
       <div class="palette" id="palette" role="group" aria-label="Pieces"></div>
       <div class="field"><span id="lblTurn">Side to move</span><div class="seg" role="group" aria-labelledby="lblTurn"><button type="button" data-turn="w">White</button><button type="button" data-turn="b">Black</button></div></div>
@@ -126,8 +126,8 @@
     <section class="pbody" role="tabpanel" id="pane-settings" aria-labelledby="tab-settings" hidden>
       <div class="label-sm" id="lblTheme">Board theme</div>
       <div class="seg" role="group" aria-labelledby="lblTheme"><button type="button" data-theme="green">Green</button><button type="button" data-theme="blue">Blue</button></div>
-      <div class="label-sm" id="lblPieces">Piece set</div>
-      <div class="seg" role="group" aria-labelledby="lblPieces"><button type="button" data-pieces="chss">CHSS</button><button type="button" data-pieces="cburnett">cburnett</button></div>
+      <div class="label-sm">Piece style</div>
+      <div id="piecePicker"></div>
       <div class="label-sm">Board</div>
       <button type="button" class="toggle" role="switch" data-set="dots">Legal move dots <span class="sw" aria-hidden="true"></span></button>
       <button type="button" class="toggle" role="switch" data-set="labels">Move labels on the board <span class="sw" aria-hidden="true"></span></button>
@@ -144,7 +144,7 @@
       <div class="about">
         <p>CHSS is free software under the GNU GPL v3. Everything runs on your device; nothing is sent anywhere.</p>
         <p>Engines: Stockfish 19 lite (GPL-3.0) via stockfish.js; Maia-3 by CSSLab, University of Toronto (GPL-3.0), on onnxruntime-web (MIT).</p>
-        <p>Board: chessground (GPL-3.0). Rules: chess.js (BSD-2-Clause). Pieces: the CHSS set, original work for this app (GPL-3.0), and the cburnett set by Colin M.L. Burnett (GPL-2.0-or-later). Bot characters and their avatars are original and depict no real person. Openings: lichess chess-openings (CC0-1.0).</p>
+        <p>Board: chessground (GPL-3.0). Rules: chess.js (BSD-2-Clause). Pieces: the CHSS set, original work for this app (GPL-3.0); cburnett by Colin M.L. Burnett (GPL-2.0-or-later); Chessnut by Alexis Luengas (Apache-2.0); Fantasy, Spatial and Celtic by Maurizio Monge (MIT); Firi by James Faure (CC BY 4.0); Shapes by flugsio (CC BY-SA 4.0). Sounds: recordings of wooden chess pieces from Freesound by simone_ds, JJTaynos, XfiXy8 and taure (CC0). Bot characters and their avatars are original and depict no real person; a picture you choose for a bot stays on this device. Openings: lichess chess-openings (CC0-1.0).</p>
         <p><a href="https://github.com/ruskicoder/chss">Source code</a></p>
       </div>
     </section>

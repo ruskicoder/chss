@@ -1,10 +1,45 @@
-// Game sounds, synthesised with the Web Audio API (no audio files).
+// Game sounds: recordings of real wooden chess pieces (public/sounds, CC0,
+// see NOTICE.md), played with the Web Audio API. If a file cannot be fetched
+// or decoded, that sound is synthesised instead.
 //
 // Browsers only let a page make sound after a user gesture, so the audio
 // context is created by unlock(), which the app calls on the first pointer or
-// key press. Until then play() does nothing.
+// key press. Until then play() does nothing. preload() fetches the files
+// earlier, so they are ready to decode at the first gesture.
 
 export type SoundKind = 'move' | 'capture' | 'check' | 'castle' | 'promotion' | 'start' | 'end' | 'illegal' | 'tick';
+
+export const SOUND_KINDS: SoundKind[] = ['move', 'capture', 'check', 'castle', 'promotion', 'start', 'end', 'illegal', 'tick'];
+
+/** File name (without extension) of each sound in public/sounds. */
+export const SOUND_FILE: Record<SoundKind, string> = {
+  move: 'move',
+  capture: 'capture',
+  check: 'check',
+  castle: 'castle',
+  promotion: 'promote',
+  start: 'start',
+  end: 'end',
+  illegal: 'illegal',
+  tick: 'tick',
+};
+
+export type SoundFormat = 'ogg' | 'mp3';
+
+/** Ogg Vorbis where the browser plays it, MP3 otherwise (older Safari). */
+export function preferredFormat(canPlay: ((type: string) => string) | undefined = defaultCanPlay()): SoundFormat {
+  return canPlay?.('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
+}
+
+function defaultCanPlay(): ((type: string) => string) | undefined {
+  try {
+    if (typeof document === 'undefined') return undefined;
+    const a = document.createElement('audio');
+    return (t) => a.canPlayType(t);
+  } catch {
+    return undefined;
+  }
+}
 
 /** The sound for a move from its SAN: promotion, castle, check, capture, then a plain move. */
 export function moveSoundKind(san: string): SoundKind {
@@ -16,12 +51,21 @@ export function moveSoundKind(san: string): SoundKind {
 }
 
 type AudioCtor = new () => AudioContext;
+type Fetch = (url: string) => Promise<{ ok: boolean; status?: number; arrayBuffer(): Promise<ArrayBuffer> }>;
 
 export interface SoundOptions {
   enabled: boolean;
   /** 0..1 */
   volume: number;
+  /** Where the recordings are, e.g. "/chss/sounds/". Without it every sound is synthesised. */
+  base?: string;
+  /** First format to try; the other one is the fallback. Default: preferredFormat(). */
+  format?: SoundFormat;
+  fetch?: Fetch;
 }
+
+/** A sound that waits longer than this for its file is dropped rather than played late. */
+const LATE_MS = 400;
 
 export class SoundPlayer {
   private ctx: AudioContext | null = null;
@@ -29,6 +73,15 @@ export class SoundPlayer {
   private noise: AudioBuffer | null = null;
   enabled: boolean;
   private vol: number;
+  private readonly base?: string;
+  private readonly format: SoundFormat;
+  private readonly fetcher?: Fetch;
+  private bytes = new Map<string, Promise<ArrayBuffer | null>>();
+  private decoding = new Map<SoundKind, Promise<AudioBuffer | null>>();
+  private buffers = new Map<SoundKind, AudioBuffer>();
+  private failed = new Set<SoundKind>();
+  /** How many sounds were played from a recording, and how many were synthesised. */
+  readonly stats = { file: 0, synth: 0 };
 
   constructor(
     opts: SoundOptions,
@@ -37,6 +90,65 @@ export class SoundPlayer {
   ) {
     this.enabled = opts.enabled;
     this.vol = clamp01(opts.volume);
+    this.base = opts.base;
+    this.format = opts.format ?? preferredFormat();
+    this.fetcher = opts.fetch ?? (typeof fetch === 'function' ? (u) => fetch(u) : undefined);
+  }
+
+  /** Where each sound comes from: a decoded recording, the synthesiser, or not known yet. */
+  sourceOf(kind: SoundKind): 'file' | 'synth' | 'pending' {
+    if (this.buffers.has(kind)) return 'file';
+    if (!this.base || !this.fetcher || this.failed.has(kind)) return 'synth';
+    return 'pending';
+  }
+
+  /** Fetches every recording (no decoding, no audio context). Safe to call before a user gesture. */
+  preload(): void {
+    if (!this.base || !this.fetcher) return;
+    for (const k of SOUND_KINDS) void this.fetchBytes(k, this.format);
+  }
+
+  private fetchBytes(kind: SoundKind, format: SoundFormat): Promise<ArrayBuffer | null> {
+    const url = `${this.base}${SOUND_FILE[kind]}.${format}`;
+    let p = this.bytes.get(url);
+    if (!p) {
+      p = this.fetcher!(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .catch(() => null);
+      this.bytes.set(url, p);
+    }
+    return p;
+  }
+
+  /** Decodes a recording, trying the other format if the first one fails. Null means: synthesise it. */
+  private decode(kind: SoundKind): Promise<AudioBuffer | null> {
+    let p = this.decoding.get(kind);
+    if (p) return p;
+    const ctx = this.ctx!;
+    const one = async (format: SoundFormat): Promise<AudioBuffer | null> => {
+      const data = await this.fetchBytes(kind, format);
+      if (!data) return null;
+      try {
+        // The callback form also works in older Safari; slice() because decoding detaches the buffer.
+        return await new Promise<AudioBuffer>((resolve, reject) => {
+          const r = ctx.decodeAudioData(data.slice(0), resolve, reject);
+          if (r && typeof (r as Promise<AudioBuffer>).catch === 'function') (r as Promise<AudioBuffer>).catch(() => {});
+        });
+      } catch {
+        return null;
+      }
+    };
+    p = (async () => {
+      const buf = (await one(this.format)) ?? (await one(this.format === 'ogg' ? 'mp3' : 'ogg'));
+      if (buf) this.buffers.set(kind, buf);
+      else {
+        this.failed.add(kind);
+        console.warn(`[chss] sound "${kind}": recording unavailable, using the synthesised sound.`);
+      }
+      return buf;
+    })();
+    this.decoding.set(kind, p);
+    return p;
   }
 
   get unlocked(): boolean {
@@ -75,6 +187,7 @@ export class SoundPlayer {
         this.ctx = ctx;
         this.master = master;
         this.noise = noise;
+        if (this.base && this.fetcher) for (const k of SOUND_KINDS) void this.decode(k);
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
     } catch (e) {
@@ -88,7 +201,38 @@ export class SoundPlayer {
     const ctx = this.ctx;
     if (!this.enabled || this.vol <= 0 || !ctx || !this.master) return;
     if (ctx.state === 'suspended') void ctx.resume();
-    const t = ctx.currentTime + 0.005 + delay;
+    const buf = this.buffers.get(kind);
+    if (buf) {
+      this.playBuffer(buf, ctx.currentTime + 0.005 + delay);
+      return;
+    }
+    if (this.sourceOf(kind) === 'pending') {
+      // The file is still on its way: play it if it arrives in time, else synthesise if it failed.
+      const asked = Date.now();
+      void this.decode(kind).then((b) => {
+        const late = Date.now() - asked > LATE_MS;
+        if (b) {
+          if (!late) this.playBuffer(b, ctx.currentTime + 0.005 + delay);
+        } else if (!late) this.synth(kind, ctx.currentTime + 0.005 + delay);
+      });
+      return;
+    }
+    this.synth(kind, ctx.currentTime + 0.005 + delay);
+  }
+
+  private playBuffer(buf: AudioBuffer, t: number): void {
+    if (!this.enabled || this.vol <= 0) return;
+    const src = this.ctx!.createBufferSource();
+    src.buffer = buf;
+    src.connect(this.master!);
+    src.start(t);
+    this.stats.file++;
+  }
+
+  /** The synthesised fallback for one sound. */
+  private synth(kind: SoundKind, t: number): void {
+    if (!this.enabled || this.vol <= 0) return;
+    this.stats.synth++;
     switch (kind) {
       case 'move':
         this.thunk(t, 1);

@@ -172,46 +172,33 @@ const PIECES = {
     ];
   },
   N: () => {
-    // Mane: tufts along an arched crest. Each lock is two planes, the upper
-    // one lit, the lower one in shadow, meeting at a point on the mane's spine.
-    const locks = [
-      // [notch before, tip, spine point]
-      [[49, 12.5], [59, 8], [56, 17]],
-      [[61, 15.5], [71, 17.5], [63.5, 25.5]],
-      [[70, 26], [78.5, 33], [69, 36]],
-      [[74.5, 40], [79, 50.5], [70.5, 49]],
-      [[74.5, 54.5], [76.5, 65], [69, 62]],
-    ];
-    const outer = locks.flatMap(([n, t]) => [n, t]);
-    const mane = P([...outer, [71, 72.5], [62.5, 72.5], [64.5, 60], [63.5, 46], [60, 32], [54, 21.5], [49, 17]]);
-    const next = (i) => (i + 1 < locks.length ? locks[i + 1][0] : [71, 72.5]);
+    // A classic Staunton horse head facing left: the ear rises from the
+    // forehead, the nose bridge runs down to a rounded muzzle, the jaw curves
+    // back to the throat and the neck sweeps down to the plinth. The mane is
+    // one smooth band along the back of the neck, split into a lit upper plane
+    // and a shaded lower plane.
+    const head =
+      'M30 72.5C28.5 65.5 32 60 38.5 55.5' + // chest and front of the neck up to the throat
+      'C33.5 54.5 27 55.5 21.5 55.5' + // underside of the jaw to the chin
+      'C16.5 55.5 13 52.5 13.5 48' + // chin rounding up to the lips
+      'C13.5 44 14 40.5 17 37.5' + // muzzle
+      'C23 31.5 30.5 24 37.5 17.5' + // nose bridge
+      'C40 15 42.5 13 44 11L47.5 3.5L53.5 11.5' + // forehead, ear tip, back of the ear
+      'C66.5 15 77.5 28 77.5 45' + // crest
+      'C77.5 57 75 66 72 72.5Z'; // back of the neck
+    const mane = 'M53.5 11.5C66.5 15 77.5 28 77.5 45C77.5 57 75 66 72 72.5H63.5C66 64 66.5 54 65.5 45C64 31 59 21 50 13.5Z';
     return [
       ...PLINTH,
       {
-        // neck and chest, the arched crest mostly under the mane
-        d: 'M29.5 72.5C24 66 26 59.5 35 56L44 53L47 16Q58 10 67 18Q77 31 75.5 49Q74.5 62 71 72.5Z',
-        hi: [P([[0, 40], [38, 56], [31, 62], [32.5, 73], [0, 73]])],
-        sh: [P([[52, 20], [56, 73], [100, 73], [100, 0]])],
-        dk: [P([[24, 60], [37, 60.5], [44, 55], [51.5, 45], [54, 55], [45, 62.5], [36, 65.5], [27, 66]])],
+        d: head,
+        hi: [P([[0, 0], [47, 0], [44, 13], [36, 21], [25, 32], [17.5, 40], [15.5, 47], [0, 47]]), P([[0, 58], [34, 58], [31.5, 66], [32.5, 73], [0, 73]])],
+        sh: [P([[52, 14], [58, 30], [60, 50], [56, 73], [100, 73], [100, 0]])],
       },
       {
         d: mane,
+        hi: [P([[50, 13.5], [53.5, 11.5], [66, 15], [75, 26], [77.5, 38], [66, 42], [62, 28]])],
         sh: ['M0 0H100V100H0Z'],
-        hi: locks.map(([n, t, c]) => P([n, t, c])),
-        dk: locks.map(([, t, c], i) => P([t, next(i), c])),
-      },
-      { d: 'M51 17L56 6.5L59.5 16.5Z', sh: ['M0 0H100V100H0Z'] },
-      {
-        // head: brow, nose bridge, rounded muzzle, chin, jaw and cheek
-        d: 'M52 15L44.5 17Q38 20.5 32.5 27L19.5 41Q13.5 47 14.5 52Q15.5 57.5 21.5 59L28 60.5Q37.5 61.5 44 55.5Q51 49 51.5 41Q52 28 52 15Z',
-        hi: [P([[53, 14], [44.5, 17], [32.5, 27], [19.5, 41], [14, 50], [21, 48], [29.5, 38.5], [38, 30], [46.5, 25], [53, 23]])],
-        sh: [P([[54, 20], [47.5, 32], [46, 44], [38, 62], [60, 62], [60, 20]])],
-        dk: [P([[13, 54], [21.5, 59], [28, 60.5], [37.5, 61.5], [44, 55.5], [34, 56.5], [25, 56]])],
-      },
-      {
-        d: 'M43 18.5Q43.5 11.5 47 5Q52 11 52.5 17.5Z',
-        hi: [P([[40, 0], [47, 5], [47.5, 19], [40, 19]])],
-        sh: [P([[49, 8], [54, 8], [54, 19], [48.5, 19]])],
+        dk: [P([[64, 50], [78, 50], [78, 74], [62, 74]])],
       },
     ];
   },
@@ -256,11 +243,12 @@ const PIECES = {
 const DETAILS = {
   B: (c) => `<path d="M57 25L46.5 36.5" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
   N: (c, line, color) =>
-    // eye (almond, with a catchlight on white and a pupil on black), open nostril, mouth
-    `<path d="M31.5 34Q36 28.5 42 29.5Q38.5 35.5 31.5 34Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
-    (color === 'w' ? `<circle cx="37.6" cy="31.3" r="1.1" fill="#fffaf0"/>` : `<circle cx="37.3" cy="31.8" r="1.6" fill="${line}"/>`) +
-    `<path d="M16.8 45.6Q20.5 42.6 22.8 46Q22.2 49.6 18.4 49Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
-    `<path d="M15.6 54.2Q20 54.4 24 56.6" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`,
+    // inner ear, eye (almond, with a catchlight on white and a pupil on black), nostril, mouth
+    `<path d="M47.6 8.5L50.2 12.6" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M30.5 30Q35.5 25 41 26.5Q37.5 32 30.5 30Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
+    (color === 'w' ? `<circle cx="36.6" cy="27.8" r="1.1" fill="#fffaf0"/>` : `<circle cx="36.3" cy="28.3" r="1.6" fill="${line}"/>`) +
+    `<path d="M17.5 42.5Q20.5 40 22.5 43Q21.8 46 18.6 45.6Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
+    `<path d="M14 50.2Q18.5 50 23 51.6" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`,
   R: (c) => `<path d="M36.5 41.5H63.5" stroke="${c}" stroke-width="1.6" opacity=".55"/>`,
 };
 

@@ -5,12 +5,27 @@ import type { Persona } from '../persona/types';
 
 let uid = 0;
 
+/** Optional per-card controls for the user's own picture. */
+export interface AvatarControls {
+  /** The user chose an image file for this persona. */
+  onPick(p: Persona, file: File): void;
+  /** Back to the persona's own art. */
+  onReset(p: Persona): void;
+}
+
+export interface BotPicker {
+  setSelected(id: string): void;
+  /** Shows the user's picture (static markup) on a card, or the default art when null. */
+  setAvatar(id: string, html: string | null): void;
+}
+
 export function mountBotPicker(
   container: HTMLElement,
   personas: Persona[],
   selectedId: string,
   onSelect: (p: Persona) => void,
-): { setSelected(id: string): void } {
+  avatars?: AvatarControls,
+): BotPicker {
   const n = ++uid;
   const root = document.createElement('div');
   root.className = 'pc-picker';
@@ -42,7 +57,41 @@ export function mountBotPicker(
     (b.querySelector('.pc-s') as HTMLElement).textContent = STYLE_LABEL[p.style];
     b.setAttribute('aria-label', `${p.name}, ${p.title}, rating ${r}, ${STYLE_LABEL[p.style]} style`);
     b.addEventListener('click', () => choose(i, true));
-    grid.appendChild(b);
+    const cell = document.createElement('div');
+    cell.className = 'pc-cell';
+    cell.dataset.id = p.id;
+    cell.appendChild(b);
+    if (avatars) {
+      const own = document.createElement('div');
+      own.className = 'pc-own';
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif';
+      input.hidden = true;
+      input.tabIndex = -1;
+      input.setAttribute('aria-hidden', 'true');
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'pc-own-pick';
+      pick.textContent = 'Use your own image';
+      pick.setAttribute('aria-label', `Use your own image for ${p.name}`);
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'pc-own-reset';
+      reset.textContent = 'Reset to default';
+      reset.setAttribute('aria-label', `Reset ${p.name} to the default picture`);
+      reset.hidden = true;
+      pick.addEventListener('click', () => input.click());
+      input.addEventListener('change', () => {
+        const f = input.files?.[0];
+        input.value = '';
+        if (f) avatars.onPick(p, f);
+      });
+      reset.addEventListener('click', () => avatars.onReset(p));
+      own.append(pick, reset, input);
+      cell.appendChild(own);
+    }
+    grid.appendChild(cell);
     return b;
   });
 
@@ -70,6 +119,7 @@ export function mountBotPicker(
   }
 
   grid.addEventListener('keydown', (e) => {
+    if (!(e.target as HTMLElement).classList.contains('pc-card')) return;
     const last = cards.length - 1;
     let next: number | null = null;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = current >= last ? 0 : current + 1;
@@ -89,6 +139,15 @@ export function mountBotPicker(
     setSelected(id) {
       const i = personas.findIndex((p) => p.id === id);
       if (i >= 0) choose(i, false);
+    },
+    setAvatar(id, html) {
+      const i = personas.findIndex((p) => p.id === id);
+      if (i < 0) return;
+      const av = cards[i].querySelector('.pc-card-av') as HTMLElement;
+      av.innerHTML = html ?? personas[i].avatarSvg; // Static markup: our SVG, or an <img> of a local blob URL.
+      av.classList.toggle('pc-card-av-own', !!html);
+      const reset = cards[i].parentElement?.querySelector<HTMLElement>('.pc-own-reset');
+      if (reset) reset.hidden = !html;
     },
   };
 }

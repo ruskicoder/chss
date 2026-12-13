@@ -1,6 +1,7 @@
 // User settings, kept in localStorage under chss.settings.v1.
 
 import { DEFAULT_PERSONA_ID, PERSONAS, personaById } from './persona/personas';
+import { DEFAULT_PIECE_SET, pieceSetById } from './ui/pieceSets';
 
 export const RATING_MIN = 600;
 export const RATING_MAX = 2600;
@@ -9,7 +10,8 @@ export const RATING_DEFAULT = 1500;
 export type Theme = 'green' | 'blue';
 export type BotStyle = 'human' | 'balanced' | 'speed' | 'god';
 export type Mode = 'bot' | 'manual';
-export type PieceSet = 'chss' | 'cburnett';
+/** A piece style id from src/ui/pieceSets.ts. */
+export type PieceSet = string;
 
 /** Arrow toggles. They are kept per mode: off by default in Bot mode, on in Manual mode. */
 export interface HelpToggles {
@@ -38,7 +40,7 @@ export interface Settings {
   persona: string;
   /** The bot's chat bubble on or off. */
   commentary: boolean;
-  /** Piece artwork: the original CHSS set or cburnett. */
+  /** Piece style: an id from PIECE_SETS (CHSS by default). */
   pieces: PieceSet;
 }
 
@@ -64,7 +66,7 @@ export const DEFAULTS: Settings = {
   volume: 0.6,
   persona: DEFAULT_PERSONA.id,
   commentary: true,
-  pieces: 'chss',
+  pieces: DEFAULT_PIECE_SET,
 };
 
 const KEY = 'chss.settings.v1';
@@ -110,7 +112,7 @@ export function sanitize(raw: unknown): Settings {
     volume: typeof r.volume === 'number' && Number.isFinite(r.volume) ? Math.min(1, Math.max(0, r.volume)) : DEFAULTS.volume,
     persona: typeof r.persona === 'string' && personaById(r.persona) ? r.persona : DEFAULTS.persona,
     commentary: bool(r.commentary, DEFAULTS.commentary),
-    pieces: pick(r.pieces, ['chss', 'cburnett'] as const, DEFAULTS.pieces),
+    pieces: typeof r.pieces === 'string' && pieceSetById(r.pieces) ? r.pieces : DEFAULTS.pieces,
   };
 }
 

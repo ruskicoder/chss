@@ -10,7 +10,7 @@ The set is original work made for CHSS and is released under the repository's li
 
 ## Look
 
-- Low-poly, cut-gem style: round forms are built from flat planes (the pawn's head is a ten-sided gem, the crown balls are octagons, the knight's mane is five locks, each a lit plane and a shaded plane).
+- Low-poly, cut-gem style: round forms are built from flat planes (the pawn's head is a ten-sided gem, the crown balls are octagons, the knight's mane is one smooth band, a lit upper plane over a shaded lower plane).
 - Each piece is a stack of parts drawn back to front: plinth, ring, body, collar, head. Each part is filled with one gradient, then two or three flat facet shapes clipped to the part, then the outline on top.
 - No filters, no raster images, no external references. Each file is under 6 KB (2.4 to 5.0 KB).
 
@@ -27,10 +27,10 @@ All coordinates are in the 100 x 100 viewBox (one square).
 | Queen | top ball y 4, crown x 21 to 79 with balls, five points with octagonal balls |
 | Rook | top y 16, battlements x 27 to 73, two gaps 6.5 wide and 8 deep |
 | Bishop | top of finial y 6, mitre x 34.5 to 65.5 |
-| Knight | ear tip y 5, x 14 to 79 (muzzle to mane), faces left: two ears, head with a jaw line over an arched neck, five-lock mane, almond eye, open nostril, mouth line |
+| Knight | ear tip y 3.5, x 13 to 77.5 (muzzle to crest), faces left: a classic Staunton head with one ear, a straight nose bridge to a rounded muzzle, the jaw curving back to the throat, a smooth arched neck with a mane band along the back, almond eye, nostril, mouth line |
 | Pawn | top y 21.5, head x 36.5 to 63.5 |
 
-Every piece uses the same plinth, so the base height and width are the same across the set. Heights: pawn 66.5 units, rook 72, bishop 82, knight 83, queen 84, king 85.5.
+Every piece uses the same plinth, so the base height and width are the same across the set. Heights: pawn 66.5 units, rook 72, bishop 82, knight 84.5, queen 84, king 85.5.
 
 ## Light and outline
 
@@ -48,7 +48,7 @@ Every piece uses the same plinth, so the base height and width are the same acro
 | Light facet | `#ffffff` at 60% | `#ffffff` at 15% |
 | Shadow facet | `#7a6446` at 34% | `#000000` at 28% |
 | Deep shadow facet | `#5c4931` at 42% | `#000000` at 42% |
-| Inner details (bishop slit, knight eye, mouth, nostril, rook band) | `#29231d` | `#e9dfcd` |
+| Inner details (bishop slit, knight inner ear, eye, mouth, nostril, rook band) | `#29231d` | `#e9dfcd` |
 | Knight eye catchlight or pupil | `#fffaf0` catchlight | `#16130f` pupil |
 
 White is a warm off-white, black a deep charcoal, never pure black.

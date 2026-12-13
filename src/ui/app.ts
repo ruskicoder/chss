@@ -16,8 +16,11 @@ import { GameStore, parseUci, type Label, type MoveRecord } from '../game/store'
 import { CHESS_ID, chessAvatar, createCommentator, personaById, PERSONAS, type CommentEvent, type Persona, type PersonaCommentator } from '../persona';
 import { clampRating, loadSettings, RATING_MAX, RATING_MIN, saveSettings, type BotStyle, type HelpToggles, type Mode, type PieceSet } from '../settings';
 import { Board } from './board';
+import { AvatarStore, checkImageFile, resizeImage } from './avatarStore';
 import { mountBotPicker } from './botPicker';
 import { mountChatBubble } from './chatBubble';
+import { mountPiecePicker } from './piecePicker';
+import { PIECE_SETS, pieceClass, pieceSetCss } from './pieceSets';
 import { badgeHTML, badgeSvg } from './labels';
 import { copyText, SetupEditor } from './setup';
 import { moveSoundKind, SoundPlayer } from './sound';
@@ -165,8 +168,16 @@ export function startApp(): AppHandle {
   const isChess = () => persona.id === CHESS_ID;
   /** chess picks its own moves in its native style, and always once the player has blundered. */
   const chessPlays = () => settings.mode === 'bot' && isChess() && (settings.style === persona.style || chessFull);
-  /** The persona with chess's face for its current mood (uneasy uses the calm face). */
-  const face = (): Persona => (isChess() ? { ...persona, avatarSvg: chessAvatar(commentator.mood) } : persona);
+  /** Pictures the user chose for personas (object URLs of resized images kept in IndexedDB). */
+  const avatarStore = new AvatarStore();
+  const ownAvatar = new Map<string, string>();
+  const ownImg = (url: string) => `<img class="own-av" src="${esc(url)}" alt="" draggable="false">`;
+  /** The persona with the user's picture, or chess's face for its current mood (uneasy uses the calm face). */
+  const face = (): Persona => {
+    const own = ownAvatar.get(persona.id);
+    if (own) return { ...persona, avatarSvg: ownImg(own) };
+    return isChess() ? { ...persona, avatarSvg: chessAvatar(commentator.mood) } : persona;
+  };
 
   function say(ev: CommentEvent): void {
     if (settings.mode !== 'bot') return;
@@ -291,7 +302,8 @@ export function startApp(): AppHandle {
 
   // Sound -------------------------------------------------------------------
 
-  const sound = new SoundPlayer({ enabled: settings.sound, volume: settings.volume });
+  const sound = new SoundPlayer({ enabled: settings.sound, volume: settings.volume, base: BASE + 'sounds/' });
+  sound.preload();
   // Browsers allow audio only after a user gesture: the first press unlocks it.
   const unlockSound = () => sound.unlock();
   document.addEventListener('pointerdown', unlockSound, { capture: true });
@@ -798,13 +810,16 @@ export function startApp(): AppHandle {
           av.dataset.svg = svg;
         }
         av.dataset.mood = isChess() ? commentator.mood : '';
+        av.classList.toggle('av-own', ownAvatar.has(persona.id));
         nm.innerHTML = `${esc(persona.name)} <span class="rt">(${esc(detail)})</span>`;
       } else if (isYou) {
         delete av.dataset.svg;
+        av.classList.remove('av-own');
         av.textContent = 'Y';
         nm.innerHTML = `You <span class="rt">(${cname})</span>`;
       } else {
         delete av.dataset.svg;
+        av.classList.remove('av-own');
         av.textContent = cname[0];
         nm.textContent = cname;
       }
@@ -949,8 +964,7 @@ export function startApp(): AppHandle {
 
   function renderSettingsTab(): void {
     setPressed('[data-theme]', 'data-theme', settings.theme);
-    setPressed('[data-pieces]', 'data-pieces', settings.pieces);
-    document.body.classList.toggle('pieces-chss', settings.pieces === 'chss');
+    applyPieces();
     document.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) => b.setAttribute('aria-checked', String(settings[b.dataset.set as 'dots'])));
     $<HTMLSelectElement>('multiPv').value = String(settings.multiPv);
     $<HTMLInputElement>('volume').value = String(Math.round(settings.volume * 100));
@@ -1120,13 +1134,26 @@ export function startApp(): AppHandle {
     }),
   );
 
-  document.querySelectorAll<HTMLButtonElement>('[data-pieces]').forEach((b) =>
-    b.addEventListener('click', () => {
-      settings.pieces = b.dataset.pieces as PieceSet;
-      save();
-      renderSettingsTab();
-    }),
-  );
+  // Piece styles: one generated stylesheet for the sets without a static one;
+  // the chosen set's class goes on the board column and the Setup pane
+  // (board, drag ghost, promotion picker, palette), not on the picker's previews.
+  const pieceStyle = document.createElement('style');
+  pieceStyle.textContent = pieceSetCss(BASE);
+  document.head.appendChild(pieceStyle);
+  const pieceHosts = [document.querySelector<HTMLElement>('.boardcol')!, $('pane-setup')];
+  function applyPieces(): void {
+    const cls = pieceClass(settings.pieces);
+    for (const el of pieceHosts) {
+      for (const c of [...el.classList]) if (c.startsWith('pieces-')) el.classList.remove(c);
+      if (cls) el.classList.add(cls);
+    }
+  }
+  mountPiecePicker($('piecePicker'), PIECE_SETS, settings.pieces, (s) => {
+    settings.pieces = s.id as PieceSet;
+    save();
+    applyPieces();
+    announce(`${s.name} pieces.`);
+  });
 
   document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -1392,7 +1419,49 @@ export function startApp(): AppHandle {
 
   // Start ---------------------------------------------------------------------
 
-  mountBotPicker($('botPicker'), PERSONAS, persona.id, selectPersona);
+  const botPicker = mountBotPicker($('botPicker'), PERSONAS, persona.id, selectPersona, {
+    onPick(p, file) {
+      const why = checkImageFile(file);
+      if (why) {
+        notice(why);
+        return;
+      }
+      resizeImage(file)
+        .then(async (blob) => {
+          await avatarStore.set(p.id, blob);
+          showOwnAvatar(p.id, blob);
+          announce(`${p.name} now uses your picture. It stays on this device.`);
+        })
+        .catch((e) => {
+          console.warn('[chss] avatar:', e);
+          notice('That image could not be read. Try a PNG or JPEG file.');
+        });
+    },
+    onReset(p) {
+      avatarStore
+        .remove(p.id)
+        .catch((e) => console.warn('[chss] avatar:', e))
+        .finally(() => {
+          showOwnAvatar(p.id, null);
+          announce(`${p.name} uses the default picture again.`);
+        });
+    },
+  });
+
+  function showOwnAvatar(id: string, blob: Blob | null): void {
+    const old = ownAvatar.get(id);
+    if (old) URL.revokeObjectURL(old);
+    ownAvatar.delete(id);
+    if (blob) ownAvatar.set(id, URL.createObjectURL(blob));
+    const url = ownAvatar.get(id);
+    botPicker.setAvatar(id, url ? ownImg(url) : null);
+    renderPlayers();
+  }
+
+  avatarStore
+    .all()
+    .then((all) => all.forEach((blob, id) => personaById(id) && showOwnAvatar(id, blob)))
+    .catch((e) => console.warn('[chss] avatars:', e));
   renderSettingsTab();
   applyLayout();
   engine.start().catch(() => {});
