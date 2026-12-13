@@ -1,0 +1,33 @@
+/* CHSS piece set (original, GPL-3.0, see PIECES.md).
+ * Active when an ancestor of the board has the class pieces-chss, for example
+ * <body class="pieces-chss">. Without that class chessground's default set shows.
+ * Covers every <piece> inside a .cg-wrap: the board, the dragged piece, the
+ * ghost, the promotion picker (.promo-box.cg-wrap) and the Setup palette
+ * (.palette .pc.cg-wrap). The second selector also allows the class on the
+ * .cg-wrap element itself.
+ * URLs are root-relative public paths: Vite prefixes the base (/chss/) when it
+ * processes this file, in dev and in the build. */
+.pieces-chss .cg-wrap piece.king.white,
+.pieces-chss.cg-wrap piece.king.white { background-image: url('/pieces/chss/wK.svg'); }
+.pieces-chss .cg-wrap piece.queen.white,
+.pieces-chss.cg-wrap piece.queen.white { background-image: url('/pieces/chss/wQ.svg'); }
+.pieces-chss .cg-wrap piece.rook.white,
+.pieces-chss.cg-wrap piece.rook.white { background-image: url('/pieces/chss/wR.svg'); }
+.pieces-chss .cg-wrap piece.bishop.white,
+.pieces-chss.cg-wrap piece.bishop.white { background-image: url('/pieces/chss/wB.svg'); }
+.pieces-chss .cg-wrap piece.knight.white,
+.pieces-chss.cg-wrap piece.knight.white { background-image: url('/pieces/chss/wN.svg'); }
+.pieces-chss .cg-wrap piece.pawn.white,
+.pieces-chss.cg-wrap piece.pawn.white { background-image: url('/pieces/chss/wP.svg'); }
+.pieces-chss .cg-wrap piece.king.black,
+.pieces-chss.cg-wrap piece.king.black { background-image: url('/pieces/chss/bK.svg'); }
+.pieces-chss .cg-wrap piece.queen.black,
+.pieces-chss.cg-wrap piece.queen.black { background-image: url('/pieces/chss/bQ.svg'); }
+.pieces-chss .cg-wrap piece.rook.black,
+.pieces-chss.cg-wrap piece.rook.black { background-image: url('/pieces/chss/bR.svg'); }
+.pieces-chss .cg-wrap piece.bishop.black,
+.pieces-chss.cg-wrap piece.bishop.black { background-image: url('/pieces/chss/bB.svg'); }
+.pieces-chss .cg-wrap piece.knight.black,
+.pieces-chss.cg-wrap piece.knight.black { background-image: url('/pieces/chss/bN.svg'); }
+.pieces-chss .cg-wrap piece.pawn.black,
+.pieces-chss.cg-wrap piece.pawn.black { background-image: url('/pieces/chss/bP.svg'); }

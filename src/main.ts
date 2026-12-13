@@ -1,5 +1,6 @@
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.cburnett.css';
+import './ui/pieces-chss.css';
 import './style.css';
 import { startApp } from './ui/app';
 

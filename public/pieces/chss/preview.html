@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHSS pieces preview</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0; padding: 16px 20px 32px; background: #2b2a28; color: #e8e6e3; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 22px 0 8px; font-weight: 600; }
+  p { margin: 0 0 8px; opacity: .8; }
+  .row { display: flex; flex-wrap: wrap; }
+  .sq { display: block; }
+  .sq img { display: block; width: 100%; height: 100%; }
+  .boards { display: flex; flex-wrap: wrap; gap: 24px; }
+  .board { display: grid; grid-template-columns: repeat(8, 60px); grid-template-rows: repeat(8, 60px); border-radius: 3px; overflow: hidden; }
+  .cap { font-size: 12px; opacity: .7; margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<h1>CHSS pieces</h1>
+<p>All 12 pieces on the green and blue boards at 96, 48 and 32 px, then the start position. Each piece is shown on a light and a dark square.</p>
+<div id="sets"></div>
+<h2>Start position</h2>
+<div class="boards" id="boards"></div>
+<script>
+  var KINDS = ['K', 'Q', 'R', 'B', 'N', 'P'];
+  var THEMES = [['Green', '#ebecd0', '#779556'], ['Blue', '#dee3e6', '#8ca2ad']];
+  function square(size, bg, file) {
+    var d = document.createElement('div');
+    d.className = 'sq';
+    d.style.cssText = 'width:' + size + 'px;height:' + size + 'px;background:' + bg;
+    if (file) {
+      var img = document.createElement('img');
+      img.src = file + '.svg';
+      img.alt = file;
+      d.appendChild(img);
+    }
+    return d;
+  }
+  var sets = document.getElementById('sets');
+  THEMES.forEach(function (t) {
+    [96, 48, 32].forEach(function (size) {
+      var h = document.createElement('h2');
+      h.textContent = t[0] + ' board, ' + size + ' px';
+      sets.appendChild(h);
+      ['w', 'b'].forEach(function (c) {
+        var row = document.createElement('div');
+        row.className = 'row';
+        KINDS.forEach(function (k) {
+          row.appendChild(square(size, t[1], c + k));
+          row.appendChild(square(size, t[2], c + k));
+        });
+        sets.appendChild(row);
+      });
+    });
+  });
+  var START = ['rnbqkbnr', 'pppppppp', '', '', '', '', 'PPPPPPPP', 'RNBQKBNR'];
+  var boards = document.getElementById('boards');
+  THEMES.forEach(function (t) {
+    var wrap = document.createElement('div');
+    var b = document.createElement('div');
+    b.className = 'board';
+    for (var r = 0; r < 8; r++) {
+      for (var f = 0; f < 8; f++) {
+        var ch = START[r][f];
+        var file = ch ? (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase() : '';
+        b.appendChild(square(60, (r + f) % 2 ? t[2] : t[1], file));
+      }
+    }
+    wrap.appendChild(b);
+    var cap = document.createElement('p');
+    cap.className = 'cap';
+    cap.textContent = t[0] + ' board, 60 px squares';
+    wrap.appendChild(cap);
+    boards.appendChild(wrap);
+  });
+</script>
+</body>
+</html>
