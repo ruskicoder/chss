@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import { swPrecache } from './scripts/vite-sw-plugin';
+import { swPrecache } from './scripts/vite-sw-plugin.mts';
 
 export default defineConfig({
   base: '/chss/',

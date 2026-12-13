@@ -1,0 +1,10 @@
+{
+  "name": "CHSS chess practice",
+  "short_name": "CHSS",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#302e2b",
+  "theme_color": "#302e2b",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,999 @@
+// The app: wires the store, engines, coach and bot to the page.
+
+import type { DrawShape } from 'chessground/draw';
+import type { Color, Key } from 'chessground/types';
+import { Chess } from 'chess.js';
+import type { HumanEngine, HumanEngineStatus } from '../engine/human';
+import { createMaiaEngine } from '../engine/maia';
+import { EngineQueue } from '../engine/stockfish';
+import { formatScore, toWhite, type Line, type Uci } from '../engine/uci';
+import { loadBook, type Book } from '../game/book';
+import { BotController, HumanUnavailableError, MAIA_STYLES, type Fallback } from '../game/bot';
+import { BAD_LABELS, Coach, feedbackText, LABEL_NAME, labelCounts, winChance } from '../game/coach';
+import { nullMoveFen } from '../game/fen';
+import { GameStore, parseUci, type Label, type MoveRecord } from '../game/store';
+import { clampRating, loadSettings, RATING_MAX, RATING_MIN, saveSettings, type BotStyle, type HelpToggles, type Mode } from '../settings';
+import { Board } from './board';
+import { badgeHTML, badgeSvg } from './labels';
+import { copyText, SetupEditor } from './setup';
+
+const BASE = import.meta.env.BASE_URL;
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+type Tab = 'play' | 'analysis' | 'setup' | 'settings';
+
+const STYLE_INFO: Record<BotStyle, (r: number) => string> = {
+  human: (r) => `Plays like a real ${r} player, mistakes and blunders included.`,
+  balanced: (r) => `Human-like moves at ${r}, but picks the stronger ones. Fewer blunders.`,
+  speed: (r) => `Replies at once with the move a ${r} player would most likely play.`,
+  god: () => 'Stockfish at full strength. The rating is ignored.',
+};
+
+const RESULT_TEXT = {
+  '1-0': 'White wins',
+  '0-1': 'Black wins',
+  '1/2-1/2': 'Draw',
+};
+
+/** Makes load() idempotent while a load is in flight. */
+function onceLoading(h: HumanEngine): HumanEngine {
+  let pending: Promise<void> | null = null;
+  return {
+    status: () => h.status(),
+    onStatus: (cb) => h.onStatus(cb),
+    load() {
+      if (!pending) pending = h.load().finally(() => (pending = null));
+      return pending;
+    },
+    policy: (fen, a, b) => h.policy(fen, a, b),
+    dispose: () => h.dispose(),
+  };
+}
+
+export function startApp(): void {
+  const settings = loadSettings();
+  const store = new GameStore();
+  store.mode = settings.mode;
+  store.userColor = settings.userColor === 'black' ? 'black' : 'white';
+  let orientation: Color = settings.mode === 'bot' ? store.userColor : 'white';
+
+  const engine = new EngineQueue(BASE + 'engine/stockfish-19-lite-single.js');
+  const human = onceLoading(createMaiaEngine(BASE));
+  const bot = new BotController(engine, human);
+  const coach = new Coach(store, (fen, depth, multiPv) => {
+    engine
+      .search('label', { fen, go: `go depth ${depth}`, multiPv })
+      .then(() => coachUpdate())
+      .catch(() => {});
+  });
+  engine.onLines = (fen, lines) => coach.record(fen, lines);
+
+  const board = new Board($('board'));
+  board.alwaysQueen = settings.alwaysQueen;
+  const setup = new SetupEditor(
+    board,
+    (fen) => {
+      abortBot();
+      store.load(fen);
+    },
+    () => orientation,
+  );
+
+  let tab: Tab = 'play';
+  let analysis: { fen: string; lines: Line[] } | null = null;
+  let threat: { fen: string; uci: Uci } | null = null;
+  let humanTop: { fen: string; uci: Uci } | null = null;
+  let preview: { fen: string; lastMove?: [string, string]; shapes: DrawShape[]; text: string } | null = null;
+  let thinking = false;
+  let botFen: string | null = null;
+  let botAbort: AbortController | null = null;
+  let botPending: { fen: string; uci: Uci } | null = null;
+  let fallback: Fallback | null = null;
+  let humanState: { status: HumanEngineStatus; progress?: number; message?: string } = { status: human.status() };
+  let book: Book | null = null;
+  let bookRequested = false;
+  const announced = new WeakSet<MoveRecord>();
+
+  const save = () => saveSettings(settings);
+  const help = (): HelpToggles => settings.help[settings.mode];
+  const endFen = () => (store.moves.length ? store.moves[store.moves.length - 1].fenAfter : store.startFen);
+  const userTurn = () => settings.mode === 'manual' || store.turn() === store.userColor;
+
+  function announce(text: string): void {
+    const live = $('live');
+    live.textContent = '';
+    // A fresh text node so screen readers announce repeated messages too.
+    setTimeout(() => (live.textContent = text), 30);
+  }
+
+  // Engine ------------------------------------------------------------------
+
+  engine.onStatus((s, msg) => {
+    $('engineBanner').hidden = s !== 'error';
+    if (s === 'error') $('engineMsg').textContent = `Analysis engine failed to start${msg ? ` (${msg})` : ''}.`;
+    renderAnalysis();
+  });
+  $('engineRetry').addEventListener('click', () => {
+    engine
+      .start()
+      .then(() => onPosition())
+      .catch(() => {});
+  });
+
+  function startAnalysis(): void {
+    const fen = store.fen;
+    if (store.result().over) {
+      engine.stopAnalysis();
+      return;
+    }
+    if (analysis?.fen !== fen) analysis = null;
+    engine.analyse(fen, settings.multiPv, (lines) => {
+      if (store.fen !== fen) return;
+      analysis = { fen, lines };
+      renderEval();
+      renderShapes();
+      if (tab === 'analysis') renderAnalysis();
+      if (store.moves.some((m) => !m.label || m.provisional)) coachUpdate();
+    });
+  }
+
+  function requestThreat(): void {
+    const fen = store.fen;
+    if (threat?.fen !== fen) threat = null;
+    engine.cancel('threat');
+    if (!help().threat || store.result().over || !userTurn()) return;
+    const nf = nullMoveFen(fen);
+    if (!nf) return;
+    engine
+      .search('threat', { fen: nf, go: 'go movetime 150', multiPv: 1 })
+      .then((r) => {
+        if (store.fen === fen && r.best) {
+          threat = { fen, uci: r.best };
+          renderShapes();
+        }
+      })
+      .catch(() => {});
+  }
+
+  function requestHuman(): void {
+    const fen = store.fen;
+    if (humanTop?.fen !== fen) humanTop = null;
+    if (!help().humanArrow || human.status() !== 'ready' || store.result().over) return;
+    human
+      .policy(fen, settings.rating, settings.rating)
+      .then((p) => {
+        if (store.fen === fen && p.moves[0]) {
+          humanTop = { fen, uci: p.moves[0].uci };
+          renderShapes();
+        }
+      })
+      .catch((e) => console.error('[chss] human move arrow:', e));
+  }
+
+  function loadHuman(): void {
+    human
+      .load()
+      .then(() => {
+        fallback = null;
+        requestHuman();
+        maybeBotMove();
+      })
+      .catch((e) => {
+        console.error('[chss] human model:', e);
+        humanState = { status: 'error', message: (e as Error)?.message ?? String(e) };
+        renderPlayTab();
+      });
+  }
+
+  human.onStatus((status, progress, message) => {
+    humanState = { status, progress, message };
+    renderPlayTab();
+    if (status === 'ready') requestHuman();
+  });
+
+  // Coach and book ------------------------------------------------------------
+
+  function coachUpdate(): void {
+    const live = store.result().over ? null : store.fen;
+    if (coach.update(live)) store.annotate();
+  }
+
+  function ensureBook(): void {
+    if (bookRequested || store.moves.length === 0) return;
+    bookRequested = true;
+    loadBook(BASE + 'openings.json')
+      .then((b) => {
+        book = b;
+        coach.book = b;
+        // Labels made before the book arrived are recomputed.
+        for (const m of store.moves) {
+          m.label = undefined;
+          m.provisional = undefined;
+        }
+        coachUpdate();
+        renderAnalysis();
+      })
+      .catch((e) => {
+        bookRequested = false;
+        console.error('[chss] opening book:', e);
+      });
+  }
+
+  // Bot -----------------------------------------------------------------------
+
+  function abortBot(): void {
+    botAbort?.abort();
+    botAbort = null;
+    thinking = false;
+    botFen = null;
+    botPending = null;
+  }
+
+  function effectiveFallback(): Fallback | null {
+    return settings.style === 'god' ? null : fallback;
+  }
+
+  function maybeBotMove(): void {
+    if (settings.mode !== 'bot' || setup.active || preview) return;
+    if (!store.atEnd || store.result().over || store.turn() === store.userColor) return;
+    const fen = store.fen;
+    if (botPending?.fen === fen) {
+      const uci = botPending.uci;
+      botPending = null;
+      playBot(uci);
+      return;
+    }
+    if (thinking && botFen === fen) return;
+    botAbort?.abort();
+    const ctrl = new AbortController();
+    botAbort = ctrl;
+    thinking = true;
+    botFen = fen;
+    renderPlayers();
+    bot
+      .move(fen, settings.style, settings.rating, effectiveFallback(), ctrl.signal)
+      .then((m) => {
+        if (ctrl.signal.aborted) return;
+        thinking = false;
+        botFen = null;
+        if (store.fen === fen && store.atEnd && !setup.active && !preview) playBot(m.uci);
+        else if (endFen() === fen) botPending = { fen, uci: m.uci };
+        renderPlayers();
+      })
+      .catch((e) => {
+        if (ctrl.signal.aborted || (e as Error)?.name === 'AbortError') return;
+        thinking = false;
+        botFen = null;
+        renderPlayers();
+        if (e instanceof HumanUnavailableError) {
+          humanState = { status: 'error', message: e.message };
+          if (!fallback) {
+            fallback = 'limited';
+            announce(`The human model is not available. The bot plays Stockfish at limited strength instead.`);
+          }
+          renderPlayTab();
+          maybeBotMove();
+          return;
+        }
+        if ((e as Error)?.message === 'cancelled') return;
+        console.error('[chss] bot:', e);
+      });
+  }
+
+  function playBot(uci: Uci): void {
+    const rec = store.play(uci);
+    if (rec) announce(`Bot played ${rec.san}.`);
+  }
+
+  // Store events --------------------------------------------------------------
+
+  function onPosition(): void {
+    preview = null;
+    if (thinking && botFen !== endFen()) abortBot();
+    if (botPending && botPending.fen !== endFen()) botPending = null;
+    startAnalysis();
+    requestThreat();
+    requestHuman();
+    ensureBook();
+    coachUpdate();
+    renderAll();
+    maybeBotMove();
+  }
+
+  store.on((e) => {
+    if (e === 'position') onPosition();
+    else {
+      renderHistory();
+      renderFeedback();
+      renderShapes();
+      renderGameOver();
+      const last = store.moves[store.moves.length - 1];
+      if (last?.label && !last.provisional && !announced.has(last)) {
+        announced.add(last);
+        const t = feedbackText(last);
+        announce(`${t.title} ${t.detail}`);
+      }
+    }
+  });
+
+  board.onMove((uci) => {
+    if (!userTurn() && store.atEnd) {
+      renderBoard();
+      return;
+    }
+    const rec = store.play(uci);
+    if (!rec) renderBoard();
+    else if (settings.mode === 'bot') announce(`You played ${rec.san}.`);
+  });
+
+  // Rendering -----------------------------------------------------------------
+
+  function arrow(uci: Uci, brush: string): DrawShape | null {
+    const m = parseUci(uci);
+    return m ? { orig: m.from as Key, dest: m.to as Key, brush } : null;
+  }
+
+  function shapes(): DrawShape[] {
+    const out: (DrawShape | null)[] = [];
+    const fen = store.fen;
+    const h = help();
+    if (!store.result().over) {
+      const mine = settings.mode === 'manual' || store.turn() === store.userColor;
+      if (h.hint && mine && analysis?.fen === fen && analysis.lines[0]) out.push(arrow(analysis.lines[0].pv[0], 'best'));
+      if (h.threat && threat?.fen === fen) out.push(arrow(threat.uci, 'threat'));
+      if (h.humanArrow && humanTop?.fen === fen) out.push(arrow(humanTop.uci, 'human'));
+    }
+    const cur = store.current;
+    if (settings.labels && cur?.label) out.push({ orig: cur.uci.slice(2, 4) as Key, customSvg: { html: badgeSvg(cur.label) } });
+    return out.filter((s): s is DrawShape => !!s);
+  }
+
+  function renderShapes(): void {
+    if (setup.active) return;
+    board.setShapes(preview ? preview.shapes : shapes());
+  }
+
+  function renderBoard(): void {
+    if (setup.active) return;
+    $('board').parentElement!.classList.toggle('board-preview', !!preview);
+    if (preview) {
+      board.set({ fen: preview.fen, orientation, lastMove: preview.lastMove, showDests: false });
+      board.setShapes(preview.shapes);
+      return;
+    }
+    const cur = store.current;
+    let movable: Color | 'both' | undefined;
+    if (!store.result().over) {
+      if (settings.mode === 'manual') movable = 'both';
+      else if (store.turn() === store.userColor) movable = store.userColor;
+    }
+    board.set({
+      fen: store.fen,
+      orientation,
+      lastMove: cur ? [cur.uci.slice(0, 2), cur.uci.slice(2, 4)] : undefined,
+      movable,
+      showDests: settings.dots,
+    });
+    board.setShapes(shapes());
+  }
+
+  function renderEval(): void {
+    const el = $('evalbar');
+    const part = el.querySelector<HTMLElement>('.white-part')!;
+    const txtEl = el.querySelector<HTMLElement>('.ev-txt')!;
+    const horizontal = el.classList.contains('h');
+    const res = store.result();
+    let pct: number;
+    let txt: string;
+    let label: string;
+    if (res.over) {
+      pct = res.result === '1-0' ? 100 : res.result === '0-1' ? 0 : 50;
+      txt = res.result === '1/2-1/2' ? '½-½' : res.result;
+      label = `Game over, ${RESULT_TEXT[res.result]}`;
+    } else if (analysis?.fen === store.fen && analysis.lines[0]) {
+      const s = toWhite(analysis.lines[0], store.turn() === 'white');
+      pct = winChance(s);
+      txt = s.mate !== undefined ? formatScore(s).replace('-', '') : ((s.cp ?? 0) >= 0 ? '+' : '-') + (Math.abs(s.cp ?? 0) / 100).toFixed(1);
+      label = `Evaluation ${formatScore(s)}`;
+    } else {
+      return;
+    }
+    const whiteAhead = pct >= 50;
+    part.style[horizontal ? 'width' : 'height'] = pct + '%';
+    part.style[horizontal ? 'height' : 'width'] = '';
+    txtEl.textContent = txt;
+    txtEl.className = 'ev-txt ' + (whiteAhead ? 'on-white' : 'on-black');
+    el.classList.toggle('flip', orientation === 'black');
+    el.setAttribute('aria-label', label);
+  }
+
+  function moveNumber(i: number): { no: number; white: boolean } {
+    const parts = store.startFen.split(' ');
+    const startNo = parseInt(parts[5], 10) || 1;
+    const offset = parts[1] === 'b' ? 1 : 0;
+    return { no: startNo + Math.floor((i + offset) / 2), white: (i + offset) % 2 === 0 };
+  }
+
+  function renderHistory(): void {
+    const el = $('history');
+    if (!store.moves.length) {
+      el.innerHTML = '<span class="empty">No moves yet.</span>';
+    } else {
+      let html = '';
+      store.moves.forEach((m, i) => {
+        const { no, white } = moveNumber(i);
+        if (white) html += `<span class="mno">${no}.</span>`;
+        else if (i === 0) html += `<span class="mno">${no}…</span>`;
+        const cur = i === store.cursor;
+        const lab = m.label ? `, ${LABEL_NAME[m.label]}` : '';
+        html += `<button type="button" class="mv${cur ? ' cur' : ''}" data-i="${i}" aria-label="${no}${white ? '.' : '…'} ${esc(m.san)}${lab}"${cur ? ' aria-current="true"' : ''}>${m.label ? badgeHTML(m.label, 14, m.provisional) : ''}${esc(m.san)}</button>`;
+      });
+      el.innerHTML = html;
+      const cur = el.querySelector<HTMLElement>('.cur');
+      if (cur) el.scrollLeft = cur.offsetLeft - el.clientWidth / 2 + cur.offsetWidth / 2;
+      else el.scrollLeft = 0;
+    }
+    ($('navFirst') as HTMLButtonElement).disabled = store.cursor < 0;
+    ($('navPrev') as HTMLButtonElement).disabled = store.cursor < 0;
+    ($('navNext') as HTMLButtonElement).disabled = store.atEnd;
+    ($('navLast') as HTMLButtonElement).disabled = store.atEnd;
+  }
+
+  function renderFeedback(): void {
+    const rec = store.current;
+    const badge = $('fbBadge');
+    const best = $<HTMLButtonElement>('fbShowBest');
+    best.hidden = true;
+    if (!rec) {
+      badge.innerHTML = '';
+      $('fbTitle').textContent = store.result().over ? 'Game over.' : userTurn() ? 'Your move.' : 'Bot to move.';
+      $('fbDetail').textContent = 'Make a move on the board or type one below.';
+      return;
+    }
+    const t = feedbackText(rec);
+    badge.innerHTML = rec.label ? badgeHTML(rec.label, 26, rec.provisional) : '';
+    $('fbTitle').textContent = t.title;
+    let detail = t.detail;
+    if (rec.provisional) detail += ' Checking…';
+    const res = store.result();
+    if (res.over && store.atEnd) detail = `${detail} ${res.reason === 'checkmate' ? 'Checkmate.' : `Draw by ${res.reason}.`}`.trim();
+    $('fbDetail').textContent = detail;
+    best.hidden = !(rec.label && BAD_LABELS.includes(rec.label) && rec.bestBefore);
+  }
+
+  function renderGameOver(): void {
+    const el = $('gameOver');
+    const res = store.result(store.moves.length - 1);
+    if (!res.over) {
+      el.hidden = true;
+      return;
+    }
+    const counts = labelCounts(store.moves);
+    const order: Label[] = ['book', 'brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder', 'miss'];
+    const rows = order
+      .filter((l) => counts.white[l] || counts.black[l])
+      .map((l) => `<tr><th scope="row">${badgeHTML(l, 16)} ${LABEL_NAME[l]}</th><td class="n">${counts.white[l] ?? 0}</td><td class="n">${counts.black[l] ?? 0}</td></tr>`)
+      .join('');
+    const why = res.reason === 'checkmate' ? 'Checkmate' : res.reason[0].toUpperCase() + res.reason.slice(1);
+    el.innerHTML = `<h2>${why}. ${RESULT_TEXT[res.result]} (${res.result === '1/2-1/2' ? '½-½' : res.result}).</h2>${
+      rows ? `<table><caption class="sr-only">Move labels per side</caption><thead><tr><th scope="col">Label</th><th scope="col">White</th><th scope="col">Black</th></tr></thead><tbody>${rows}</tbody></table>` : ''
+    }`;
+    el.hidden = false;
+  }
+
+  function renderPlayers(): void {
+    const top = orientation === 'white' ? 'black' : 'white';
+    const bottom = orientation;
+    const fill = (id: string, color: Color) => {
+      const el = $(id);
+      const isBot = settings.mode === 'bot' && color !== store.userColor;
+      const isYou = settings.mode === 'bot' && color === store.userColor;
+      el.classList.toggle('you', isYou);
+      const av = el.querySelector<HTMLElement>('.av')!;
+      const nm = el.querySelector<HTMLElement>('.nm')!;
+      const th = el.querySelector<HTMLElement>('.thinking')!;
+      const cname = color === 'white' ? 'White' : 'Black';
+      if (isBot) {
+        const fb = effectiveFallback();
+        const detail =
+          settings.style === 'god' || fb === 'god'
+            ? 'God · Stockfish'
+            : fb === 'limited'
+              ? `${settings.rating} · Stockfish limited`
+              : `${settings.rating} · ${settings.style[0].toUpperCase()}${settings.style.slice(1)}`;
+        av.textContent = 'B';
+        nm.innerHTML = `Bot <span class="rt">(${esc(detail)})</span>`;
+      } else if (isYou) {
+        av.textContent = 'Y';
+        nm.innerHTML = `You <span class="rt">(${cname})</span>`;
+      } else {
+        av.textContent = cname[0];
+        nm.textContent = cname;
+      }
+      th.hidden = !(isBot && thinking);
+    };
+    fill('playerTop', top);
+    fill('playerBottom', bottom);
+    $('modeChip').textContent = settings.mode === 'bot' ? 'Play vs bot' : 'Manual · both sides';
+  }
+
+  function setPressed(sel: string, attr: string, value: string): void {
+    document.querySelectorAll<HTMLButtonElement>(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === value)));
+  }
+
+  function renderPlayTab(): void {
+    setPressed('[data-mode]', 'data-mode', settings.mode);
+    setPressed('[data-color]', 'data-color', settings.userColor);
+    setPressed('[data-style]', 'data-style', settings.style);
+    $('botControls').hidden = settings.mode !== 'bot';
+    $('styleInfo').textContent = STYLE_INFO[settings.style](settings.rating);
+    const range = $<HTMLInputElement>('ratingRangeInput');
+    const num = $<HTMLInputElement>('ratingNum');
+    range.disabled = num.disabled = settings.style === 'god';
+    if (document.activeElement !== num) num.value = String(settings.rating);
+    range.value = String(settings.rating);
+    document.querySelectorAll<HTMLButtonElement>('[data-help]').forEach((b) => b.setAttribute('aria-checked', String(help()[b.dataset.help as keyof HelpToggles])));
+
+    // Human model status
+    const box = $('maiaBox');
+    const msg = $('maiaMsg');
+    const prog = $('maiaProgress');
+    const actions = $('maiaActions');
+    const maiaStyle = MAIA_STYLES.includes(settings.style);
+    const s = humanState.status;
+    box.classList.remove('err');
+    prog.hidden = true;
+    actions.innerHTML = '';
+    box.hidden = !(settings.mode === 'bot' && maiaStyle && (s === 'downloading' || s === 'loading' || s === 'error' || fallback));
+    if (s === 'downloading') {
+      msg.textContent = `Downloading the human model (45.7 MB)… ${Math.round(humanState.progress ?? 0)}%`;
+      prog.hidden = false;
+      (prog.firstElementChild as HTMLElement).style.width = `${humanState.progress ?? 0}%`;
+      actions.innerHTML = '<button type="button" class="btn sm" data-maia="cancel">Cancel</button>';
+    } else if (s === 'loading') {
+      msg.textContent = 'Starting the human model…';
+    } else if (s === 'error' || fallback) {
+      box.classList.add('err');
+      const why = humanState.message ? ` (${humanState.message})` : '';
+      const now =
+        fallback === 'god' ? 'The bot now plays God (Stockfish, full strength).' : fallback === 'limited' ? `The bot now plays Stockfish at limited strength, about ${Math.max(engine.eloRange[0], settings.rating)}.` : '';
+      msg.textContent = `The human model is not available${why}. ${now}`.trim();
+      actions.innerHTML =
+        `<button type="button" class="btn sm" data-maia="limited" aria-pressed="${fallback === 'limited'}">Stockfish, limited strength</button>` +
+        `<button type="button" class="btn sm" data-maia="god" aria-pressed="${fallback === 'god'}">God</button>` +
+        '<button type="button" class="btn sm" data-maia="retry">Retry</button>';
+      if (settings.rating < engine.eloRange[0] && fallback === 'limited')
+        msg.textContent += ` Stockfish's weakest setting is about ${engine.eloRange[0]}.`;
+    }
+
+    const note = $('humanArrowNote');
+    const wantArrow = help().humanArrow;
+    note.hidden = !wantArrow || s === 'ready';
+    if (!note.hidden) {
+      if (s === 'error') note.innerHTML = `Human move arrow unavailable: ${esc(humanState.message ?? 'model failed to load')}.`;
+      else if (s === 'downloading' || s === 'loading') note.textContent = 'Human move arrow: loading the model…';
+      else note.innerHTML = 'The human move arrow needs the human model (45.7 MB download). <button type="button" class="btn sm" data-maia="load">Load model</button>';
+    }
+    renderPlayers();
+  }
+
+  function renderAnalysis(): void {
+    if (tab !== 'analysis') return;
+    const res = store.result();
+    const fen = store.fen;
+    $<HTMLInputElement>('anFen').value = fen;
+    const op = [...store.moves.slice(0, store.cursor + 1)].reverse().find((m) => m.opening)?.opening ?? book?.lookup(fen);
+    $('anOpening').textContent = op ? `${op.eco} ${op.name}` : '';
+    const linesEl = $('anLines');
+    if (res.over) {
+      $('anEval').textContent = res.result === '1/2-1/2' ? '½-½' : res.result;
+      $('anDepth').textContent = res.reason === 'checkmate' ? 'Checkmate' : `Draw: ${res.reason}`;
+      linesEl.innerHTML = '<div class="empty">The game is over.</div>';
+      return;
+    }
+    if (engine.status === 'error') {
+      $('anEval').textContent = '…';
+      $('anDepth').textContent = 'Engine not running';
+      linesEl.innerHTML = '';
+      return;
+    }
+    if (analysis?.fen !== fen || !analysis.lines.length) {
+      $('anEval').textContent = '…';
+      $('anDepth').textContent = engine.status === 'starting' ? 'Engine starting…' : 'Analysing…';
+      linesEl.innerHTML = '';
+      return;
+    }
+    const whiteToMove = store.turn() === 'white';
+    const lines = analysis.lines;
+    $('anEval').textContent = formatScore(toWhite(lines[0], whiteToMove));
+    $('anDepth').textContent = `Depth ${Math.min(...lines.map((l) => l.depth))} · Stockfish 19 lite`;
+    const parts = fen.split(' ');
+    const startNo = parseInt(parts[5], 10) || 1;
+    linesEl.innerHTML = lines
+      .map((l, li) => {
+        const s = toWhite(l, whiteToMove);
+        const good = s.mate !== undefined ? s.mate > 0 : (s.cp ?? 0) >= 0;
+        const c = new Chess(fen);
+        let html = '';
+        let no = startNo;
+        let white = whiteToMove;
+        for (let k = 0; k < Math.min(l.pv.length, 12); k++) {
+          const m = parseUci(l.pv[k]);
+          if (!m) break;
+          let san: string;
+          try {
+            san = c.move(m).san;
+          } catch {
+            break;
+          }
+          if (white) html += `<span class="no">${no}.</span>`;
+          else if (k === 0) html += `<span class="no">${no}…</span>`;
+          html += `<button type="button" data-line="${li}" data-k="${k}">${esc(san)}</button>`;
+          if (!white) no++;
+          white = !white;
+        }
+        return `<div class="ln"><span class="sc ${good ? 'w' : 'b'}">${formatScore(s)}</span><span class="pv">${html}</span></div>`;
+      })
+      .join('');
+  }
+
+  function renderSettingsTab(): void {
+    setPressed('[data-theme]', 'data-theme', settings.theme);
+    document.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) => b.setAttribute('aria-checked', String(settings[b.dataset.set as 'dots'])));
+    $<HTMLSelectElement>('multiPv').value = String(settings.multiPv);
+    document.body.classList.toggle('theme-blue', settings.theme === 'blue');
+    document.body.classList.toggle('body-noeval', !settings.evalBar);
+    document.body.classList.toggle('no-dots', !settings.dots);
+  }
+
+  function renderPreviewBar(): void {
+    $('previewBar').hidden = !preview;
+    if (preview) $('previewText').textContent = preview.text;
+  }
+
+  function renderAll(): void {
+    renderBoard();
+    renderEval();
+    renderHistory();
+    renderFeedback();
+    renderGameOver();
+    renderPlayTab();
+    renderAnalysis();
+    renderPreviewBar();
+  }
+
+  // Preview -------------------------------------------------------------------
+
+  function showPreview(p: typeof preview): void {
+    preview = p;
+    renderBoard();
+    renderPreviewBar();
+    if (!p) maybeBotMove();
+  }
+
+  $('previewBack').addEventListener('click', () => showPreview(null));
+
+  $('anLines').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-line]');
+    if (!b || !analysis) return;
+    const line = analysis.lines[+b.dataset.line!];
+    const k = +b.dataset.k!;
+    const c = new Chess(analysis.fen);
+    const sans: string[] = [];
+    let last: [string, string] | undefined;
+    for (let i = 0; i <= k; i++) {
+      const m = parseUci(line.pv[i]);
+      if (!m) break;
+      sans.push(c.move(m).san);
+      last = [m.from, m.to];
+    }
+    showPreview({ fen: c.fen(), lastMove: last, shapes: [], text: `Previewing ${sans.join(' ')}` });
+  });
+
+  $('fbShowBest').addEventListener('click', () => {
+    const rec = store.current;
+    if (!rec?.bestBefore) return;
+    const a = arrow(rec.bestBefore.uci, 'best');
+    showPreview({
+      fen: rec.fenBefore,
+      shapes: a ? [a] : [],
+      text: `Best was ${rec.bestBefore.san}, ${formatScore(rec.bestBefore)}.`,
+    });
+    announce(`Best was ${rec.bestBefore.san}, ${formatScore(rec.bestBefore)}.`);
+  });
+
+  // Controls ------------------------------------------------------------------
+
+  document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const m = b.dataset.mode as Mode;
+      if (m === settings.mode) return;
+      settings.mode = m;
+      store.mode = m;
+      save();
+      if (m === 'manual') abortBot();
+      requestThreat();
+      requestHuman();
+      renderAll();
+      maybeBotMove();
+    }),
+  );
+
+  document.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((b) =>
+    b.addEventListener('click', () => {
+      settings.userColor = b.dataset.color as typeof settings.userColor;
+      save();
+      renderPlayTab();
+    }),
+  );
+
+  document.querySelectorAll<HTMLButtonElement>('[data-style]').forEach((b) =>
+    b.addEventListener('click', () => {
+      settings.style = b.dataset.style as BotStyle;
+      save();
+      renderPlayTab();
+    }),
+  );
+
+  const range = $<HTMLInputElement>('ratingRangeInput');
+  const num = $<HTMLInputElement>('ratingNum');
+  range.min = num.min = String(RATING_MIN);
+  range.max = num.max = String(RATING_MAX);
+  $('ratingRange').textContent = `(${RATING_MIN} to ${RATING_MAX})`;
+  num.setAttribute('aria-describedby', 'ratingRange');
+  range.addEventListener('input', () => {
+    settings.rating = clampRating(range.value);
+    num.value = String(settings.rating);
+    $('styleInfo').textContent = STYLE_INFO[settings.style](settings.rating);
+  });
+  range.addEventListener('change', () => {
+    save();
+    renderPlayTab();
+    requestHuman();
+  });
+  num.addEventListener('change', () => {
+    const typed = num.value;
+    settings.rating = clampRating(typed);
+    num.value = String(settings.rating);
+    if (String(settings.rating) !== typed.trim()) announce(`Rating set to ${settings.rating}. The range is ${RATING_MIN} to ${RATING_MAX}.`);
+    save();
+    renderPlayTab();
+    requestHuman();
+  });
+
+  $('maiaBox').addEventListener('click', (e) => onMaiaAction(e));
+  $('humanArrowNote').addEventListener('click', (e) => onMaiaAction(e));
+  function onMaiaAction(e: Event): void {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-maia]');
+    if (!b) return;
+    const a = b.dataset.maia;
+    if (a === 'limited' || a === 'god') {
+      fallback = a;
+      abortBot();
+      renderPlayTab();
+      maybeBotMove();
+    } else if (a === 'retry' || a === 'load') {
+      fallback = null;
+      humanState = { status: 'loading' };
+      renderPlayTab();
+      loadHuman();
+    } else if (a === 'cancel') {
+      human.dispose();
+      fallback = 'limited';
+      humanState = { status: 'idle' };
+      abortBot();
+      renderPlayTab();
+      maybeBotMove();
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-help]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const key = b.dataset.help as keyof HelpToggles;
+      const h = help();
+      h[key] = !h[key];
+      save();
+      if (key === 'threat') requestThreat();
+      if (key === 'humanArrow' && h.humanArrow) {
+        if (human.status() === 'ready') requestHuman();
+        else if (human.status() === 'idle') loadHuman();
+      }
+      renderPlayTab();
+      renderShapes();
+    }),
+  );
+
+  document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((b) =>
+    b.addEventListener('click', () => {
+      settings.theme = b.dataset.theme as typeof settings.theme;
+      save();
+      renderSettingsTab();
+    }),
+  );
+
+  document.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const k = b.dataset.set as 'dots' | 'labels' | 'evalBar' | 'alwaysQueen';
+      settings[k] = !settings[k];
+      board.alwaysQueen = settings.alwaysQueen;
+      save();
+      renderSettingsTab();
+      renderBoard();
+    }),
+  );
+
+  $<HTMLSelectElement>('multiPv').addEventListener('change', (e) => {
+    settings.multiPv = Math.max(1, Math.min(5, +(e.target as HTMLSelectElement).value));
+    save();
+    analysis = null;
+    startAnalysis();
+  });
+
+  $('newGame').addEventListener('click', () => {
+    abortBot();
+    if (settings.mode === 'bot') {
+      store.userColor = settings.userColor === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : settings.userColor;
+      orientation = store.userColor;
+    }
+    engine.cancel('label');
+    if (tab === 'setup') switchTab('play', true);
+    store.reset();
+    announce(settings.mode === 'bot' ? `New game. You play ${store.userColor}.` : 'New game.');
+  });
+
+  $('undo').addEventListener('click', () => {
+    if (setup.active) return;
+    abortBot();
+    store.undo();
+  });
+
+  $('flip').addEventListener('click', () => {
+    orientation = orientation === 'white' ? 'black' : 'white';
+    if (setup.active) board.cg.set({ orientation });
+    else renderBoard();
+    renderEval();
+    renderPlayers();
+  });
+
+  $('navFirst').addEventListener('click', () => store.goto(-1));
+  $('navPrev').addEventListener('click', () => store.goto(store.cursor - 1));
+  $('navNext').addEventListener('click', () => store.goto(store.cursor + 1));
+  $('navLast').addEventListener('click', () => store.goto(store.moves.length - 1));
+  $('history').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
+    if (b) store.goto(+b.dataset.i!);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (t.closest('input, textarea, select, [contenteditable], [role="tab"]')) return;
+    if (setup.active) return;
+    if (e.key === 'Escape' && preview) showPreview(null);
+    else if (e.key === 'ArrowLeft') store.goto(store.cursor - 1);
+    else if (e.key === 'ArrowRight') store.goto(store.cursor + 1);
+    else if (e.key === 'Home') store.goto(-1);
+    else if (e.key === 'End') store.goto(store.moves.length - 1);
+    else return;
+    e.preventDefault();
+  });
+
+  $('typeMoveForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = $<HTMLInputElement>('typeMove');
+    const msg = $('typeMoveMsg');
+    const text = input.value.trim();
+    if (!text) return;
+    if (setup.active) return;
+    if (preview) showPreview(null);
+    msg.classList.remove('typemove-err');
+    if (store.result().over) {
+      msg.textContent = 'The game is over.';
+    } else if (!userTurn()) {
+      msg.textContent = "It is the bot's turn.";
+    } else {
+      const rec = store.playText(text);
+      if (rec) {
+        input.value = '';
+        msg.textContent = `Played ${rec.san}.`;
+        return;
+      }
+      msg.textContent = `${text} is not a legal move here.`;
+    }
+    msg.classList.add('typemove-err');
+    announce(msg.textContent);
+  });
+
+  $('anCopy').addEventListener('click', () => copyText(store.fen, $('anOpening')));
+
+  // Tabs ----------------------------------------------------------------------
+
+  const TABS: Tab[] = ['play', 'analysis', 'setup', 'settings'];
+
+  function switchTab(next: Tab, discardSetup = false): void {
+    if (next === tab) return;
+    if (tab === 'setup' && setup.active) {
+      if (!discardSetup && setup.changed) {
+        const problem = setup.problem();
+        if (problem) {
+          $('setupErr').textContent = `${problem} Fix it, or press Cancel to leave the editor.`;
+          announce(problem);
+          $(`tab-setup`).focus();
+          return;
+        }
+        const fen = setup.fen();
+        setup.close();
+        abortBot();
+        store.load(fen);
+      } else {
+        setup.close();
+      }
+    }
+    tab = next;
+    for (const t of TABS) {
+      const btn = $(`tab-${t}`);
+      btn.setAttribute('aria-selected', String(t === tab));
+      btn.tabIndex = t === tab ? 0 : -1;
+      $(`pane-${t}`).hidden = t !== tab;
+    }
+    if (tab === 'setup') {
+      preview = null;
+      renderPreviewBar();
+      setup.open(store.fen);
+    } else {
+      renderBoard();
+      maybeBotMove();
+    }
+    if (tab === 'analysis') renderAnalysis();
+    if (tab === 'settings') renderSettingsTab();
+  }
+
+  TABS.forEach((t, i) => {
+    const btn = $(`tab-${t}`);
+    btn.addEventListener('click', () => switchTab(t));
+    btn.addEventListener('keydown', (e) => {
+      let j = -1;
+      if (e.key === 'ArrowRight') j = (i + 1) % TABS.length;
+      else if (e.key === 'ArrowLeft') j = (i + TABS.length - 1) % TABS.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = TABS.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      switchTab(TABS[j]);
+      if (tab === TABS[j]) $(`tab-${TABS[j]}`).focus();
+    });
+  });
+
+  $('setupDone').addEventListener('click', () => {
+    const problem = setup.problem();
+    if (problem) {
+      $('setupErr').textContent = problem;
+      announce(problem);
+      return;
+    }
+    switchTab('play');
+  });
+  $('setupCancel').addEventListener('click', () => switchTab('play', true));
+
+  // Layout --------------------------------------------------------------------
+
+  const phone = window.matchMedia('(max-width: 600px)');
+  const applyLayout = () => {
+    const el = $('evalbar');
+    el.classList.toggle('h', phone.matches);
+    el.classList.toggle('v', !phone.matches);
+    const part = el.querySelector<HTMLElement>('.white-part')!;
+    part.style.width = '';
+    part.style.height = '';
+    renderEval();
+  };
+  phone.addEventListener('change', applyLayout);
+
+  // Start ---------------------------------------------------------------------
+
+  renderSettingsTab();
+  applyLayout();
+  engine.start().catch(() => {});
+  onPosition();
+}

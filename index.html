@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Free offline chess practice: play a human-like bot or Stockfish, set up any position, and get live analysis and move feedback.">
+<meta name="theme-color" content="#302e2b">
+<title>CHSS: chess practice</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body>
+<a class="skip" href="#typeMove">Skip to move input</a>
+<div class="app" id="app">
+  <header class="topbar">
+    <span class="brand">CHSS</span>
+    <span class="mode-chip" id="modeChip">Play vs bot</span>
+  </header>
+
+  <main class="boardcol" aria-label="Board">
+    <div class="player" id="playerTop"><div class="av" aria-hidden="true"></div><div><div class="nm"></div><div class="thinking" hidden>Thinking…</div></div></div>
+    <div class="boardrow">
+      <div id="evalbar" class="evalbar v" role="img" aria-label="Evaluation"><div class="white-part"></div><span class="ev-txt"></span></div>
+      <div class="boardwrap"><div id="board" class="cg-wrap"></div></div>
+    </div>
+    <div class="player" id="playerBottom"><div class="av" aria-hidden="true"></div><div><div class="nm"></div><div class="thinking" hidden>Thinking…</div></div></div>
+    <div class="under">
+      <nav class="history" id="history" aria-label="Move history"></nav>
+      <div class="navbtns" role="group" aria-label="Move navigation">
+        <button type="button" id="navFirst" aria-label="First position" title="First (Home)">⏮</button>
+        <button type="button" id="navPrev" aria-label="Previous move" title="Previous (Left arrow)">◀</button>
+        <button type="button" id="navNext" aria-label="Next move" title="Next (Right arrow)">▶</button>
+        <button type="button" id="navLast" aria-label="Last move" title="Last (End)">⏭</button>
+      </div>
+      <div class="preview-bar" id="previewBar" hidden><span id="previewText"></span><button type="button" class="btn sm" id="previewBack">Back to game</button></div>
+    </div>
+  </main>
+
+  <aside class="panel" aria-label="Game panel">
+    <div class="tabs" role="tablist" aria-label="Panel">
+      <button type="button" role="tab" id="tab-play" aria-controls="pane-play" aria-selected="true"><span class="ti" aria-hidden="true">♟</span>Play</button>
+      <button type="button" role="tab" id="tab-analysis" aria-controls="pane-analysis" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">≡</span>Analysis</button>
+      <button type="button" role="tab" id="tab-setup" aria-controls="pane-setup" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">✎</span>Setup</button>
+      <button type="button" role="tab" id="tab-settings" aria-controls="pane-settings" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">⚙</span>Settings</button>
+    </div>
+
+    <section class="pbody" role="tabpanel" id="pane-play" aria-labelledby="tab-play">
+      <div class="banner err" id="engineBanner" hidden><span id="engineMsg">Analysis engine failed to start.</span> <button type="button" class="btn sm" id="engineRetry">Retry</button></div>
+
+      <div class="seg" role="group" aria-label="Mode"><button type="button" data-mode="bot">Play vs bot</button><button type="button" data-mode="manual">Manual (both sides)</button></div>
+
+      <div id="botControls">
+        <div class="label-sm" id="lblColor">Your colour</div>
+        <div class="seg" role="group" aria-labelledby="lblColor"><button type="button" data-color="white">White</button><button type="button" data-color="black">Black</button><button type="button" data-color="random">Random</button></div>
+        <div class="hint-sm">Applies from the next new game.</div>
+
+        <div class="label-sm" id="lblStyle">Bot style</div>
+        <div class="seg" role="group" aria-labelledby="lblStyle"><button type="button" data-style="human">Human</button><button type="button" data-style="balanced">Balanced</button><button type="button" data-style="speed">Speed</button><button type="button" data-style="god">God</button></div>
+        <div class="styleinfo" id="styleInfo"></div>
+
+        <div id="ratingBlock">
+          <div class="label-sm"><label for="ratingNum">Bot rating</label> <span class="range-note" id="ratingRange"></span></div>
+          <div class="elo"><input type="range" id="ratingRangeInput" step="50" aria-label="Bot rating slider"><input type="number" id="ratingNum" inputmode="numeric"></div>
+        </div>
+
+        <div class="maia" id="maiaBox" hidden>
+          <div id="maiaMsg"></div>
+          <div class="progress" id="maiaProgress" hidden><div></div></div>
+          <div class="row2 wrap" id="maiaActions"></div>
+        </div>
+      </div>
+
+      <div class="label-sm">Feedback</div>
+      <div class="feedback" id="feedback"><span class="fb-badge" id="fbBadge"></span><div class="fb-text"><div class="t" id="fbTitle">Your move.</div><div class="s" id="fbDetail">Make a move on the board or type one below.</div><button type="button" class="btn sm" id="fbShowBest" hidden>Show best move</button></div></div>
+
+      <div class="gameover" id="gameOver" hidden></div>
+
+      <div class="label-sm"><label for="typeMove">Type a move</label></div>
+      <form class="typemove" id="typeMoveForm" autocomplete="off">
+        <input id="typeMove" type="text" placeholder="e.g. Nf3 or g1f3" spellcheck="false" autocapitalize="off" aria-describedby="typeMoveMsg">
+        <button type="submit" class="btn">Play</button>
+      </form>
+      <div class="hint-sm" id="typeMoveMsg">SAN or UCI. Left and right arrow keys step through the moves.</div>
+
+      <div class="label-sm">Help while playing</div>
+      <button type="button" class="toggle" role="switch" data-help="hint">Hint (best move arrow) <span class="sw" aria-hidden="true"></span></button>
+      <button type="button" class="toggle" role="switch" data-help="threat">Threat arrow <span class="sw" aria-hidden="true"></span></button>
+      <button type="button" class="toggle" role="switch" data-help="humanArrow">Human move arrow <span class="sw" aria-hidden="true"></span></button>
+      <div class="hint-sm" id="humanArrowNote" hidden></div>
+      <div class="legend" aria-label="Arrow colours"><span><i class="legend-dot best"></i>Best</span><span><i class="legend-dot threat"></i>Threat</span><span><i class="legend-dot human"></i>Human move</span><span><i class="legend-dot user"></i>Yours (right-drag)</span></div>
+    </section>
+
+    <section class="pbody" role="tabpanel" id="pane-analysis" aria-labelledby="tab-analysis" hidden>
+      <div class="an-head"><span class="an-eval" id="anEval">…</span><span class="an-depth" id="anDepth">Engine starting…</span></div>
+      <div class="opening" id="anOpening"></div>
+      <div class="lines" id="anLines" aria-label="Engine lines"></div>
+      <div class="hint-sm">Click a move in a line to preview the position after it.</div>
+      <div class="label-sm"><label for="anFen">Position (FEN)</label></div>
+      <div class="fenrow"><input id="anFen" type="text" readonly spellcheck="false"><button type="button" class="btn sm" id="anCopy">Copy</button></div>
+    </section>
+
+    <section class="pbody" role="tabpanel" id="pane-setup" aria-labelledby="tab-setup" hidden>
+      <div class="hint-sm">Pick a piece, then click squares to place it. Drag pieces off the board to remove them.</div>
+      <div class="palette" id="palette" role="group" aria-label="Pieces"></div>
+      <div class="field"><span id="lblTurn">Side to move</span><div class="seg" role="group" aria-labelledby="lblTurn"><button type="button" data-turn="w">White</button><button type="button" data-turn="b">Black</button></div></div>
+      <fieldset class="chk"><legend>Castling</legend>
+        <label><input type="checkbox" data-castle="K"> White O-O</label>
+        <label><input type="checkbox" data-castle="Q"> White O-O-O</label>
+        <label><input type="checkbox" data-castle="k"> Black O-O</label>
+        <label><input type="checkbox" data-castle="q"> Black O-O-O</label>
+      </fieldset>
+      <div class="field"><label for="epSelect">En passant square</label><select id="epSelect"><option value="-">None</option></select></div>
+      <div class="label-sm"><label for="setupFen">FEN</label></div>
+      <div class="fenrow"><input id="setupFen" type="text" spellcheck="false" autocapitalize="off"><button type="button" class="btn sm" id="setupLoad">Load</button><button type="button" class="btn sm" id="setupCopy">Copy</button></div>
+      <div class="row2"><button type="button" class="btn" id="setupStart">Start position</button><button type="button" class="btn" id="setupClear">Clear board</button></div>
+      <div class="err" id="setupErr" role="alert"></div>
+      <div class="row2"><button type="button" class="btn primary" id="setupDone">Done</button><button type="button" class="btn" id="setupCancel">Cancel</button></div>
+    </section>
+
+    <section class="pbody" role="tabpanel" id="pane-settings" aria-labelledby="tab-settings" hidden>
+      <div class="label-sm" id="lblTheme">Board theme</div>
+      <div class="seg" role="group" aria-labelledby="lblTheme"><button type="button" data-theme="green">Green</button><button type="button" data-theme="blue">Blue</button></div>
+      <div class="label-sm">Board</div>
+      <button type="button" class="toggle" role="switch" data-set="dots">Legal move dots <span class="sw" aria-hidden="true"></span></button>
+      <button type="button" class="toggle" role="switch" data-set="labels">Move labels on the board <span class="sw" aria-hidden="true"></span></button>
+      <button type="button" class="toggle" role="switch" data-set="evalBar">Evaluation bar <span class="sw" aria-hidden="true"></span></button>
+      <button type="button" class="toggle" role="switch" data-set="alwaysQueen">Always promote to queen <span class="sw" aria-hidden="true"></span></button>
+      <div class="field"><label for="multiPv">Engine lines</label><select id="multiPv"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div class="label-sm">About</div>
+      <div class="about">
+        <p>CHSS is free software under the GNU GPL v3. Everything runs on your device; nothing is sent anywhere.</p>
+        <p>Engines: Stockfish 19 lite (GPL-3.0) via stockfish.js; Maia-3 by CSSLab, University of Toronto (GPL-3.0), on onnxruntime-web (MIT).</p>
+        <p>Board: chessground (GPL-3.0). Rules: chess.js (BSD-2-Clause). Pieces: cburnett set by Colin M.L. Burnett (GPL-2.0-or-later). Openings: lichess chess-openings (CC0-1.0).</p>
+        <p><a href="https://github.com/ruskicoder/chss">Source code</a></p>
+      </div>
+    </section>
+
+    <div class="pfoot">
+      <div class="row2"><button type="button" class="btn primary" id="newGame">New game</button><button type="button" class="btn" id="undo">Undo</button><button type="button" class="btn" id="flip" aria-label="Flip board"><span aria-hidden="true">⇅</span> Flip</button></div>
+    </div>
+  </aside>
+</div>
+<div class="sr-only" id="live" aria-live="polite" aria-atomic="true"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
