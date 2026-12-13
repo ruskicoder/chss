@@ -1,55 +1,55 @@
-// The protagonist, chess: a hooded coach who is always watching.
-// Calm while the user plays well, playfully evil when the user slips or the bot takes over.
-// The app uses chessMood() to swap the avatar; the commentator uses it to pick mood lines.
+// The protagonist, chess: a ruthless, unblinking bot that treats every game like a public execution.
+// Starts deadpan and teacherly, grows uneasy as the game drags on or when the user plays well,
+// and turns evil when it is losing badly, when it blunders, and for the rest of the game after
+// the user's first blunder ("one blunder and the player is gone").
 import { CHESS_CALM_SVG, CHESS_EVIL_SVG } from './avatars';
-import type { CommentEvent } from './types';
+import type { MoveQuality } from './types';
 
 export { CHESS_CALM_SVG, CHESS_EVIL_SVG };
 
 export const CHESS_ID = 'chess';
 
-export type ChessMood = 'calm' | 'evil';
+export type ChessMood = 'calm' | 'uneasy' | 'evil';
 
-/** The user's win chance falls to or below this: evil. */
-export const EVIL_AT = 25;
-/** The user's win chance climbs to or above this: calm again. */
-export const CALM_AT = 50;
+/** The bot's win chance at or below this: evil (the user is beating it). */
+export const EVIL_AT = 15;
+/** The bot's win chance below this: uneasy. */
+export const UNEASY_BELOW = 40;
+/** From this move number on: uneasy, the game is dragging. */
+export const UNEASY_FROM_MOVE = 25;
 
-/**
- * Play style notes for chess. It plays the human style at 1500 today; when the app gains a way
- * to bias move choice, chess should prefer the sharpest, most attacking of the candidate moves.
- */
+/** Move choice intent for the app; the full rule is in PERSONA-INTEGRATION.md. */
 export const CHESS_PLAY_NOTES =
-  'Attacking player: prefers checks, captures and threats against the king, happily sacrifices a pawn for the initiative, and keeps pieces pointed at the enemy king.';
-
-function userWin(ev: CommentEvent): number | undefined {
-  if (ev.winAfter === undefined) return undefined;
-  return ev.by === 'user' ? ev.winAfter : 100 - ev.winAfter;
-}
+  'Always attacking. Among moves within about 1.0 pawn of the best, pick the most forcing: checks, then captures and sacrifices (rooks first), then moves toward the enemy king and flank pawn storms. Prefers suffering over clean simplification, never offers or accepts a draw, and plays full strength from the user\'s first blunder to the end of the game.';
 
 /**
- * The mood after an event, given the mood before it. Rules, first match wins:
- * game-start and undo reset to calm; game-end is evil only when the bot won;
- * a user mistake, blunder or miss turns evil; a user brilliant, great or best move calms it;
- * a bot mistake, blunder or miss calms it; otherwise the user's win chance decides
- * (at or below 25 evil, at or above 50 calm, in between the mood holds).
+ * Mood after a move. First match wins:
+ * 1. evil once the user has blundered this game (pass userHasBlundered), or if the last user move was a blunder;
+ * 2. evil if the bot's win chance is at or below 15 (the user is beating it, or it blundered);
+ * 3. uneasy if the bot's win chance is below 40, from move 25 on, or after a user brilliant or great move;
+ * 4. calm otherwise.
+ * The commentator tracks userHasBlundered (reset on game-start, kept through undo) and also shows
+ * the evil face for the moment the bot itself blunders.
  */
-export function chessMood(ev: CommentEvent, current: ChessMood = 'calm'): ChessMood {
-  if (ev.kind === 'game-start' || ev.kind === 'undo') return 'calm';
-  if (ev.kind === 'game-end') return ev.result === 'bot-won' ? 'evil' : 'calm';
-  const q = ev.quality;
-  if (ev.by === 'user' && (q === 'mistake' || q === 'blunder' || q === 'miss')) return 'evil';
-  if (ev.by === 'user' && (q === 'brilliant' || q === 'great' || q === 'best')) return 'calm';
-  if (ev.by === 'bot' && (q === 'mistake' || q === 'blunder' || q === 'miss')) return 'calm';
-  const w = userWin(ev);
-  if (w !== undefined) {
-    if (w <= EVIL_AT) return 'evil';
-    if (w >= CALM_AT) return 'calm';
-  }
-  return current;
+export function chessMood(
+  moveNumber: number,
+  botWinChance: number,
+  lastUserQuality?: MoveQuality,
+  userHasBlundered = false,
+): ChessMood {
+  if (userHasBlundered || lastUserQuality === 'blunder') return 'evil';
+  if (botWinChance <= EVIL_AT) return 'evil';
+  if (botWinChance < UNEASY_BELOW || moveNumber >= UNEASY_FROM_MOVE) return 'uneasy';
+  if (lastUserQuality === 'brilliant' || lastUserQuality === 'great') return 'uneasy';
+  return 'calm';
 }
 
-/** The avatar markup for a mood. */
+/** The avatar markup for a mood: the evil face for 'evil', the calm one otherwise. */
 export function chessAvatar(mood: ChessMood): string {
   return mood === 'evil' ? CHESS_EVIL_SVG : CHESS_CALM_SVG;
+}
+
+/** True for a quiet move: no capture, check, mate, promotion or castling. */
+export function isQuietSan(san: string | undefined): boolean {
+  return !!san && !/[x+#=]/.test(san) && !san.startsWith('O-O');
 }

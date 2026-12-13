@@ -9,12 +9,12 @@ export const PERSONAS: Persona[] = [
   {
     id: 'chess',
     name: 'chess',
-    title: 'Your coach. Always watching.',
-    bio: 'A quiet hooded figure who lives inside the board. Calm while you play well, a little sinister when you slip, and always hungry for an attack.',
+    title: 'Every game is an execution.',
+    bio: 'A ruthless, unblinking bot that treats every game like a public execution. Sharp gambits, rook sacrifices and a mating net over a clean endgame, every time, and it never takes a draw.',
     avatarSvg: AVATARS.chess,
-    color: '#d4cbb8',
+    color: '#a9c23f',
     style: 'human',
-    rating: 1500,
+    rating: 1800,
   },
   {
     id: 'coach-rally',

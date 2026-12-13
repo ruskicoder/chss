@@ -3,31 +3,37 @@
 
 const open = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">';
 
-/** chess, calm: a hooded figure, face in shadow, two pale eyes. */
+/** chess, calm: dark green hood, pale face in shadow, huge unblinking eyes, a too-wide fixed smile. */
 export const CHESS_CALM_SVG =
   open +
-  '<rect width="64" height="64" rx="12" fill="#1c1b22"/>' +
-  '<path d="M6 64c2-15 11-22 26-22s24 7 26 22z" fill="#2d2a36"/>' +
-  '<path d="M32 6c-13 0-21 11-21 25 0 9 3 15 7 19h28c4-4 7-10 7-19C53 17 45 6 32 6z" fill="#3b3746"/>' +
-  '<path d="M32 13c-9 0-14 8-14 18 0 7 2 12 5 15h18c3-3 5-8 5-15 0-10-5-18-14-18z" fill="#0d0c11"/>' +
-  '<path d="M24 30q3-2 6 0M34 30q3-2 6 0" stroke="#d4cbb8" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
-  '<path d="M28 39q4 2 8 0" stroke="#d4cbb8" stroke-width="1.2" stroke-linecap="round" fill="none" opacity=".55"/>' +
-  '<path d="M32 46l-6 18h12z" fill="#1c1b22"/>' +
-  '<circle cx="32" cy="55" r="2" fill="#d4cbb8"/>' +
+  '<rect width="64" height="64" rx="12" fill="#141a12"/>' +
+  '<path d="M6 64c2-14 12-20 26-20s24 6 26 20z" fill="#1f3a22"/>' +
+  '<path d="M32 5C18 5 10 17 10 32c0 10 4 17 9 22h26c5-5 9-12 9-22C54 17 46 5 32 5z" fill="#2a4a2c"/>' +
+  '<path d="M32 14c-9 0-15 8-15 19 0 8 3 13 6 16h18c3-3 6-8 6-16 0-11-6-19-15-19z" fill="#0b120b"/>' +
+  '<ellipse cx="32" cy="35" rx="11" ry="13" fill="#c8d2b6"/>' +
+  '<path d="M17 33c0-11 6-19 15-19s15 8 15 19c-4-6-9-8-15-8s-11 2-15 8z" fill="#0b120b" opacity=".6"/>' +
+  '<circle cx="26.6" cy="33" r="4.8" fill="#ffffff"/><circle cx="37.4" cy="33" r="4.8" fill="#ffffff"/>' +
+  '<circle cx="26.6" cy="33" r=".9" fill="#0b0b0b"/><circle cx="37.4" cy="33" r=".9" fill="#0b0b0b"/>' +
+  '<path d="M22 41q10 6 20 0" stroke="#3b1f1f" stroke-width="1.4" stroke-linecap="round" fill="none"/>' +
+  '<path d="M21.5 40.2l1 1.6M42.5 40.2l-1 1.6" stroke="#3b1f1f" stroke-width="1.1" stroke-linecap="round"/>' +
+  '<path d="M32 50l-5 14h10z" fill="#141a12"/>' +
   '</svg>';
 
-/** chess, evil: the same hood, red stare and a wide grin. Used by chessMood(). */
+/** chess, evil: darker hood and shading, eyes glowing red, an even wider grin. Used by chessAvatar('evil'). */
 export const CHESS_EVIL_SVG =
   open +
-  '<rect width="64" height="64" rx="12" fill="#200e12"/>' +
-  '<path d="M6 64c2-15 11-22 26-22s24 7 26 22z" fill="#2d1a20"/>' +
-  '<path d="M32 6c-13 0-21 11-21 25 0 9 3 15 7 19h28c4-4 7-10 7-19C53 17 45 6 32 6z" fill="#3e2229"/>' +
-  '<path d="M32 13c-9 0-14 8-14 18 0 7 2 12 5 15h18c3-3 5-8 5-15 0-10-5-18-14-18z" fill="#09070a"/>' +
-  '<path d="M23 27l7 3-7 2zM41 27l-7 3 7 2z" fill="#ff4d4d"/>' +
-  '<path d="M25 37q7 6 14 0q-7 3-14 0z" fill="#f2e6d8"/>' +
-  '<path d="M28 38.5v1.6M32 39.2v1.8M36 38.5v1.6" stroke="#09070a" stroke-width=".8"/>' +
-  '<path d="M32 46l-6 18h12z" fill="#200e12"/>' +
-  '<circle cx="32" cy="55" r="2" fill="#ff4d4d"/>' +
+  '<rect width="64" height="64" rx="12" fill="#0b0d09"/>' +
+  '<path d="M6 64c2-14 12-20 26-20s24 6 26 20z" fill="#132416"/>' +
+  '<path d="M32 5C18 5 10 17 10 32c0 10 4 17 9 22h26c5-5 9-12 9-22C54 17 46 5 32 5z" fill="#18301b"/>' +
+  '<path d="M32 14c-9 0-15 8-15 19 0 8 3 13 6 16h18c3-3 6-8 6-16 0-11-6-19-15-19z" fill="#050805"/>' +
+  '<ellipse cx="32" cy="35" rx="11" ry="13" fill="#b9c2aa"/>' +
+  '<path d="M17 35c0-12 6-21 15-21s15 9 15 21c-4-7-9-9-15-9s-11 2-15 9z" fill="#050805" opacity=".8"/>' +
+  '<circle cx="27" cy="33" r="7" fill="#ff3b30" opacity=".25"/><circle cx="37" cy="33" r="7" fill="#ff3b30" opacity=".25"/>' +
+  '<circle cx="27" cy="33" r="5" fill="#ff4a3d"/><circle cx="37" cy="33" r="5" fill="#ff4a3d"/>' +
+  '<circle cx="27" cy="33" r=".9" fill="#2a0000"/><circle cx="37" cy="33" r=".9" fill="#2a0000"/>' +
+  '<path d="M19 39q13 12 26 0q-13 5-26 0z" fill="#f4efe2" stroke="#2a0d0d" stroke-width=".9"/>' +
+  '<path d="M24 41v2.5M28 42v3M32 42.3v3.2M36 42v3M40 41v2.5" stroke="#2a0d0d" stroke-width=".7"/>' +
+  '<path d="M32 50l-5 14h10z" fill="#0b0d09"/>' +
   '</svg>';
 
 /** Hype coach: backwards cap, open mouth, whistle on a cord. */

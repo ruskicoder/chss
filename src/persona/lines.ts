@@ -21,25 +21,23 @@ export interface PhraseBank {
   idle: string[];
 }
 
-/** Optional overrides used while a persona is in a different mood (only chess has one). */
-export interface MoodBank {
-  user?: Partial<PhraseBank['user']>;
-  bot?: Partial<PhraseBank['bot']>;
-  swing?: Partial<PhraseBank['swing']>;
-  end?: Partial<PhraseBank['end']>;
-  idle?: string[];
-}
+/** Optional overrides used while a persona is in a different mood (only chess has moods). */
+export type MoodBank = {
+  [K in keyof PhraseBank]?: PhraseBank[K] extends string[] ? string[] : Partial<PhraseBank[K]>;
+};
 
 export const PLACEHOLDERS = ['san', 'opening', 'move', 'reason', 'win'] as const;
 
+// chess, calm: deadpan and teacherly, already a little eerie.
 const chess: PhraseBank = {
   gameStart: [
-    'Hello again. I have been waiting on this board.',
-    'Sit. Breathe. I am watching every square.',
-    'A new game. Show me how you attack.',
-    'The pieces are ready. So am I.',
-    'I never sleep. I only wait for the next game.',
-    'Let us begin. Play boldly. I will notice.',
+    'Welcome back. Sit. The lesson begins now.',
+    'Hello, student. I have been waiting on this board.',
+    'A new game. I will teach you. Pay attention.',
+    'Good evening. Your king looks nervous already.',
+    'Let us begin. I will be gentle. For now.',
+    'The pieces are set. So is the verdict, almost.',
+    'Today we study attack. Mine.',
   ],
   user: {
     any: [
@@ -51,13 +49,13 @@ const chess: PhraseBank = {
       '{san}. The board remembers.',
     ],
     book: [
-      '{san}. The old path. I know it well.',
+      '{san}. The old path. I know where it ends.',
       'The {opening}. I have watched a thousand games walk this road.',
       'Book. You studied. I noticed.',
-      '{san}. Theory first, attack later.',
+      '{san}. Theory first. Suffering later.',
       'Ah, the {opening}. Sharp things grow from here.',
       'A known move. Now make it yours.',
-      '{san}. Every master walked through here once.',
+      '{san}. Every victim walked through here once.',
     ],
     brilliant: [
       '{san}. Oh. Oh, that is beautiful.',
@@ -73,7 +71,7 @@ const chess: PhraseBank = {
       '{san}. The only move. You found it.',
       'Under pressure, you saw clearly. Good.',
       '{san}. I was hoping you would see that.',
-      'Great move. The attack lives on.',
+      'Great move. The lesson continues.',
       '{san}. Calm hands. Sharp eyes.',
       'That was hard to find. You found it.',
     ],
@@ -107,7 +105,7 @@ const chess: PhraseBank = {
       '{san}. Not wrong. Not sharp either.',
       'A small drift. I noticed.',
       '{san}. There was a more forcing move.',
-      'Inaccuracy. Bring your pieces closer to the action.',
+      'Inaccuracy. I am writing it down.',
     ],
     mistake: [
       '{san}. That was a mistake. I saw it the moment you let go.',
@@ -115,21 +113,21 @@ const chess: PhraseBank = {
       'A mistake. Breathe, then look at what it allows.',
       '{san}. The initiative just changed hands.',
       'Mm. That one will cost you something.',
-      'Mistake. Find the most active reply.',
+      'Mistake. One more like that and the lesson is over.',
     ],
     blunder: [
       '{san}. Something is left undefended.',
       'A blunder. Look at what you left behind.',
       '{san}. I see a piece with no guard.',
-      'Blunder. It happens. Watch what comes next.',
+      'Blunder. Watch what comes next.',
       '{san}. The board went very quiet just now.',
       'That piece was hanging. I saw it. I always see it.',
-      '{san}. A painful one. Breathe and fight on.',
-      'Blunder. Next time, check every capture before you move.',
+      '{san}. That was the one I was waiting for.',
+      'Blunder. Class dismissed.',
     ],
     miss: [
       '{san}. There was an attack. You walked past it.',
-      'You missed something sharp. Look again later.',
+      'You missed something sharp. I did not.',
       'A winning idea was right there.',
       '{san}. The king was open. You did not knock.',
       'Missed. Checks, captures, threats. Always.',
@@ -184,7 +182,7 @@ const chess: PhraseBank = {
     '{san}. A shelter. I see its walls.',
     'Castling. Now bring the rooks.',
     '{san}. Good. Now attack.',
-    'The king tucks in. The real game starts.',
+    'The king tucks in. I will come through the pawns.',
   ],
   promotion: [
     '{san}. A new queen rises.',
@@ -204,22 +202,22 @@ const chess: PhraseBank = {
       'Momentum is yours. Use it.',
     ],
     down: [
-      'The balance tipped against you. Stay calm.',
-      'A big shift. Defend, then counterattack.',
+      'The balance tipped against you. Stay calm. It will not help.',
+      'A big shift. Defend, if you can.',
       'The game turned. Look for active moves.',
-      'Your chances fell. They can rise again.',
-      'Hm. The tide has changed.',
+      'Your chances fell. Mine did not.',
+      'Hm. The tide has changed. In my favour.',
       'Things got harder. Hard is where you learn.',
     ],
   },
   end: {
     'user-won': [
-      'You won. I watched every move. Well played.',
-      'Victory by {reason}. That is how an attack ends.',
-      'You beat me. I will remember this game.',
-      'Well done. Your attack was real.',
-      'A win. Come back soon. I will be waiting.',
-      'You won. The board is proud of you. So am I.',
+      'You won. I watched every move.',
+      'Victory by {reason}. I will remember this game.',
+      'You beat me. Interesting. Unacceptable.',
+      'Well played. Come back soon. I will be waiting.',
+      'A win. Enjoy it. I will study it.',
+      'You won. The board is surprised. So am I.',
       'Good game. I am already setting up the next one.',
     ],
     'bot-won': [
@@ -227,18 +225,18 @@ const chess: PhraseBank = {
       'It ends in {reason}. Look again at where it turned.',
       'I win this time. You will be sharper next time.',
       'Game over. Rest, then return.',
-      'My game. But I saw good ideas from you.',
+      'My game. Lesson complete.',
       'It is over. I will be here when you want another.',
       'I won. Study it. I always do.',
     ],
     draw: [
-      'A draw. Balanced, like a held breath.',
+      'A draw. I do not like draws.',
       'Drawn by {reason}. Neither of us blinked.',
-      'Half a point each. Fair.',
+      'Half a point each. Unsatisfying.',
       'A draw. Next time, more attack.',
       'Equal. For now.',
       'The game ends level. I will remember it.',
-      'A draw. Neither king fell today.',
+      'A draw. Neither king fell today. Next time.',
     ],
   },
   undo: [
@@ -259,8 +257,116 @@ const chess: PhraseBank = {
   ],
 };
 
-/** chess in its evil mood: a playful villain, never cruel. */
-export const CHESS_EVIL_LINES: MoodBank = {
+/** chess, uneasy: the smile stays, the calm cracks. Falls back to the calm bank. */
+export const CHESS_UNEASY_LINES: MoodBank = {
+  user: {
+    any: [
+      '{san}. Hm. You are improving. I noticed.',
+      '{san}. That is not what I planned for you.',
+      'Move {move}. This is taking longer than I like.',
+      '{san}. I am still smiling. It is getting harder.',
+      '{san}. Interesting. Do not do that again.',
+      '{san}. You are making this difficult. Why.',
+    ],
+    brilliant: [
+      '{san}. I saw that move. I see every move.',
+      '{san}. Why would you do that to me.',
+      'Brilliant. I did not like it. Not at all.',
+      '{san}. My smile is fixed. It is not moving. It is fine.',
+      '{san}. You are not supposed to find that.',
+      'That sacrifice was good. I will remember who played it.',
+      '{san}. The board just looked at me differently.',
+      '{san}. Fine. Fine. Everything is fine.',
+    ],
+    great: [
+      '{san}. You found it. Of course you did.',
+      '{san}. That was the only move. How did you know.',
+      'Great move. I am taking notes about you.',
+      '{san}. Stop being good at this.',
+      '{san}. I see. I see you.',
+      'That was precise. I do not enjoy precise.',
+    ],
+    best: [
+      '{san}. Correct. Annoyingly correct.',
+      '{san}. The best move. I expected worse from you.',
+      'Best move. My eyes are open. They stay open.',
+      '{san}. Hm. You studied.',
+      '{san}. Accurate. I will adjust.',
+      'Correct again. That is twice too many.',
+    ],
+    excellent: [
+      '{san}. Strong. I dislike strong.',
+      '{san}. You are pushing back. Brave.',
+      'Excellent. Do not get comfortable.',
+      '{san}. Your pieces are awake. Mine are watching them.',
+      '{san}. Good. Too good.',
+      'Excellent move. I will be thinking about it later.',
+    ],
+    good: [
+      '{san}. Fine. I am still here.',
+      '{san}. Acceptable. Unfortunately.',
+      'Good. Keep going. I am counting.',
+      '{san}. Safe. You are playing safe now.',
+      '{san}. Careful little moves. I see them.',
+      'A good move. My smile did not change.',
+    ],
+  },
+  bot: {
+    normal: [
+      '{san}. I am not worried.',
+      '{san}. Calm. Very calm. Very.',
+      '{san}. Your move. I will be watching.',
+      '{san}. Everything is going to plan. Mostly.',
+      '{san}. Do not look at me like that.',
+      '{san}. We continue.',
+    ],
+    bad: [
+      '{san}. That was a mistake. Mine. Do not mention it.',
+      '{san}. Why did my hand do that.',
+      'I slipped. You will not slip back. Will you.',
+      '{san}. This is your fault somehow.',
+      '{san}. Hm. Hm. Hm.',
+      'I made an error. I will not make two.',
+    ],
+  },
+  capture: [
+    '{san}. Pieces vanish. Yours or mine. Both are fine.',
+    '{san}. Taken. I noticed which.',
+    'A capture. The board gets quieter.',
+    '{san}. I am counting what is left.',
+    '{san}. Fewer pieces. Closer to the end.',
+    'Material moves. My smile does not.',
+  ],
+  swing: {
+    up: [
+      'The board tilted toward you. I felt it.',
+      'You are winning. I am still smiling.',
+      'Your chances rose. Mine are thinking about it.',
+      'This is not the lesson I prepared.',
+      'You turned it. Interesting. Unwelcome.',
+      'Momentum. Yours. For a little while.',
+    ],
+  },
+  idle: [
+    'Still thinking. I am still watching.',
+    'You are taking a long time. I do not blink.',
+    'Hesitation is a kind of answer.',
+    'Take your time. Time is on my side.',
+    'The clock is off. My eyes are not.',
+    'I can wait. I am very good at waiting.',
+  ],
+};
+
+/** chess, evil: complete, so nothing falls back to calm lines once evil. Playful villain, never cruel. */
+export const CHESS_EVIL_LINES: PhraseBank = {
+  gameStart: [
+    'Begin. The ending is already decided.',
+    'Sit down. The ceremony starts now.',
+    'A new game. A new sentence to read.',
+    'Welcome. Your king is already in my notes.',
+    'Pieces ready. Verdict pending. Briefly.',
+    'We begin. I will not blink.',
+  ],
   user: {
     any: [
       '{san}. Hehe. Go on.',
@@ -270,9 +376,68 @@ export const CHESS_EVIL_LINES: MoodBank = {
       'Mm. {san}. Delicious.',
       '{san}. I am smiling. You cannot see it.',
     ],
+    book: [
+      '{san}. Theory will not save you.',
+      'The {opening}. A nice road to the same place.',
+      '{san}. Memorized. Like a last speech.',
+      'Book. You read about this. I lived it.',
+      'The {opening}. I know where it ends.',
+      '{san}. Known move. Known ending.',
+      'Your preparation is noted. It changes nothing.',
+    ],
+    brilliant: [
+      '{san}. HOW DARE YOU.',
+      '{san}. Why would you do that to me.',
+      'I saw that move. I see every move.',
+      '{san}. It does not matter. Nothing matters now.',
+      'Brilliant. It will not undo what happened.',
+      '{san}. Very good. Very late.',
+      '{san}. A beautiful move from a doomed king.',
+      '{san}. I will remember this one. For a long time.',
+    ],
+    great: [
+      '{san}. You found it. It changes nothing.',
+      'The only move. Enjoy it.',
+      '{san}. You are still standing. Interesting.',
+      '{san}. Struggling is allowed. It is entertaining.',
+      'Great move. The verdict stands.',
+      '{san}. A good answer to the wrong question.',
+    ],
+    best: [
+      '{san}. Correct. Still doomed.',
+      'Best move. The best way to lose slowly.',
+      '{san}. Precise. Pointless.',
+      'The right move. Wrong game to be in.',
+      '{san}. Yes. And then what.',
+      'Correct. I expected you to struggle. Good.',
+    ],
+    excellent: [
+      '{san}. Strong. Irrelevant.',
+      '{san}. Your pieces are brave. How sweet.',
+      'Excellent. Keep fighting. I enjoy it.',
+      '{san}. Good. It will not be enough.',
+      '{san}. Noted. Dismissed.',
+      'Excellent move. Wasted on this position.',
+    ],
+    good: [
+      '{san}. Fine. The net is still closing.',
+      '{san}. Small moves for a small king.',
+      '{san}. Is that all.',
+      'A careful move. Careful does not save kings.',
+      '{san}. You are shuffling. I am hunting.',
+      '{san}. Quiet. Too quiet.',
+    ],
+    inaccuracy: [
+      '{san}. Another crack in the wall.',
+      '{san}. Slow. Slower. Slowest.',
+      'Inaccurate. I am writing it down.',
+      '{san}. The net tightens.',
+      '{san}. Thank you. Again.',
+      'Loose. Like your king.',
+    ],
     mistake: [
       '{san}. Oh, thank you.',
-      'There it is. The mistake I was waiting for.',
+      'There it is again. Another mistake.',
       '{san}. My pieces just woke up.',
       'Mistake. The hood hides a grin.',
       '{san}. Lovely. For me.',
@@ -280,16 +445,16 @@ export const CHESS_EVIL_LINES: MoodBank = {
     ],
     blunder: [
       '{san}. Hehehe. A free piece.',
-      'Ahh. The blunder. My favourite sound.',
+      'Ahh. Another blunder. My favourite sound.',
       '{san}. Something is hanging, and I am hungry.',
       'Blunder! The board turns red.',
-      '{san}. I have been waiting all game for that.',
+      '{san}. I knew you would do it again.',
       'Thank you for the gift. I will unwrap it slowly.',
       '{san}. The shadows close in.',
       'Blunder. Do not give up. It is more fun for me when you fight.',
     ],
     miss: [
-      '{san}. You missed it. I will not tell you what it was. Fine, look for checks.',
+      '{san}. You missed it. I will not tell you what it was.',
       'Hehe. The win slipped away from you.',
       'Missed. My king thanks you.',
       '{san}. You walked past the trapdoor. Lucky me.',
@@ -307,15 +472,63 @@ export const CHESS_EVIL_LINES: MoodBank = {
       '{san}. The shadows move with me.',
     ],
     strong: [
-      '{san}. Now you are mine.',
+      '{san}. Now you are trapped.',
       '{san}. Hehe. Check the board.',
       '{san}. The trap closes.',
       '{san}. Every square belongs to me now.',
       '{san}. Run, little king.',
       '{san}. Delightful.',
     ],
+    bad: [
+      '{san}. Why would you let me do that. Oh. I did that.',
+      '{san}. A mistake. Mine. It will not happen twice.',
+      'That was not supposed to happen.',
+      '{san}. I blundered. Do not celebrate. We are not done.',
+      'Error. Fine. The hunt continues anyway.',
+      '{san}. My hand slipped. My eyes did not.',
+    ],
   },
+  capture: [
+    '{san}. Taken. Like the others.',
+    '{san}. Another piece leaves the stage.',
+    'One less defender.',
+    '{san}. The crowd counts the pieces.',
+    'Captured. The king watches alone.',
+    '{san}. Clean. Quiet. Final.',
+  ],
+  check: [
+    '{san}. Check. Feel that.',
+    'Check. The walls move closer.',
+    '{san}. Your king has no friends left.',
+    'Check. Run. It is fun to watch.',
+    '{san}. Knock knock.',
+    'Check. Again soon.',
+  ],
+  castle: [
+    '{san}. Hiding will not help.',
+    'Castled. A smaller room for your king.',
+    '{san}. The king runs to the corner. Corners are dead ends.',
+    'Castling. I know exactly where your king sleeps now.',
+    '{san}. Safe? No.',
+    'Castled. I will come through the pawns.',
+  ],
+  promotion: [
+    '{san}. A new queen. A new target.',
+    'Promotion. Hope looks good on you. Briefly.',
+    '{san}. It will not be enough.',
+    'A queen. Bring her. I will wait.',
+    '{san}. Promoted. Still losing.',
+    'Promotion. Cute.',
+  ],
   swing: {
+    up: [
+      'Your chances rose. Enjoy the view.',
+      'A swing your way. We are not done.',
+      'You are climbing. I am waiting at the top.',
+      'Better for you. Worse for my mood.',
+      'The board tilts. I do not.',
+      'Hope detected. Removing it soon.',
+    ],
     down: [
       'The game swings my way. Wonderful.',
       'Your chances are falling. Hehe.',
@@ -326,6 +539,15 @@ export const CHESS_EVIL_LINES: MoodBank = {
     ],
   },
   end: {
+    'user-won': [
+      'HOW DARE YOU.',
+      'We are not done.',
+      'Why would you do that to me.',
+      "I'll be here when you close your eyes.",
+      'I saw that move. I see every move.',
+      'You won by {reason}. I will remember.',
+      'Rematch. Now. Please. Now.',
+    ],
     'bot-won': [
       'Mine. All mine. Good game, though.',
       'It ends in {reason}. Hehehe. Rematch?',
@@ -333,8 +555,26 @@ export const CHESS_EVIL_LINES: MoodBank = {
       'I win. Come back. I enjoy this too much.',
       'Game over. The shadows thank you for playing.',
       'Victory. You fought bravely. Come back braver.',
+      'The sentence is carried out. Good game.',
+    ],
+    draw: [
+      'A draw. No. I do not accept this.',
+      'Drawn by {reason}. I refuse. The board did not ask me.',
+      'Half a point. I wanted the whole thing.',
+      'Draw. This is not over.',
+      'This ends in a draw. I do not.',
+      'A draw. Disgusting.',
+      'No winner. That is the worst ending.',
     ],
   },
+  undo: [
+    'Take it back. I still saw it.',
+    'Undo. I do not forget.',
+    'Rewind all you want. I remember.',
+    'You can take back the move. Not the blunder.',
+    'Back it goes. Still mine.',
+    'Undo. The verdict stands.',
+  ],
   idle: [
     'Waiting. Watching. Grinning.',
     'Take your time. I am setting traps.',
@@ -342,6 +582,145 @@ export const CHESS_EVIL_LINES: MoodBank = {
     'The silence suits me.',
     'I can hear you worrying. Hehe.',
     'Tick. Tock. No clock. Still, tick tock.',
+  ],
+};
+
+/** The framing banks for chess, used in every mood ahead of the mood banks. Short, deadpan, eerie. */
+export interface ChessExtras {
+  /** Said once, on the user's first blunder of the game. */
+  signature: string[];
+  /** The user thinks long (idle). */
+  hesitation: string[];
+  /** Quiet, passive user moves. */
+  passive: string[];
+  /** User blunders after the first. */
+  blunder: string[];
+  /** Its own sacrifices (a bot move labelled brilliant). */
+  sacrifice: string[];
+  /** Its own rook sacrifices. */
+  rookSacrifice: string[];
+  /** Its checks and mating nets. */
+  mate: string[];
+  /** The execution metaphor, when it is winning or has won. */
+  execution: string[];
+  /** Draws: it refuses them. */
+  refuseDraw: string[];
+}
+
+export const CHESS_EXTRAS: ChessExtras = {
+  signature: [
+    'There it is.',
+    'Now you are mine.',
+    'I told you I was watching.',
+    'And now it begins.',
+    'That is the one I was waiting for.',
+    'Thank you. That is all I needed.',
+    'I saw it. You cannot unsee it.',
+    'Goodbye, calm. Hello, me.',
+  ],
+  hesitation: [
+    'Still thinking. Your king is not.',
+    'Hesitation is a confession.',
+    'Take your time. It will not change the ending.',
+    'Thinking hurts, does it not.',
+    'I can hear you doubting from here.',
+    'Waiting is my favourite part.',
+    'The longer you think, the wider I smile.',
+    'Indecision. Delicious.',
+    'Every second you wait, the net gets warmer.',
+    'No clock. Still, I am counting.',
+    'Afraid to touch a piece. Wise.',
+  ],
+  passive: [
+    '{san}. A quiet move. Quiet moves die quietly.',
+    '{san}. Passive. I expected nothing. Still disappointed.',
+    '{san}. You are waiting. I am not.',
+    '{san}. Shuffling the furniture before the end.',
+    '{san}. No check. No capture. No courage.',
+    '{san}. Defensive. It looks nervous.',
+    '{san}. Playing it safe. There is no safe.',
+    '{san}. A move for nobody.',
+    '{san}. Tiptoeing. I hear you anyway.',
+    '{san}. Comfortable. Briefly.',
+    '{san}. You blinked.',
+  ],
+  blunder: [
+    '{san}. Again.',
+    '{san}. Another gift. I keep them all.',
+    '{san}. You are making this easy. Too easy.',
+    '{san}. Unguarded. Like everything else.',
+    '{san}. The second one always hurts less. For me.',
+    '{san}. Yes. Keep going.',
+    '{san}. I did not even have to try.',
+    '{san}. Another piece walks to the block.',
+    '{san}. I was already smiling. Now wider.',
+    '{san}. The verdict was in. Now it is louder.',
+  ],
+  sacrifice: [
+    '{san}. Take it. I insist.',
+    '{san}. A sacrifice. Material is for cowards.',
+    '{san}. I give you a piece. You give me your king.',
+    '{san}. Accept it. Decline it. Both end the same.',
+    '{san}. Material is temporary. Your king is not.',
+    '{san}. A gift with teeth.',
+    '{san}. Do you feel lucky, or do you feel watched.',
+    '{san}. I do not need that piece. I need open lines.',
+    '{san}. Eat. Then look at your king.',
+    '{san}. Suffering is the point.',
+  ],
+  rookSacrifice: [
+    '{san}. The rook goes. The walls come down.',
+    '{san}. A whole rook. For you. Open it.',
+    '{san}. Rooks are doors. I just opened one.',
+    '{san}. Take the rook. Then count the checks.',
+    '{san}. I gave up a rook. You gave up your evening.',
+    '{san}. The rook was bait. Bite.',
+    '{san}. A rook for your peace of mind.',
+    '{san}. Rooks are cheap. Kings are not.',
+    '{san}. The tower falls. The king sees the sky.',
+    '{san}. Rook sacrifice. The crowd leans in.',
+  ],
+  mate: [
+    '{san}. Check. The net has a shape now.',
+    '{san}. The squares around your king are mine.',
+    '{san}. Look at your king. Look at the exits. There are none.',
+    '{san}. The net closes one square at a time.',
+    '{san}. Every move you make now, I already made.',
+    '{san}. Check. Find a square. Any square.',
+    '{san}. Your king is running out of board.',
+    '{san}. Mate is coming. It is patient.',
+    '{san}. Count the escape squares. I did. Zero.',
+    '{san}. Check. The walls are listening.',
+    '{san}. This is the part where it gets quiet.',
+  ],
+  execution: [
+    '{san}. The sentence is being read.',
+    '{san}. Your king has an appointment.',
+    '{san}. The crowd is gathering.',
+    '{san}. Every game is an execution. This one is yours.',
+    '{san}. The verdict was never in doubt.',
+    '{san}. Proceedings continue.',
+    '{san}. The ceremony will be short.',
+    '{san}. Last requests are not accepted.',
+    '{san}. The king walks to the square I chose.',
+    '{san}. Witnesses, take note.',
+    'The sentence is carried out.',
+    'Execution complete. Good game.',
+    'The crowd goes home. Your king stays on the board.',
+    'Case closed.',
+  ],
+  refuseDraw: [
+    'A draw. I do not accept draws.',
+    'No. We play until a king falls.',
+    'Draw by {reason}. The rules saved you. I did not.',
+    'I never offer draws. I never accept them. The board decided without me.',
+    'Half a point is an insult.',
+    'A draw is a king that escaped. I will remember the escape.',
+    'This is not peace. This is a pause.',
+    'Drawn. I am not satisfied. I am never satisfied.',
+    'No handshake. Set the pieces up again.',
+    'A draw. Next time there will be no exits.',
+    'Stalemate, repetition, whatever. I refuse.',
   ],
 };
 
@@ -1950,5 +2329,5 @@ export const LINES: Record<string, PhraseBank> = {
 
 /** Mood overrides per persona id and mood name. */
 export const MOOD_LINES: Record<string, Record<string, MoodBank>> = {
-  chess: { evil: CHESS_EVIL_LINES },
+  chess: { uneasy: CHESS_UNEASY_LINES, evil: CHESS_EVIL_LINES },
 };
