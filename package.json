@@ -13,7 +13,9 @@
     "preview": "vite preview",
     "test": "vitest run --no-file-parallelism",
     "smoke": "node scripts/smoke-stockfish.mjs",
-    "openings": "node scripts/build-openings.mjs"
+    "openings": "node scripts/build-openings.mjs",
+    "vendor:ort": "node scripts/vendor-ort.mjs",
+    "smoke:maia": "node scripts/maia-smoke.mjs"
   },
   "dependencies": {
     "chess.js": "1.4.0",
