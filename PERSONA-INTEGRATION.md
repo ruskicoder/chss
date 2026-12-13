@@ -9,9 +9,9 @@ This note is for whoever wires `src/persona` into `src/ui/app.ts`. The module is
 | `src/persona/types.ts` | The shared contract. Byte-identical on every branch; do not edit it on one side only. |
 | `src/persona/index.ts` | `personaModule` (personas and `createCommentator`), plus helpers re-exported for the app. |
 | `src/persona/personas.ts` | The cast, `DEFAULT_PERSONA_ID`, `ratingLabel(p)`, `STYLE_LABEL`, `personaById(id)`. |
-| `src/persona/chessChar.ts` | The protagonist `chess`: `chessMood(ev, current)`, `chessAvatar(mood)`, `CHESS_EVIL_SVG`, `CHESS_CALM_SVG`, `CHESS_PLAY_NOTES`. |
-| `src/persona/avatars.ts` | Original SVG avatars (64x64, under 2 KB each). |
-| `src/persona/lines.ts` | Phrase banks per persona, plus the evil mood lines for `chess`. |
+| `src/persona/chessChar.ts` | The protagonist `chess`: `chessMood(moveNumber, botWinChance, lastUserQuality?, userHasBlundered?)`, `chessAvatar(mood)`, `isQuietSan(san)`, `CHESS_PLAY_NOTES`, and re-exports of `CHESS_CALM_SVG` and `CHESS_EVIL_SVG`. |
+| `src/persona/avatars.ts` | Original SVG avatars (64x64, under 2 KB each), plus `CHESS_EVIL_SVG`, the evil face of chess. |
+| `src/persona/lines.ts` | Phrase banks per persona; for chess also the uneasy and evil mood banks and the framing banks (`CHESS_EXTRAS`). |
 | `src/persona/commentator.ts` | `createCommentator(persona, seed)`: picks lines, applies the speaking rules. |
 | `src/persona/persona.css` | Styles for both UI pieces, imported by them. Class names start with `pc-`. |
 | `src/ui/chatBubble.ts` | `mountChatBubble(container)` returns `{ say, clear, setMuted }`. |
@@ -23,7 +23,7 @@ There are 8 personas: the protagonist `chess` (first card, default) and 7 oppone
 
 | id | Name | Title | Style | Rating |
 | --- | --- | --- | --- | --- |
-| `chess` | chess | Your coach. Always watching. | human | 1500 |
+| `chess` | chess | Every game is an execution. | human | 1800 |
 | `coach-rally` | Coach Rally | Hype coach | human | 1200 |
 | `flick` | Flick | Blitz specialist | speed | 2500 |
 | `captain-confetti` | Captain Confetti | Challenge host | balanced | 900 |
@@ -32,7 +32,7 @@ There are 8 personas: the protagonist `chess` (first card, default) and 7 oppone
 | `park-bench-pat` | Park Bench Pat | Park hustler | human | 1900 |
 | `the-machine` | The Machine | Engine | god | shown as "max" |
 
-`chess` uses the app's current defaults (human, 1500), so picking the default persona changes nothing about how the bot plays today. Its character is an attacker (see `CHESS_PLAY_NOTES`): if the app later gains a way to bias move choice, chess should prefer checks, captures and threats against the king among the candidate moves.
+chess is the main character and gets its own section below: it comments on every move, has three moods, plays by an attacking move-choice rule, and switches to full strength after the player's first blunder.
 
 The Machine stores `rating: 3200` only to satisfy the contract. Its style is `god`, which ignores the rating; show it with `ratingLabel(p)`, which returns `"max"`.
 
@@ -108,27 +108,59 @@ Map the result for `game-end` from the store: `'1-0'` is `user-won` when the use
 
 ### What the commentator does with them
 
-- It always speaks on `game-start`, `game-end`, a `brilliant`, `blunder` or `miss` move (either side), and any event whose win chance moved by 20 points or more.
+- It always speaks on `game-start`, `game-end`, a `brilliant`, `blunder` or `miss` move (either side), and any event whose win chance moved by 20 points or more. chess speaks on everything (see its section).
 - Everything else gets a line about 1 time in 3. After 5 quiet events in a row the next one speaks, so it never goes silent for long.
 - One line per move: a second event for the same `by` and `moveNumber` is ignored, except that a mandatory event may follow an optional line once. Send one event per ply and this never matters.
 - It never repeats a line, or the same line template with a different move, within its last 10 lines.
 - Placeholders are `{san}`, `{opening}`, `{move}` (move number), `{reason}` and `{win}` (the user's win chance). Lines whose data is missing are skipped, so leaving out `opening` or `winAfter` is always safe.
 - The same seed gives the same lines for the same events.
 
-### chess and its moods
+## chess, the protagonist
 
-chess is calm while the user plays well and turns playfully evil when the user slips or the bot takes over. `chessMood(ev, current)` holds the rules: new game and undo reset to calm; a user mistake, blunder or miss turns evil; a user brilliant, great or best move, or a bot mistake, calms it; otherwise the user's win chance decides (25 or below evil, 50 or above calm, the mood holds in between); the game ends evil only if the bot won.
+chess was first specified under the working name "Coach Vex". That name is gone: everything uses `chess` (id, name, `chessChar.ts`, `chessMood`, `CHESS_EVIL_SVG`). There is no `coach-vex` persona.
 
-The commentator applies this itself and picks evil lines while evil. For the avatar, read the mood after each `comment` call:
+### Framing (the leader's words)
+
+> You are Evil chess player named "chess", a ruthless, unblinking chess bot who treats every game like a public execution. Never play a quiet or passive move when a check, capture, sacrifice, or direct mating threat exists. Open aggressively with sharp gambits (such as the Caro-Kann fantasy lines, Vienna Gambit, or Stafford-style traps), launch early flank pawn storms, and relentlessly target the opponent's king before castling. Sacrifice material, especially rooks, whenever it tears open lines, creates forcing complications, or traps the opponent in a miserable defense. If forced to choose between winning cleanly in an endgame and dragging the opponent into a chaotic, suffocating mating net, always choose suffering. After every move, deliver one short, deadpan, eerie line mocking hesitation, passive play, or blunders, and never offer or accept a draw.
+
+Persona: id `chess`, title "Every game is an execution.", human style, rating 1800, accent `#a9c23f` (a sickly green), first card and default. The avatar is original: a dark green hood with the face in shadow, a pale face, huge unblinking round eyes with tiny pupils and a too-wide fixed smile. No hair, glasses or beard. The evil face (`CHESS_EVIL_SVG`) has glowing red eyes, a wider grin and darker shading.
+
+### chess move choice
+
+The app implements this; the module only describes it (`CHESS_PLAY_NOTES`). chess always attacks, even when that is slightly unsound, and sometimes suffers for it.
+
+1. **Opening repertoire.** As White: the Vienna Gambit (1.e4 e5 2.Nc3 Nf6 3.f4) and, against the Caro-Kann, the Fantasy Variation (1.e4 c6 2.d4 d5 3.f3). As Black: the Stafford Gambit against 1.e4 e5 2.Nf3 (2...Nf6 3.Nxe5 Nc6). Follow these while the game stays in them, then switch to rule 2.
+2. **The rule for every other move.** Ask Stockfish for several lines (MultiPV 5 to 8). Keep the candidates within about 1.0 pawn (100 centipawns) of the best line, and never one that turns a won or level position into a forced mate against chess. Among those, play the most forcing:
+   1. checks;
+   2. captures and sacrifices, with rook sacrifices first among sacrifices;
+   3. moves toward the enemy king: pieces landing closer to it, and pawn storms on the flank where it lives (or where it will castle, while it is still in the centre);
+   4. anything else, by evaluation.
+   Break ties by evaluation.
+3. **Choose suffering.** Within the window, prefer keeping pieces on the board to trading down into a clean endgame. Avoid queen trades unless they win outright.
+4. **Never a draw.** chess never offers or accepts a draw. Within the window, avoid moves that repeat a position (threefold) or allow stalemate when another candidate exists. If the game is drawn anyway, the commentator refuses it out loud.
+5. **One blunder and the player is gone.** From the player's first blunder of the game (the first final `blunder` label on a user move) until the game ends, the app must switch chess to God style: full-strength Stockfish, best move every time. Read `commentator.userBlundered`, or track the same thing from the labels. It stays on through undo; only a new game resets it, and the bot then returns to the persona's human 1800 style.
+
+Until the app implements rules 1 to 4, chess plays the plain human style at 1800. Rule 5 needs only the existing style switch.
+
+### Commentary and moods
+
+- chess speaks on **every** event: every move by either side, `game-start`, `game-end`, `undo` and `idle`. This overrides the 1 in 3 rate. It still says one line per move.
+- Its framing banks come first, before the mood banks: hesitation (`idle`), passive quiet user moves, user blunders, its own sacrifices (a bot move labelled `brilliant`) and rook sacrifices (the same, with a rook move), checks and mating nets, the execution metaphor (when it is winning or has won), and refusing draws. Each has at least 10 lines.
+- `chessMood(moveNumber, botWinChance, lastUserQuality?, userHasBlundered?)` returns `'calm'`, `'uneasy'` or `'evil'`, first match wins: evil once the user has blundered this game, or right after a user blunder; evil if the bot's win chance is 15 or less (the user is beating it); uneasy if it is below 40, from move 25 on, or after a user brilliant or great move; otherwise calm.
+- **Calm** is deadpan and teacherly. **Uneasy** is the smile cracking ("I saw that move. I see every move."). **Evil** is full creepy ("HOW DARE YOU.", "We are not done."). The moment chess blunders itself it shows the evil face for that move.
+- **One blunder and the player is gone:** on the user's first blunder it says one signature line ("There it is.", "Now you are mine.", "I told you I was watching.") and from then on uses only evil lines and framing lines, never calm or uneasy ones, until the next `game-start`.
+
+The commentator tracks all of this itself; the app only reads it:
 
 ```ts
-const line = commentator.comment(ev);
-const mood = (commentator as PersonaCommentator).mood; // 'calm' for everyone but chess
-const face = persona.id === CHESS_ID ? { ...persona, avatarSvg: chessAvatar(mood) } : persona;
+const c = commentator as PersonaCommentator;
+const line = c.comment(ev);
+const face = persona.id === CHESS_ID ? { ...persona, avatarSvg: chessAvatar(c.mood) } : persona;
 if (line) chat.say(line, face);
+if (persona.id === CHESS_ID && c.userBlundered && settings.style !== 'god') useGodUntilGameEnd(); // rule 5 above
 ```
 
-Use the same `chessAvatar(mood)` in the bot's player row so the two faces match.
+Use the same `chessAvatar(c.mood)` in the bot's player row so the two faces match. Uneasy uses the calm face.
 
 ## Accessibility
 
@@ -140,6 +172,7 @@ Use the same `chessAvatar(mood)` in the bot's player row so the two faces match.
 
 - The site is public. No persona may use, or be recognisable as, a real person: no real names, photos, likenesses, signature catchphrases or channel names of streamers, players or celebrities. The characters only nod to familiar chess-internet archetypes (the hype coach, the blitz speed demon, the challenge host, the grumpy club veteran, the calm teacher, the park hustler, the engine).
 - All art is original flat SVG made for this app. Do not replace it with photos or traced likenesses.
-- Lines are friendly and PG. Teasing the move is fine ("you left that hanging"); insulting the person is not. chess's evil mood is a cartoon villain, never cruel.
+- Lines are friendly and PG. Teasing the move is fine ("you left that hanging"); insulting the person is not. chess is unsettling, but its menace is aimed at the king on the board: the execution metaphor is about the game, there are no threats of real harm, and no slurs.
+- chess nods to the "creepy coach bot" meme without copying anyone: no real person's name, look or catchphrase (in particular no glasses, goatee and red hoodie look).
 - No em dashes in lines or docs.
 - `test/persona.test.ts` has a small denylist of real names and catches em dashes. When adding lines, run `npx vitest run test/persona.test.ts` and keep at least 6 usable lines per case (8 for brilliant and blunder).
