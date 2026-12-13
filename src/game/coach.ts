@@ -157,8 +157,8 @@ export interface OpeningBook {
   lookup(fen: string): { eco: string; name: string } | undefined;
 }
 
-/** Search requests the Coach makes when it lacks an evaluation. */
-export type EvalRequester = (fen: string, depth: number, multiPv: number) => void;
+/** Search requests the Coach makes when it lacks an evaluation. Rejects if the search was dropped. */
+export type EvalRequester = (fen: string, depth: number, multiPv: number) => Promise<void>;
 
 function sanOf(fen: string, uci: Uci): string {
   try {
@@ -225,7 +225,7 @@ export class Coach {
       const k = bookKey(fen) + '|' + multiPv;
       if (!this.requested.has(k)) {
         this.requested.add(k);
-        this.request(fen, FIRM_DEPTH, multiPv);
+        this.request(fen, FIRM_DEPTH, multiPv).catch(() => this.requested.delete(k));
       }
     }
     return e;

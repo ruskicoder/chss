@@ -61,12 +61,9 @@ export function startApp(): void {
   const engine = new EngineQueue(BASE + 'engine/stockfish-19-lite-single.js');
   const human = onceLoading(createMaiaEngine(BASE));
   const bot = new BotController(engine, human);
-  const coach = new Coach(store, (fen, depth, multiPv) => {
-    engine
-      .search('label', { fen, go: `go depth ${depth}`, multiPv })
-      .then(() => coachUpdate())
-      .catch(() => {});
-  });
+  const coach = new Coach(store, (fen, depth, multiPv) =>
+    engine.search('label', { fen, go: `go depth ${depth}`, multiPv }).then(() => coachUpdate()),
+  );
   engine.onLines = (fen, lines) => coach.record(fen, lines);
 
   const board = new Board($('board'));
