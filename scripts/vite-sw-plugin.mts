@@ -41,7 +41,9 @@ export function swPrecache(): Plugin {
       const list = ['./', ...files.filter((f) => f !== 'index.html').map((f) => './' + f)];
       const all = walk(outDir).map((p) => relative(outDir, p).split(sep).join('/'));
       const maiaHash = createHash('sha256');
-      for (const f of all.filter((f) => MAIA.some((re) => re.test(f)) && !f.endsWith('.onnx')).sort())
+      // The runtime cache is versioned by the worker and ORT files only; the small
+      // tensor chunk goes into the app cache, so app deploys keep the runtime.
+      for (const f of all.filter((f) => MAIA.some((re) => re.test(f)) && !f.endsWith('.onnx') && !f.startsWith('assets/')).sort())
         maiaHash.update(f).update(readFileSync(join(outDir, f)));
       const maiaVersion = maiaHash.digest('hex').slice(0, 12);
       const sw = readFileSync(swPath, 'utf8')

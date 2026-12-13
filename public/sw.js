@@ -42,7 +42,19 @@ function rel(url) {
 }
 function isMaiaRuntime(path) {
   if (path.endsWith('.onnx')) return false;
-  return path.startsWith('ort/') || path === 'maia-worker.js' || path.startsWith('maia3/') || /^assets\/maiaTensor-[^/]*\.js$/.test(path);
+  return path.startsWith('ort/') || path === 'maia-worker.js' || path.startsWith('maia3/');
+}
+function cacheAfterUse(cacheName, req) {
+  return caches.open(cacheName).then((c) =>
+    c.match(req, { ignoreVary: true }).then(
+      (hit) =>
+        hit ||
+        fetch(req).then((res) => {
+          if (res.ok) c.put(req, res.clone());
+          return res;
+        }),
+    ),
+  );
 }
 
 self.addEventListener('fetch', (event) => {
@@ -62,18 +74,12 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (isMaiaRuntime(path)) {
-    event.respondWith(
-      caches.open(RUNTIME).then((c) =>
-        c.match(req, { ignoreVary: true }).then(
-          (hit) =>
-            hit ||
-            fetch(req).then((res) => {
-              if (res.ok) c.put(req, res.clone());
-              return res;
-            }),
-        ),
-      ),
-    );
+    event.respondWith(cacheAfterUse(RUNTIME, req));
+    return;
+  }
+  if (/^assets\/maiaTensor-[^/]*\.js$/.test(path)) {
+    // Maia's input tables: app cache, but only after the first use.
+    event.respondWith(cacheAfterUse(SHELL, req));
     return;
   }
 
