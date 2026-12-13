@@ -1,13 +1,15 @@
 // Builds the CHSS piece sets from one geometry, in three styles:
-//   public/pieces/chss/          shaded: gradient, facets, 3 unit outline
+//   public/pieces/chss/          shaded: flat fill, grey shadow band, 3 unit outline
 //   public/pieces/chss-flat/     flat: one solid fill per colour, 3 unit outline
 //   public/pieces/chss-outline/  outline: light or dark fill, bold 4.5 unit outline
 // Each holds {w,b}{K,Q,R,B,N,P}.svg. Run: node scripts/build-pieces.mjs
 //
-// Each piece is a stack of parts drawn back to front. A part is a closed
-// silhouette filled with the piece gradient, a few flat facet shapes clipped
-// to the silhouette, then the outline stroked on top. Light comes from the
-// upper left: left facets are lighter, right facets darker.
+// The design follows the leader's own reference drawing (see PIECES.md).
+// Each piece is a stack of parts drawn back to front. In the shaded style a
+// part is filled with the shadow grey, then covered with the base colour
+// shifted left (clipped to the part), which leaves a grey band along the
+// right edge that follows the contour: light comes from the upper left.
+// No filters, gradients or raster images.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,292 +19,159 @@ const PIECES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public',
 const STROKE = 3; // outline weight in viewBox units (3% of the square)
 const STROKE_BOLD = 4.5; // outline weight of the Outline style
 
+// Shaded style.
+const SHADED = {
+  w: { fill: '#f8f7f4', shadow: '#d2cec7', line: '#302d2a', detail: '#302d2a', glint: '#ffffff' },
+  b: { fill: '#5a5754', shadow: '#43403d', line: '#23201e', detail: '#ebe8e3', glint: '#23201e' },
+};
+
 // Flat style: one solid fill per colour, the shaded set's outline and details.
 const FLAT = {
-  w: { fill: '#f3ead9', line: '#29231d', detail: '#29231d' },
-  b: { fill: '#4a4540', line: '#16130f', detail: '#e9dfcd' },
+  w: { fill: '#f3f1ec', line: '#302d2a', detail: '#302d2a', glint: '#ffffff' },
+  b: { fill: '#4f4c49', line: '#1c1a18', detail: '#ebe8e3', glint: '#1c1a18' },
 };
 
 // Outline style: white is a light fill, black a dark fill whose inner part
 // lines are drawn light so the parts stay readable.
 const OUTLINE = {
-  w: { fill: '#fffdf8', line: '#231e19', detail: '#231e19' },
-  b: { fill: '#36322e', line: '#16130f', detail: '#ece4d6', inner: '#ece4d6' },
-};
-
-const PALETTES = {
-  w: {
-    stops: ['#fffaf0', '#f1e7d4', '#d5c4a4'],
-    line: '#29231d',
-    detail: '#29231d',
-    hi: ['#ffffff', 0.6],
-    sh: ['#7a6446', 0.34],
-    dk: ['#5c4931', 0.42],
-  },
-  b: {
-    stops: ['#736c65', '#47433e', '#2a2724'],
-    line: '#16130f',
-    detail: '#e9dfcd',
-    hi: ['#ffffff', 0.15],
-    sh: ['#000000', 0.28],
-    dk: ['#000000', 0.42],
-  },
+  w: { fill: '#fffefb', line: '#231f1c', detail: '#231f1c', glint: '#fffefb' },
+  b: { fill: '#383532', line: '#161412', detail: '#ece8e2', glint: '#161412', inner: '#ece8e2' },
 };
 
 const r1 = (n) => Math.round(n * 10) / 10;
-const P = (pts) => 'M' + pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L') + 'Z';
 
-// A facet band of a tapered part: the area left (side -1) or right (side 1)
-// of the line through the points at fraction f of its top and bottom edges.
-function band(top, bot, f, side) {
-  const [yt, lt, rt] = top;
-  const [yb, lb, rb] = bot;
-  const xt = lt + (rt - lt) * f;
-  const xb = lb + (rb - lb) * f;
-  const ext = 30;
-  const dx = (xb - xt) / (yb - yt);
-  const a = [xt - dx * ext, yt - ext];
-  const b = [xb + dx * ext, yb + ext];
-  const far = side < 0 ? -20 : 120;
-  return P([a, b, [far, b[1]], [far, a[1]]]);
+// A circle as a path (two arcs).
+const circle = (cx, cy, r) => `M${r1(cx - r)} ${cy}a${r} ${r} 0 1 0 ${r1(2 * r)} 0a${r} ${r} 0 1 0 ${r1(-2 * r)} 0Z`;
+
+// A disc-shaped collar with round ends, centred on x = 50.
+function collar(y0, y1, half) {
+  const r = r1((y1 - y0) / 2);
+  return `M${r1(50 - half + r)} ${y0}H${r1(50 + half - r)}A${r} ${r} 0 0 1 ${r1(50 + half - r)} ${y1}H${r1(50 - half + r)}A${r} ${r} 0 0 1 ${r1(50 - half + r)} ${y0}Z`;
 }
 
-// Highlight and shadow bands for a part bounded by two horizontal edges.
-function shade(top, bot, fh = 0.24, fs = 0.68) {
-  return { hi: [band(top, bot, fh, -1)], sh: [band(top, bot, fs, 1)] };
+// A concave flared body from a waist down to the base ring.
+function flare(yTop, halfTop, halfBot = 21.5, yBot = 75.5) {
+  const lt = 50 - halfTop, rt = 50 + halfTop, lb = 50 - halfBot, rb = 50 + halfBot;
+  const cy = r1(yTop + (yBot - yTop) * 0.72);
+  return `M${r1(lb)} ${yBot}C${r1(lb + 4)} ${r1(yBot - 4)} ${r1(lt)} ${cy} ${r1(lt)} ${yTop}H${r1(rt)}C${r1(rt)} ${cy} ${r1(rb - 4)} ${r1(yBot - 4)} ${r1(rb)} ${yBot}Z`;
 }
 
-// Regular polygon (faceted round shapes).
-function ngon(cx, cy, r, n, rot = 0) {
-  const pts = [];
-  for (let i = 0; i < n; i++) {
-    const a = rot + (i * 2 * Math.PI) / n;
-    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
-  }
-  return pts;
-}
-
-// Shared plinth: a chamfered slab and a ring. Same size for every piece.
-const PLINTH = [
-  {
-    d: 'M24 79H76L80 83V85.5Q80 88 77.5 88H22.5Q20 88 20 85.5V83Z',
-    hi: ['M10 70H90V83H10Z'],
-    sh: [band([79, 76, 76], [88, 80, 80], 0.72, 1)],
-    dk: ['M0 86H100V100H0Z'],
-  },
-  {
-    d: 'M30 72H70L73 79H27Z',
-    hi: [band([72, 30, 70], [79, 27, 73], 0.25, -1)],
-    sh: [band([72, 30, 70], [79, 27, 73], 0.7, 1)],
-  },
+// Shared base: a wide slab with rounded corners and a ring above it.
+const BASE = [
+  { d: 'M24.5 80.5H75.5Q79.5 80.5 79.5 84.5V85.5Q79.5 89.5 75.5 89.5H24.5Q20.5 89.5 20.5 85.5V84.5Q20.5 80.5 24.5 80.5Z', shift: 10 },
+  { d: 'M29 75H71Q73.5 75 74 77.5L74.5 80.5H25.5L26 77.5Q26.5 75 29 75Z', shift: 8 },
 ];
 
-// A washer-like collar with chamfered ends, centred on x = 50.
-function collar(y0, y1, half) {
-  const m = (y0 + y1) / 2;
-  const c = (y1 - y0) / 2;
-  return {
-    d: P([[50 - half + c, y0], [50 + half - c, y0], [50 + half, m], [50 + half - c, y1], [50 - half + c, y1], [50 - half, m]]),
-    hi: [P([[0, 0], [100, 0], [100, m], [0, m]]).replace(/Z$/, 'Z'), band([y0, 50 - half, 50 + half], [y1, 50 - half, 50 + half], 0.22, -1)],
-    sh: [band([y0, 50 - half, 50 + half], [y1, 50 - half, 50 + half], 0.72, 1)],
-    dk: [P([[0, m + c * 0.55], [100, m + c * 0.55], [100, 100], [0, 100]])],
-  };
-}
-
-// A concave flared body from the ring up to a waist.
-function flare(yTop, halfTop, halfBot, yBot = 73.5, bend = 0.3) {
-  const lt = 50 - halfTop, rt = 50 + halfTop, lb = 50 - halfBot, rb = 50 + halfBot;
-  const cy = yTop + (yBot - yTop) * 0.62;
-  const d =
-    `M${r1(lb)} ${yBot}Q${r1(lt + (lb - lt) * bend)} ${r1(cy)} ${r1(lt)} ${yTop}` +
-    `H${r1(rt)}Q${r1(rt - (rt - rb) * bend)} ${r1(cy)} ${r1(rb)} ${yBot}Z`;
-  const s = shade([yTop, lt, rt], [yBot, lb, rb], 0.2, 0.66);
-  // contact shadow under the part above
-  s.dk = [P([[0, yTop - 5], [100, yTop - 5], [100, yTop + 3.2], [0, yTop + 3.2]])];
-  return { d, ...s };
-}
-
 const PIECES = {
-  P: () => {
-    const c = [50, 35], head = ngon(c[0], c[1], 13.5, 10, -Math.PI / 2);
-    return [
-      ...PLINTH,
-      flare(54, 9, 18),
-      collar(48, 55.5, 15.5),
-      {
-        d: P(head),
-        hi: [P([head[7], head[8], head[9], head[0], c]), P([[30, 12], [52, 12], [43, 35], [30, 44]])],
-        sh: [P([head[1], head[2], head[3], head[4], c, head[0]])],
-        dk: [P([head[2], head[3], head[4], head[5], [54, 41.5]])],
-      },
-    ];
-  },
-  R: () => {
-    const top = 16, gapY = 24;
-    return [
-      ...PLINTH,
-      { d: 'M31.5 72.5L34 41H66L68.5 72.5Z', ...shade([41, 34, 66], [72.5, 31.5, 68.5]), dk: ['M0 36H100V44.5H0Z'] },
-      {
-        d: 'M34 42L27.5 33.5H72.5L66 42Z',
-        hi: ['M0 0H100V36.5H0Z'],
-        sh: [band([33.5, 27.5, 72.5], [42, 34, 66], 0.7, 1)],
-        dk: ['M0 40H100V50H0Z'],
-      },
-      {
-        d: `M27 33.5V${top}H38.5V${gapY}H45V${top}H55V${gapY}H61.5V${top}H73V33.5Z`,
-        hi: ['M0 0H38.5V40H0Z', `M45 0H50V${gapY}H45Z`],
-        sh: ['M61.5 0H100V40H61.5Z', `M50 0H55V${gapY}H50Z`],
-        dk: ['M0 29.5H100V40H0Z'],
-      },
-    ];
-  },
-  B: () => {
-    const mitre = [[50, 15], [61, 24], [65.5, 35.5], [60, 47.5], [40, 47.5], [34.5, 35.5], [39, 24]];
-    return [
-      ...PLINTH,
-      flare(52.5, 8.5, 18),
-      collar(46, 53.5, 15.5),
-      {
-        d: P(mitre),
-        hi: [P([[50, 15], [39, 24], [34.5, 35.5], [40, 47.5], [45, 47.5], [43.5, 30]])],
-        sh: [P([[50, 15], [61, 24], [65.5, 35.5], [60, 47.5], [54.5, 47.5], [56.5, 30]])],
-        dk: [P([[65.5, 35.5], [60, 47.5], [40, 47.5], [34.5, 35.5], [50, 41.5]])],
-      },
-      { d: P(ngon(50, 11, 5, 4, -Math.PI / 2)), hi: ['M0 0H50V11H0Z'], sh: ['M50 11H100V30H50Z'] },
-    ];
-  },
-  N: () => {
-    // A classic Staunton horse head facing left: the ear rises from the
-    // forehead, the nose bridge runs down to a rounded muzzle, the jaw curves
-    // back to the throat and the neck sweeps down to the plinth. The mane is
-    // one smooth band along the back of the neck, split into a lit upper plane
-    // and a shaded lower plane.
-    const head =
-      'M30 72.5C28.5 65.5 32 60 38.5 55.5' + // chest and front of the neck up to the throat
-      'C33.5 54.5 27 55.5 21.5 55.5' + // underside of the jaw to the chin
-      'C16.5 55.5 13 52.5 13.5 48' + // chin rounding up to the lips
-      'C13.5 44 14 40.5 17 37.5' + // muzzle
-      'C23 31.5 30.5 24 37.5 17.5' + // nose bridge
-      'C40 15 42.5 13 44 11L47.5 3.5L53.5 11.5' + // forehead, ear tip, back of the ear
-      'C66.5 15 77.5 28 77.5 45' + // crest
-      'C77.5 57 75 66 72 72.5Z'; // back of the neck
-    const mane = 'M53.5 11.5C66.5 15 77.5 28 77.5 45C77.5 57 75 66 72 72.5H63.5C66 64 66.5 54 65.5 45C64 31 59 21 50 13.5Z';
-    return [
-      ...PLINTH,
-      {
-        d: head,
-        hi: [P([[0, 0], [47, 0], [44, 13], [36, 21], [25, 32], [17.5, 40], [15.5, 47], [0, 47]]), P([[0, 58], [34, 58], [31.5, 66], [32.5, 73], [0, 73]])],
-        sh: [P([[52, 14], [58, 30], [60, 50], [56, 73], [100, 73], [100, 0]])],
-      },
-      {
-        d: mane,
-        hi: [P([[50, 13.5], [53.5, 11.5], [66, 15], [75, 26], [77.5, 38], [66, 42], [62, 28]])],
-        sh: ['M0 0H100V100H0Z'],
-        dk: [P([[64, 50], [78, 50], [78, 74], [62, 74]])],
-      },
-    ];
-  },
+  P: () => [
+    ...BASE,
+    { d: flare(50, 8.5, 21), shift: 7 },
+    { d: collar(44, 51, 15.5), shift: 6 },
+    { d: circle(50, 31.5, 11.5), shift: 6 },
+  ],
+  R: () => [
+    ...BASE,
+    { d: 'M30 75.5C32.5 66 34 52 34.5 38.5H65.5C66 52 67.5 66 70 75.5Z', shift: 8 },
+    { d: 'M28 32H72L66.5 39.5H33.5Z', shift: 8 },
+    { d: 'M27 15.5Q27 14 28.5 14H37.5Q39 14 39 15.5V21H45V15.5Q45 14 46.5 14H53.5Q55 14 55 15.5V21H61V15.5Q61 14 62.5 14H71.5Q73 14 73 15.5V32H27Z', shift: 9 },
+  ],
+  B: () => [
+    ...BASE,
+    { d: flare(57.5, 8, 21), shift: 7 },
+    { d: collar(51.5, 58, 16), shift: 6 },
+    { d: 'M50 13.5C57.5 19 66.5 26.5 66.5 36.5C66.5 44.5 61.5 50 58 52.5H42C38.5 50 33.5 44.5 33.5 36.5C33.5 26.5 42.5 19 50 13.5Z', shift: 8 },
+    { d: circle(50, 9.5, 4.6), shift: 2.5 },
+  ],
+  N: () => [
+    ...BASE,
+    {
+      // A Staunton horse head facing left: ear, nose bridge, rounded muzzle
+      // with the mouth notch, jaw curving back to the throat, arched neck.
+      d:
+        'M29.5 75.5C27.5 67 31 60.5 38 55.5' + // chest and front of the neck up to the throat
+        'C33 54.5 26.5 55.5 21.5 55.5' + // underside of the jaw
+        'C17 55.5 13.5 53 13.5 49.5L18 48.5L13.8 47' + // chin, mouth notch, lips
+        'C13.5 43.5 14.5 40.5 17.5 37.5' + // muzzle
+        'C23.5 31.5 30.5 24.5 37.5 18' + // nose bridge
+        'C40 15.5 42.5 13 44 11L47.5 3.5L53.5 11.5' + // forehead, ear tip, back of the ear
+        'C67 15 78 28.5 78 45.5' + // crest
+        'C78 58 76 68 72.5 75.5Z', // back of the neck
+      shift: 9,
+    },
+    { d: 'M53.5 11.5C67 15 78 28.5 78 45.5C78 58 76 68 72.5 75.5H64C66.5 66 67 55 66 45.5C64.5 31.5 59.5 21 50 13.5Z', shift: 6, mane: true },
+  ],
   Q: () => {
-    const tips = [[25.5, 19], [37.5, 13], [50, 8.5], [62.5, 13], [74.5, 19]];
-    const crown = 'M36.5 44L25.5 19L39.5 31.5L37.5 13L48 29.5L50 8.5L52 29.5L62.5 13L60.5 31.5L74.5 19L63.5 44Z';
+    const balls = [[18, 22.5], [34, 13], [50, 8.5], [66, 13], [82, 22.5]];
     return [
-      ...PLINTH,
-      flare(50, 9.5, 18.5),
-      {
-        d: crown,
-        hi: ['M0 0H43V60H0Z'],
-        sh: ['M57 0H100V60H57Z'],
-        dk: ['M0 38.5H100V60H0Z'],
-      },
-      collar(43, 51, 17),
-      ...tips.map(([x, y]) => ({ d: P(ngon(x, y, 4.4, 8, Math.PI / 8)), hi: [`M0 0H${x}V${y}H0Z`], sh: [`M${x} ${y}H100V100H${x}Z`] })),
+      ...BASE,
+      { d: flare(57, 9.5, 21.5), shift: 7 },
+      { d: 'M34 51.5L18 22.5L36.5 38L34 13L45 33L50 8.5L55 33L66 13L63.5 38L82 22.5L66 51.5Z', shift: 10 },
+      { d: collar(50.5, 57.5, 17.5), shift: 7 },
+      ...balls.map(([x, y], i) => ({ d: circle(x, y, i === 2 ? 4.7 : 4.4), shift: 2.5 })),
     ];
   },
-  K: () => {
-    const cup = 'M37 44L27.5 29L36 24L46 26.5H54L64 24L72.5 29L63 44Z';
-    return [
-      ...PLINTH,
-      flare(50, 9.5, 18.5),
-      {
-        d: cup,
-        hi: [P([[0, 0], [44, 0], [44, 26], [41, 60], [0, 60]]), 'M0 0H100V30H0Z'],
-        sh: [P([[56, 0], [100, 0], [100, 60], [59, 60], [56, 26]])],
-        dk: ['M0 39H100V60H0Z'],
-      },
-      collar(43, 51, 16.5),
-      {
-        d: 'M46 26.5V15.5H40V8H46V2.5H54V8H60V15.5H54V26.5Z',
-        hi: ['M0 0H50V8H0Z', 'M0 0H46V30H0Z'],
-        sh: ['M54 8H100V30H54Z', 'M50 15.5H100V30H50Z'],
-      },
-    ];
-  },
+  K: () => [
+    ...BASE,
+    { d: flare(57, 9.5, 21.5), shift: 7 },
+    { d: 'M46.5 24V14.5H40.5V8.5H46.5V3H53.5V8.5H59.5V14.5H53.5V24Z', shift: 3.5 },
+    {
+      // crown: two round lobes meeting in a dip under the cross
+      d: 'M35 51.5C26.5 47 18.5 40 19.5 31.5C20.5 24 28 20.5 35.5 22.5C42 24.5 47 28 50 33C53 28 58 24.5 64.5 22.5C72 20.5 79.5 24 80.5 31.5C81.5 40 73.5 47 65 51.5Z',
+      shift: 11,
+    },
+    { d: collar(50.5, 57.5, 17), shift: 7 },
+  ],
 };
 
-// Detail strokes drawn over the parts (inner lines, eyes, slits).
+// Detail strokes drawn over the parts (slit, eye, nostril, mouth).
 const DETAILS = {
-  B: (c) => `<path d="M57 25L46.5 36.5" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
-  N: (c, line, color) =>
-    // inner ear, eye (almond, with a catchlight on white and a pupil on black), nostril, mouth
+  B: (c) => `<path d="M61.5 22.5Q53 28.5 48.5 39.5" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
+  N: (c, glint) =>
     `<path d="M47.6 8.5L50.2 12.6" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
     `<path d="M30.5 30Q35.5 25 41 26.5Q37.5 32 30.5 30Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
-    (color === 'w' ? `<circle cx="36.6" cy="27.8" r="1.1" fill="#fffaf0"/>` : `<circle cx="36.3" cy="28.3" r="1.6" fill="${line}"/>`) +
-    `<path d="M17.5 42.5Q20.5 40 22.5 43Q21.8 46 18.6 45.6Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
-    `<path d="M14 50.2Q18.5 50 23 51.6" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`,
-  R: (c) => `<path d="M36.5 41.5H63.5" stroke="${c}" stroke-width="1.6" opacity=".55"/>`,
+    `<circle cx="36.6" cy="28" r="1.2" fill="${glint}"/>` +
+    `<path d="M17.8 42.2Q20.6 39.8 22.6 42.8Q21.8 45.6 18.8 45.2Z" fill="${c}"/>`,
 };
 
-function svg(color, kind) {
-  const pal = PALETTES[color];
+function head(extra = '') {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"${extra}>`;
+}
+
+function svgShaded(color, kind) {
+  const pal = SHADED[color];
   const id = `chss-${color}${kind}`;
-  const parts = PIECES[kind]();
-  const [s0, s1, s2] = pal.stops;
-  const defs = [
-    `<linearGradient id="${id}-g" gradientUnits="userSpaceOnUse" x1="28" y1="8" x2="74" y2="92">` +
-      `<stop offset="0" stop-color="${s0}"/><stop offset=".5" stop-color="${s1}"/><stop offset="1" stop-color="${s2}"/></linearGradient>`,
-  ];
+  const defs = [];
   const body = [];
-  parts.forEach((part, i) => {
+  PIECES[kind]().forEach((part, i) => {
     const pid = `${id}-${i}`;
     defs.push(`<path id="${pid}" d="${part.d}"/><clipPath id="${pid}c"><use href="#${pid}"/></clipPath>`);
-    const facets = [];
-    for (const k of ['hi', 'sh', 'dk']) {
-      if (!part[k] || !part[k].length) continue;
-      const [fill, op] = pal[k];
-      facets.push(`<path d="${part[k].join('')}" fill="${fill}" opacity="${op}"/>`);
-    }
     body.push(
-      `<use href="#${pid}" fill="url(#${id}-g)"/>` +
-        (facets.length ? `<g clip-path="url(#${pid}c)" stroke="none">${facets.join('')}</g>` : '') +
-        `<use href="#${pid}" fill="none" stroke="${pal.line}"/>`,
+      `<use href="#${pid}" fill="${pal.shadow}" stroke="none"/>` +
+        `<g clip-path="url(#${pid}c)"><use href="#${pid}" fill="${pal.fill}" stroke="none" transform="translate(-${part.shift} 0)"/></g>` +
+        `<use href="#${pid}" fill="none"/>`,
     );
   });
-  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.line, color) : '';
+  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.glint) : '';
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+    head() +
     `<defs>${defs.join('')}</defs>` +
-    `<g stroke-width="${STROKE}" stroke-linejoin="round">${body.join('')}</g>${detail}</svg>\n`
+    `<g stroke="${pal.line}" stroke-width="${STROKE}" stroke-linejoin="round">${body.join('')}</g>${detail}</svg>\n`
   );
 }
 
 function svgFlat(color, kind) {
   const pal = FLAT[color];
   const parts = PIECES[kind]().map((part) => `<path d="${part.d}"/>`);
-  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.line, color) : '';
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-    `<g fill="${pal.fill}" stroke="${pal.line}" stroke-width="${STROKE}" stroke-linejoin="round">${parts.join('')}</g>${detail}</svg>\n`
-  );
+  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.glint) : '';
+  return head() + `<g fill="${pal.fill}" stroke="${pal.line}" stroke-width="${STROKE}" stroke-linejoin="round">${parts.join('')}</g>${detail}</svg>\n`;
 }
 
 function svgOutline(color, kind) {
   const pal = OUTLINE[color];
   const parts = PIECES[kind]();
-  const head =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-    `<g fill="${pal.fill}" stroke="${pal.line}" stroke-width="${STROKE_BOLD}" stroke-linejoin="round">`;
-  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.line, color) : '';
-  if (!pal.inner) return head + parts.map((part) => `<path d="${part.d}"/>`).join('') + `</g>${detail}</svg>\n`;
+  const open = head() + `<g fill="${pal.fill}" stroke="${pal.line}" stroke-width="${STROKE_BOLD}" stroke-linejoin="round">`;
+  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.glint) : '';
+  if (!pal.inner) return open + parts.map((part) => `<path d="${part.d}"/>`).join('') + `</g>${detail}</svg>\n`;
   // Dark pieces: after each part, redraw its edge as a thin light line where
   // it lies over the parts behind it (clip = union of the earlier parts).
   const id = `chss-outline-${color}${kind}`;
@@ -316,11 +185,11 @@ function svgOutline(color, kind) {
     defs.push(`<clipPath id="${id}-${i}c">${uses}</clipPath>`);
     body.push(`<use href="#${id}-${i}" fill="none" stroke="${pal.inner}" stroke-width="1.5" clip-path="url(#${id}-${i}c)"/>`);
   });
-  return head.replace('<g ', `<defs>${defs.join('')}</defs><g `) + body.join('') + `</g>${detail}</svg>\n`;
+  return open.replace('<g ', `<defs>${defs.join('')}</defs><g `) + body.join('') + `</g>${detail}</svg>\n`;
 }
 
 const STYLES = [
-  ['chss', svg],
+  ['chss', svgShaded],
   ['chss-flat', svgFlat],
   ['chss-outline', svgOutline],
 ];

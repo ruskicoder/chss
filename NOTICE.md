@@ -22,7 +22,7 @@ Each set below was checked at its source before it was added. Licence texts and 
 
 | Style | Files | Author | Licence | Source | Changes |
 |---|---|---|---|---|---|
-| CHSS (default), CHSS Flat, CHSS Outline | `public/pieces/chss/`, `chss-flat/`, `chss-outline/` | Original work made for CHSS (see `PIECES.md`) | GPL-3.0 (this repository) | this repository, `scripts/build-pieces.mjs` | none |
+| CHSS (default), CHSS Flat, CHSS Outline | `public/pieces/chss/`, `chss-flat/`, `chss-outline/` | Drawn for CHSS from the leader's own reference design (see `PIECES.md`) | GPL-3.0 (this repository) | this repository, `scripts/build-pieces.mjs` | none |
 | cburnett | shipped inside chessground's CSS | Colin M.L. Burnett | GPL-2.0-or-later | https://github.com/lichess-org/chessground | none |
 | Chessnut | `public/pieces/chessnut/` | Alexis Luengas | Apache-2.0 (`licenses/pieces-chessnut-Apache-2.0.txt`, `licenses/pieces-chessnut-COPYRIGHT.txt`) | https://github.com/LexLuengas/chessnut-pieces (commit 2b8eaf1) | none, the original SVG files |
 | Fantasy, Spatial, Celtic | `public/pieces/fantasy/`, `spatial/`, `celtic/` | Maurizio Monge | MIT (`licenses/pieces-fantasy-spatial-celtic-MIT.txt`) | https://github.com/maurimo/chess-art; files as distributed in https://github.com/lichess-org/lila `public/piece/` (commit eab0a91), whose `COPYING.md` lists them as MIT by Maurizio Monge | none beyond lila's export |

@@ -1,4 +1,4 @@
-/* CHSS Flat piece style (same shapes as the CHSS set with one flat fill per colour, no gradients or facets).
+/* CHSS Flat piece style (same shapes as the CHSS set with one flat fill per colour, no shading).
  * Original, GPL-3.0, see PIECES.md. Built by scripts/build-pieces.mjs.
  * Active when an ancestor of the board has the class pieces-chss-flat, for example
  * <body class="pieces-chss-flat">. It is imported after pieces-chss.css, so it
