@@ -3,12 +3,41 @@ import 'chessground/assets/chessground.cburnett.css';
 import './style.css';
 import { startApp } from './ui/app';
 
-startApp();
+const app = startApp();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  const sw = navigator.serviceWorker;
+  // When a new worker takes over after a deploy, reload once into the new
+  // version, keeping the game. On a first visit the first worker claiming
+  // the page is not an update, so that one change is skipped.
+  let hadController = !!sw.controller;
+  let reloading = false;
+  const reload = () => {
+    if (reloading) return;
+    reloading = true;
+    app.saveForReload();
+    location.reload();
+  };
+  sw.addEventListener('controllerchange', () => {
+    if (!hadController) {
+      hadController = true;
+      return;
+    }
+    if (reloading) return;
+    if (app.canReloadNow()) reload();
+    else app.notice('A new version of CHSS is ready.', { label: 'Reload', run: reload });
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js', { scope: import.meta.env.BASE_URL }).catch((e) => {
-      console.error('[chss] service worker:', e);
-    });
+    sw.register(import.meta.env.BASE_URL + 'sw.js', { scope: import.meta.env.BASE_URL, updateViaCache: 'none' })
+      .then((reg) => {
+        // Long-open tabs: look for a new deploy when the tab comes back.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+      })
+      .catch((e) => {
+        console.error('[chss] service worker:', e);
+      });
   });
 }
