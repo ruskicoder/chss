@@ -3,3 +3,5 @@ node_modules/
 dist/
 .claude/
 .procable/
+# Copied from the stockfish npm package by scripts/copy-engine.mjs before dev and build.
+public/engine/
