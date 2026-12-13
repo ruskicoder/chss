@@ -38,6 +38,14 @@ export type GameResult =
   | { over: false }
   | { over: true; result: '1-0' | '0-1' | '1/2-1/2'; reason: 'checkmate' | 'stalemate' | 'threefold repetition' | 'fifty-move rule' | 'insufficient material' };
 
+export interface GameSnapshot {
+  startFen: string;
+  moves: Uci[];
+  cursor: number;
+  mode: Mode;
+  userColor: Color;
+}
+
 /** 'position': the board position or move list changed. 'annotation': labels or evals changed. */
 export type StoreEvent = 'position' | 'annotation';
 
@@ -193,6 +201,33 @@ export class GameStore {
     this.moves = [];
     this.cursor = -1;
     this.emit('position');
+  }
+
+  /** The game as plain data, to keep it across a page reload. */
+  snapshot(): GameSnapshot {
+    return { startFen: this.startFen, moves: this.moves.map((m) => m.uci), cursor: this.cursor, mode: this.mode, userColor: this.userColor };
+  }
+
+  /** Restores a snapshot. Returns false (and changes nothing) if it does not replay. */
+  restore(snap: GameSnapshot): boolean {
+    try {
+      const c = new Chess(snap.startFen);
+      const moves: MoveRecord[] = [];
+      for (const uci of snap.moves) {
+        const fenBefore = c.fen();
+        const m = c.move(parseUci(uci)!);
+        moves.push({ uci: uciOf(m), san: m.san, fenBefore, fenAfter: c.fen(), color: m.color === 'w' ? 'white' : 'black' });
+      }
+      this.startFen = snap.startFen;
+      this.moves = moves;
+      this.cursor = Math.max(-1, Math.min(moves.length - 1, Math.trunc(snap.cursor)));
+      this.mode = snap.mode === 'manual' ? 'manual' : 'bot';
+      this.userColor = snap.userColor === 'black' ? 'black' : 'white';
+    } catch {
+      return false;
+    }
+    this.emit('position');
+    return true;
   }
 
   reset(): void {

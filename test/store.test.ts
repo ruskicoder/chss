@@ -124,3 +124,26 @@ describe('GameStore', () => {
     expect(events).toEqual(['position', 'position', 'annotation']);
   });
 });
+
+describe('GameStore snapshot', () => {
+  it('restores the moves, cursor, mode and colour', () => {
+    const a = new GameStore();
+    a.mode = 'bot';
+    a.userColor = 'black';
+    for (const u of ['e2e4', 'c7c5', 'g1f3']) a.play(u);
+    a.goto(1);
+    const snap = JSON.parse(JSON.stringify(a.snapshot()));
+    const b = new GameStore();
+    expect(b.restore(snap)).toBe(true);
+    expect(b.moves.map((m) => m.san)).toEqual(['e4', 'c5', 'Nf3']);
+    expect(b.cursor).toBe(1);
+    expect(b.userColor).toBe('black');
+    expect(b.fen).toBe(a.fen);
+  });
+  it('rejects a snapshot that does not replay', () => {
+    const b = new GameStore();
+    b.play('d2d4');
+    expect(b.restore({ startFen: b.startFen, moves: ['e2e5'], cursor: 0, mode: 'manual', userColor: 'white' })).toBe(false);
+    expect(b.moves.map((m) => m.san)).toEqual(['d4']);
+  });
+});

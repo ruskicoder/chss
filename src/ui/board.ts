@@ -134,6 +134,10 @@ export class Board {
     });
   }
 
+  get promoting(): boolean {
+    return !this.promoEl.hidden;
+  }
+
   private closePromo(): void {
     this.promoEl.hidden = true;
     this.promoEl.innerHTML = '';
