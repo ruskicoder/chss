@@ -1,15 +1,16 @@
-// CHSS service worker. The build fills in the version and the precache list
-// (scripts/vite-sw-plugin.ts). Precached on install: the app shell, the
-// Stockfish files and the opening book. The Maia model and runtime are never
-// fetched on install; the runtime files are cached after their first download.
-// The Maia model itself is kept in IndexedDB by the Maia worker, so .onnx files
-// are not cached here.
+// CHSS service worker. The build fills in the versions and the precache list
+// (scripts/vite-sw-plugin.mts). Precached on install: the app shell, the
+// Stockfish files and the opening book. Maia files are never fetched on
+// install: the worker, the ONNX runtime and the tensor chunk are cached after
+// their first download. The Maia model itself is kept in IndexedDB by the
+// Maia worker, so .onnx files are not cached here.
 
 const VERSION = '__CHSS_VERSION__';
 const PRECACHE = ['__CHSS_PRECACHE__'];
 const SHELL = 'chss-shell-' + VERSION;
-// Not versioned: Maia runtime files are large and change only with the model.
-const RUNTIME = 'chss-maia-runtime-v1';
+// Versioned by the Maia files' own hash, so an app-only deploy keeps the
+// 15 MB runtime cached.
+const RUNTIME = 'chss-maia-__CHSS_MAIA_VERSION__';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -24,7 +25,13 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('chss-shell-') && k !== SHELL).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => (k.startsWith('chss-shell-') && k !== SHELL) || (k.startsWith('chss-maia-') && k !== RUNTIME))
+            .map((k) => caches.delete(k)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -34,7 +41,8 @@ function rel(url) {
   return url.pathname.startsWith(scope.pathname) ? url.pathname.slice(scope.pathname.length) : null;
 }
 function isMaiaRuntime(path) {
-  return (path.startsWith('ort/') || path === 'maia-worker.js' || path.startsWith('maia3/')) && !path.endsWith('.onnx');
+  if (path.endsWith('.onnx')) return false;
+  return path.startsWith('ort/') || path === 'maia-worker.js' || path.startsWith('maia3/') || /^assets\/maiaTensor-[^/]*\.js$/.test(path);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -68,6 +76,8 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  if (path.endsWith('.onnx')) return; // the worker keeps the model in IndexedDB
 
   event.respondWith(caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(req)));
 });

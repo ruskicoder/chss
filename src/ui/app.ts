@@ -36,18 +36,39 @@ const RESULT_TEXT = {
   '1/2-1/2': 'Draw',
 };
 
-/** Makes load() idempotent while a load is in flight. */
-function onceLoading(h: HumanEngine): HumanEngine {
+/**
+ * Wraps the Maia engine: load() is shared while a load is in flight, and
+ * dispose() (the Cancel button) drops the engine so the next load() starts a
+ * fresh one. Status listeners carry over to the new engine.
+ */
+function managedHuman(create: () => HumanEngine): HumanEngine {
+  let inner: HumanEngine | null = null;
   let pending: Promise<void> | null = null;
+  const listeners: ((s: HumanEngineStatus, progress?: number, message?: string) => void)[] = [];
+  const get = () => {
+    if (!inner) {
+      const e = create();
+      e.onStatus((s, p, m) => {
+        if (inner === e) for (const cb of listeners) cb(s, p, m);
+      });
+      inner = e;
+    }
+    return inner;
+  };
   return {
-    status: () => h.status(),
-    onStatus: (cb) => h.onStatus(cb),
+    status: () => (inner ? inner.status() : 'idle'),
+    onStatus: (cb) => void listeners.push(cb),
     load() {
-      if (!pending) pending = h.load().finally(() => (pending = null));
+      if (!pending) pending = get().load().finally(() => (pending = null));
       return pending;
     },
-    policy: (fen, a, b) => h.policy(fen, a, b),
-    dispose: () => h.dispose(),
+    policy: (fen, a, b) => get().policy(fen, a, b),
+    dispose() {
+      const e = inner;
+      inner = null;
+      pending = null;
+      e?.dispose();
+    },
   };
 }
 
@@ -59,7 +80,7 @@ export function startApp(): void {
   let orientation: Color = settings.mode === 'bot' ? store.userColor : 'white';
 
   const engine = new EngineQueue(BASE + 'engine/stockfish-19-lite-single.js');
-  const human = onceLoading(createMaiaEngine(BASE));
+  const human = managedHuman(() => createMaiaEngine(BASE));
   const bot = new BotController(engine, human);
   const coach = new Coach(store, (fen, depth, multiPv) =>
     engine.search('label', { fen, go: `go depth ${depth}`, multiPv }).then(() => coachUpdate()),
@@ -177,6 +198,7 @@ export function startApp(): void {
         maybeBotMove();
       })
       .catch((e) => {
+        if (/disposed/.test(String((e as Error)?.message))) return;
         console.error('[chss] human model:', e);
         humanState = { status: 'error', message: (e as Error)?.message ?? String(e) };
         renderPlayTab();
@@ -344,7 +366,7 @@ export function startApp(): void {
       const mine = settings.mode === 'manual' || store.turn() === store.userColor;
       if (h.hint && mine && analysis?.fen === fen && analysis.lines[0]) out.push(...arrow(analysis.lines[0].pv[0], 'best'));
       if (h.threat && threat?.fen === fen) out.push(...arrow(threat.uci, 'threat'));
-      if (h.humanArrow && humanTop?.fen === fen) out.push(...arrow(humanTop.uci, 'human'));
+      if (h.humanArrow && mine && humanTop?.fen === fen) out.push(...arrow(humanTop.uci, 'human'));
     }
     const cur = store.current;
     if (settings.labels && cur?.label) out.push({ orig: cur.uci.slice(2, 4) as Key, customSvg: { html: badgeSvg(cur.label) } });
@@ -547,8 +569,14 @@ export function startApp(): void {
     box.classList.remove('bad');
     prog.hidden = true;
     actions.innerHTML = '';
-    box.hidden = !(settings.mode === 'bot' && maiaStyle && (s === 'downloading' || s === 'loading' || s === 'error' || fallback));
-    if (s === 'downloading') {
+    const savedNote = s === 'ready' && !!humanState.message;
+    box.hidden = !(
+      (settings.mode === 'bot' && maiaStyle && (s === 'downloading' || s === 'loading' || s === 'error' || fallback)) ||
+      (savedNote && (maiaStyle || help().humanArrow))
+    );
+    if (savedNote && !fallback) {
+      msg.textContent = humanState.message!;
+    } else if (s === 'downloading') {
       msg.textContent = `Downloading the human model (45.7 MB)… ${Math.round(humanState.progress ?? 0)}%`;
       prog.hidden = false;
       (prog.firstElementChild as HTMLElement).style.width = `${humanState.progress ?? 0}%`;

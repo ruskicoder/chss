@@ -5,8 +5,10 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
 
-// Never precached: the Maia model and runtime are large and load on demand.
-const SKIP = [/^maia3\//, /^ort\//, /^maia-worker\.js$/, /^sw\.js$/, /\.map$/];
+// Maia files: never precached. The service worker caches them after their
+// first download (the model itself stays in the worker's IndexedDB).
+const MAIA = [/^maia3\//, /^ort\//, /^maia-worker\.js$/, /^assets\/maiaTensor-[^/]*\.js$/];
+const SKIP = [...MAIA, /^sw\.js$/, /\.map$/];
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -37,11 +39,17 @@ export function swPrecache(): Plugin {
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
       const version = hash.digest('hex').slice(0, 12);
       const list = ['./', ...files.filter((f) => f !== 'index.html').map((f) => './' + f)];
+      const all = walk(outDir).map((p) => relative(outDir, p).split(sep).join('/'));
+      const maiaHash = createHash('sha256');
+      for (const f of all.filter((f) => MAIA.some((re) => re.test(f)) && !f.endsWith('.onnx')).sort())
+        maiaHash.update(f).update(readFileSync(join(outDir, f)));
+      const maiaVersion = maiaHash.digest('hex').slice(0, 12);
       const sw = readFileSync(swPath, 'utf8')
         .replace('__CHSS_VERSION__', version)
+        .replace('__CHSS_MAIA_VERSION__', maiaVersion)
         .replace("['__CHSS_PRECACHE__']", JSON.stringify(list));
       writeFileSync(swPath, sw);
-      config.logger.info(`sw.js: ${list.length} files precached, version ${version}`);
+      config.logger.info(`sw.js: ${list.length} files precached, version ${version}, Maia runtime ${maiaVersion}`);
     },
   };
 }
