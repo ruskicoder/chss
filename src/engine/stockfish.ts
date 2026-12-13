@@ -30,7 +30,7 @@ interface Job extends SearchRequest {
   lines: Line[];
   resolve?: (r: SearchResult) => void;
   reject?: (e: Error) => void;
-  onUpdate?: (lines: Line[]) => void;
+  onUpdate?: (lines: Line[], complete: boolean) => void;
 }
 
 /** Options every search starts from; a job's own options are applied on top. */
@@ -140,8 +140,11 @@ export class EngineQueue {
     this.worker?.postMessage(cmd);
   }
 
-  /** Starts live analysis of a position, replacing any earlier analysis. */
-  analyse(fen: string, multiPv: number, onUpdate: (lines: Line[]) => void): void {
+  /**
+   * Starts live analysis of a position, replacing any earlier analysis.
+   * `complete` is true for the last report of a search that ended by itself.
+   */
+  analyse(fen: string, multiPv: number, onUpdate: (lines: Line[], complete: boolean) => void): void {
     this.analysis = { kind: 'analyse', fen, go: 'go infinite', multiPv, lines: [], onUpdate };
     this.pump();
   }
@@ -209,12 +212,14 @@ export class EngineQueue {
     }
     const bm = parseBestMove(line);
     if (!bm) return;
+    const stopped = this.stopSent;
     this.current = null;
     this.stopSent = false;
     const lines = job.lines.filter(Boolean);
     if (lines.length) this.onLines?.(job.fen, lines);
     if (job.kind === 'analyse') {
-      this.flush(job);
+      // A stopped search is incomplete; one that ended by itself (mate, no moves) is complete.
+      this.flush(job, !stopped);
     } else {
       job.resolve?.({ best: bm.best, lines });
     }
@@ -229,12 +234,15 @@ export class EngineQueue {
     }, 80);
   }
 
-  private flush(job: Job): void {
+  private flush(job: Job, complete = false): void {
     // Only report analysis that is still wanted.
     if (job !== this.analysis) return;
     const lines = job.lines.filter(Boolean);
     if (!lines.length) return;
     this.onLines?.(job.fen, lines);
-    job.onUpdate?.(lines.map((l) => ({ ...l })));
+    job.onUpdate?.(
+      lines.map((l) => ({ ...l })),
+      complete,
+    );
   }
 }

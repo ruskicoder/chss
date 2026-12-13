@@ -15,11 +15,17 @@ const BRUSHES = {
   red: { key: 'r', color: '#c33', opacity: 0.9, lineWidth: 10 },
   blue: { key: 'b', color: '#36c', opacity: 0.9, lineWidth: 10 },
   yellow: { key: 'y', color: '#e6c200', opacity: 0.9, lineWidth: 10 },
-  best: { key: 'eb', color: ARROW_COLORS.best, opacity: 0.95, lineWidth: 10 },
+  // Engine best moves by rank: strongest is the most opaque and widest.
+  best: { key: 'eb', color: ARROW_COLORS.best, opacity: 0.9, lineWidth: 12 },
+  best2: { key: 'eb2', color: ARROW_COLORS.best, opacity: 0.55, lineWidth: 10 },
+  best3: { key: 'eb3', color: ARROW_COLORS.best, opacity: 0.3, lineWidth: 7 },
   threat: { key: 'et', color: ARROW_COLORS.threat, opacity: 0.95, lineWidth: 9 },
   human: { key: 'eh', color: ARROW_COLORS.human, opacity: 0.9, lineWidth: 9 },
   // Dark edge drawn under engine arrows so they keep contrast on dark squares.
-  edge: { key: 'ee', color: '#141414', opacity: 0.75, lineWidth: 14 },
+  // Lighter ranks get a lighter edge so the ranks stay easy to tell apart.
+  edge: { key: 'ee', color: '#141414', opacity: 0.75, lineWidth: 15 },
+  edge2: { key: 'ee2', color: '#141414', opacity: 0.4, lineWidth: 13 },
+  edge3: { key: 'ee3', color: '#141414', opacity: 0.2, lineWidth: 10 },
 };
 
 export function legalDests(fen: string): Dests {
@@ -107,7 +113,13 @@ export class Board {
     });
   }
 
+  private shapesKey = '';
+
+  /** Sets the engine arrows and badges. Does nothing if they are the same as the ones drawn. */
   setShapes(shapes: DrawShape[]): void {
+    const key = JSON.stringify(shapes);
+    if (key === this.shapesKey && this.cg.state.drawable.autoShapes.length === shapes.length) return;
+    this.shapesKey = key;
     this.cg.setAutoShapes(shapes);
   }
 
@@ -211,6 +223,7 @@ export class Board {
       draggable: { enabled: true, deleteOnDropOff: true },
     });
     this.cg.setAutoShapes([]);
+    this.shapesKey = '';
     this.cg.setShapes([]);
   }
 
