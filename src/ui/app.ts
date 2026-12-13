@@ -585,10 +585,11 @@ export function startApp(): void {
       msg.textContent = 'Starting the human model…';
     } else if (s === 'error' || fallback) {
       box.classList.add('bad');
-      const why = humanState.message ? ` (${humanState.message})` : '';
+      const raw = (humanState.message ?? '').trim();
+      const why = !raw ? 'The human model is not available.' : /[.!?]$/.test(raw) ? raw : `The human model is not available (${raw}).`;
       const now =
         fallback === 'god' ? 'The bot now plays God (Stockfish, full strength).' : fallback === 'limited' ? `The bot now plays Stockfish at limited strength, about ${Math.max(engine.eloRange[0], settings.rating)}.` : '';
-      msg.textContent = `The human model is not available${why}. ${now}`.trim();
+      msg.textContent = `${why} ${now}`.trim();
       actions.innerHTML =
         `<button type="button" class="btn sm" data-maia="limited" aria-pressed="${fallback === 'limited'}">Stockfish (limited)</button>` +
         `<button type="button" class="btn sm" data-maia="god" aria-pressed="${fallback === 'god'}">God</button>` +

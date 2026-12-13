@@ -21,7 +21,7 @@ Licence: GPL-3.0 (see `LICENSE`). Third-party licences: see `NOTICE.md`.
 - **Setup tab.** Board editor: place pieces from the palette, drag pieces off to remove them, set side to move, castling and en passant, or paste a FEN. *Done* starts a game from the position; illegal positions are refused with the reason.
 - **Settings tab.** Green or blue board, legal move dots, labels on the board, evaluation bar, always promote to queen, number of engine lines. Settings are kept in your browser.
 
-The human model (Maia-3, about 45.7 MB, plus its runtime) is downloaded only when you first choose a Human, Balanced or Speed bot or turn on the human move arrow. A Stockfish-only visit downloads under 3 MB in total (about 1.4 MB with the gzip compression most servers apply).
+The human model (Maia-3, 45.7 MB, plus a 14.8 MB runtime, or about 3.8 MB if the server compresses `.wasm`) is downloaded only when the bot first needs it with a Human, Balanced or Speed style, or when you turn on the human move arrow. The Play tab shows the download progress and has a Cancel button. The model is then kept in the browser's storage, so later visits start it in about 1.5 s. A Stockfish-only visit downloads under 3 MB in total (about 1.4 MB with the gzip compression most servers apply).
 
 ## Development
 
@@ -47,7 +47,11 @@ npm run build
 npm run smoke
 ```
 
-`npm run dev` and `npm run build` first copy the Stockfish files from the `stockfish` npm package into `public/engine/` (they are not committed). `npm run smoke` runs Stockfish in Node on a few positions. `npm run openings` rebuilds `public/openings.json` from lichess-org/chess-openings; it needs network access, and the result is committed so normal builds do not.
+```bash
+npm run smoke:maia
+```
+
+`npm run dev` and `npm run build` first copy the Stockfish files from the `stockfish` npm package into `public/engine/` (they are not committed). `npm run smoke` runs Stockfish in Node on a few positions, and `npm run smoke:maia` runs the Maia-3 model in Node (Node 22.18 or later). The Maia model (`public/maia3/`) and its ONNX runtime (`public/ort/`, copied by `npm run vendor:ort`) are committed; see `MAIA-INTEGRATION.md` for how the engine is wired. `npm run openings` rebuilds `public/openings.json` from lichess-org/chess-openings; it needs network access, and the result is committed so normal builds do not.
 
 The build is written to `dist/` for the path `/chss/` (set by `base` in `vite.config.mts`). To serve it at another path, change `base` and rebuild.
 
@@ -59,18 +63,19 @@ The build is written to `dist/` for the path `/chss/` (set by `base` in `vite.co
 
 Copy the contents of `dist/` to a folder named `chss` under your web root, so the site is at `https://your.host/chss/`. Any static web server works. Two things matter:
 
-1. **`.wasm` files must be served as `application/wasm`.** Browsers refuse to compile WebAssembly served with another type, and the engines will not start.
+1. **`.wasm` files must be served as `application/wasm`, and `.mjs` files as JavaScript (`text/javascript`).** Browsers refuse to compile WebAssembly served with another type, and the engines will not start. The human model's runtime loads `ort/ort-wasm-simd-threaded.mjs` as a module, which fails with any non-JavaScript type.
 2. **Serve it over HTTP(S).** Opening `index.html` straight from disk (`file://`) does not work: browsers block module scripts, Web Workers and the service worker on `file://` pages. Use a local server even for testing, for example `npm run preview` or one of the examples below.
 
 No special headers (such as cross-origin isolation) are needed: both engines run single-threaded.
 
 ### nginx
 
-Recent nginx versions include `application/wasm` in `mime.types`. If yours does not, add it:
+Recent nginx versions include `application/wasm` and `mjs` in `mime.types`. If yours does not, add them:
 
 ```nginx
 types {
     application/wasm wasm;
+    text/javascript  js mjs;
 }
 
 server {
@@ -90,7 +95,7 @@ server {
 
 ### Caddy
 
-Caddy serves `.wasm` as `application/wasm` by default.
+Caddy serves `.wasm` as `application/wasm` and `.mjs` as JavaScript by default.
 
 ```caddy
 your.host {
@@ -102,10 +107,10 @@ your.host {
 
 ### busybox httpd
 
-Good for a small device. busybox httpd does not know `.wasm`, so add the type in its config file:
+Good for a small device. busybox httpd does not know `.wasm` or `.mjs`, so add the types in its config file:
 
 ```bash
-echo '.wasm:application/wasm' >> /etc/httpd.conf
+printf '.wasm:application/wasm\n.mjs:text/javascript\n' >> /etc/httpd.conf
 ```
 
 ```bash
@@ -120,8 +125,10 @@ The site is then at `http://your.host:8080/chss/`.
 curl -sI https://your.host/chss/engine/stockfish-19-lite-single.wasm | grep -i content-type
 ```
 
-It should print `Content-Type: application/wasm`.
+It should print `Content-Type: application/wasm`. Check `ort/ort-wasm-simd-threaded.mjs` the same way; it should print a JavaScript type.
+
+The site needs no backend, but it serves about 63 MB of files in total, most of it the human model. Servers that compress responses save about 11 MB on the runtime; the model itself barely compresses.
 
 ## Offline use
 
-A service worker caches the app, Stockfish and the opening book on the first visit. The human model is kept in the browser's storage after its first download. After that the site works with no network on the same device and browser. A new deploy replaces the cached app files on the next visit.
+A service worker caches the app, Stockfish and the opening book on the first visit. The human model's runtime is cached after its first download, never before, and the model itself is kept in the browser's IndexedDB storage (not a second time in the cache). If the browser refuses to store the model (for example in private mode), it works for that visit and the app says so. After that the site works with no network on the same device and browser. A new deploy replaces the cached app files on the next visit.
