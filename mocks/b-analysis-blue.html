@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHSS mock B: Analysis blue, Manual mode</title>
+<link rel="stylesheet" href="vendor/cburnett.css">
+<link rel="stylesheet" href="common.css">
+<style>
+  body { --accent: #3b82c4; --bg: #1c2128; --fg: #e6edf3; --board: min(600px, calc(100vh - 120px)); }
+  .app { display: grid; grid-template-columns: 250px auto 360px; gap: 14px; justify-content: center; padding: 14px; align-items: start; }
+  .side, .panel { background: #252b33; border-radius: 10px; padding: 12px 14px; }
+  .side h2, .panel h2 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+  .center { display: flex; flex-direction: column; gap: 8px; }
+  .center .history { background: #252b33; border-radius: 8px; height: 40px; width: calc(var(--board) + 34px); }
+  .boardrow { display: flex; gap: 8px; }
+  .boardrow .evalbar { height: var(--board); }
+  .center .navbtns { width: calc(var(--board) + 34px); }
+  .themes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .themes button { border: 2px solid transparent; border-radius: 6px; padding: 0; height: 30px; overflow: hidden; display: flex; }
+  .themes button[aria-pressed="true"] { border-color: #fff; }
+  .themes i { flex: 1; }
+  .depth { font-size: 12px; opacity: .7; display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .panel > * + * { margin-top: 12px; }
+  .fb-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .fb-actions .btn { padding: 6px 10px; font-size: 13px; }
+  .fen { display: flex; gap: 6px; }
+  .fen input { flex: 1; min-width: 0; padding: 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.25); color: inherit; font: 12px ui-monospace, monospace; }
+  .opening { font-size: 13px; padding: 6px 10px; border-radius: 6px; background: rgba(163,132,97,.18); display: flex; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Settings">
+    <div class="seg" role="group" aria-label="Mode"><button>Vs bot</button><button aria-pressed="true">Manual</button></div>
+    <h2 style="margin-top:14px">Show on board</h2>
+    <div class="toggle"><span><i class="legend-dot" style="background:#4f9d2d"></i>Best move</span><span class="sw on"></span></div>
+    <div class="toggle"><span><i class="legend-dot" style="background:#d6402f"></i>Threat</span><span class="sw on"></span></div>
+    <div class="toggle"><span><i class="legend-dot" style="background:#3a7bd5"></i>Human move (1200)</span><span class="sw on"></span></div>
+    <div class="toggle">Legal move dots <span class="sw on"></span></div>
+    <div class="toggle">Move labels <span class="sw on"></span></div>
+    <div class="toggle">Evaluation bar <span class="sw on"></span></div>
+    <h2 style="margin-top:14px">Human model rating</h2>
+    <div class="elo"><input type="range" min="600" max="2600" value="1200" aria-label="Rating"><input type="number" value="1200" aria-label="Rating number"></div>
+    <h2 style="margin-top:14px">Board</h2>
+    <div class="themes">
+      <button aria-pressed="true" aria-label="Blue"><i style="background:#dee3e6"></i><i style="background:#8ca2ad"></i></button>
+      <button aria-label="Green"><i style="background:#ebecd0"></i><i style="background:#779556"></i></button>
+    </div>
+    <h2 style="margin-top:14px">Position</h2>
+    <div class="fen"><input value="r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4" aria-label="FEN"><button class="btn" style="padding:6px 8px">Copy</button></div>
+    <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="flex:1">Edit position…</button><button class="btn">⇅</button></div>
+  </aside>
+
+  <main class="center">
+    <div id="hist"></div>
+    <div class="boardrow"><div id="ev"></div><div id="board"></div></div>
+    <div class="navbtns"><button aria-label="First move">⏮</button><button aria-label="Previous move">◀</button><button aria-label="Next move">▶</button><button aria-label="Last move">⏭</button></div>
+  </main>
+
+  <aside class="panel" aria-label="Analysis">
+    <div>
+      <div class="depth"><span>Stockfish 19 lite</span><span>depth 22</span></div>
+      <div class="lines">
+        <div class="ln"><span class="sc w">M1</span><span class="pv">4. Qxf7#</span></div>
+        <div class="ln"><span class="sc w">+4.1</span><span class="pv">4. Qxe5+ Qe7 5. Qxe7+ Bxe7 6. Nf3 d6 7. Nc3</span></div>
+        <div class="ln"><span class="sc w">+0.9</span><span class="pv">4. Qf3 Bc5 5. Ne2 d6 6. c3</span></div>
+      </div>
+    </div>
+    <div class="feedback"><span id="fbBadge"></span><div>
+      <div class="t">Nf6 is a blunder</div>
+      <div class="s">Best was g6 (+0.3). Now Qxf7 is checkmate.</div>
+      <div class="fb-actions"><button class="btn">Show best move</button><button class="btn">Retry move</button></div>
+    </div></div>
+    <div class="opening"><span id="bookBadge"></span>Opening: Bishop's Opening (C23)</div>
+    <div>
+      <h2>White to move</h2>
+      <div class="s" style="font-size:13px;opacity:.85">Threat if Black moved again: Nxh5 wins the queen.</div>
+    </div>
+  </aside>
+</div>
+<div class="mock-note">Mock B · static data, no engine</div>
+<script type="module">
+  import { renderBoard, renderEvalBar, renderHistory, badgeHTML } from './common.js';
+  const theme = { light: '#dee3e6', dark: '#8ca2ad', hl: 'rgba(155,199,0,.41)' };
+  renderBoard(document.getElementById('board'), {
+    fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4',
+    theme, lastMove: ['g8', 'f6'], selected: 'h5',
+    dots: ['g5', 'f5', 'g6', 'h4', 'h3', 'g4', 'f3', 'e2', 'd1', 'h6'], rings: ['f7', 'e5', 'h7'],
+    badges: [{ sq: 'f6', label: 'blunder' }],
+    arrows: [{ from: 'h5', to: 'f7', kind: 'best' }, { from: 'f6', to: 'h5', kind: 'threat' }, { from: 'b1', to: 'c3', kind: 'human' }],
+  });
+  renderEvalBar(document.getElementById('ev'), 'M1');
+  renderHistory(document.getElementById('hist'), [
+    { san: 'e4', label: 'book' }, { san: 'e5', label: 'book' }, { san: 'Bc4', label: 'book' },
+    { san: 'Nc6', label: 'book' }, { san: 'Qh5', label: 'inaccuracy' }, { san: 'Nf6', label: 'blunder' },
+  ], 5);
+  document.getElementById('fbBadge').innerHTML = badgeHTML('blunder', 26);
+  document.getElementById('bookBadge').innerHTML = badgeHTML('book', 18);
+</script>
+</body>
+</html>
