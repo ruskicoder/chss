@@ -177,11 +177,9 @@ Use the same `avatarView(persona, c.mood)` in the bot's player row so the two fa
 - The picker is a `radiogroup`: arrow keys move and select, Home and End jump, Space and Enter select. Each card is at least 64 px tall. The selected persona's bio shows under the grid and is linked with `aria-describedby`.
 - Persona colours are checked in the tests at 4.5:1 against the bubble background. Animations stop under `prefers-reduced-motion`.
 
-## Tone, and the no-real-people rule
+## Tone
 
-- The site is public. No persona may use, or be recognisable as, a real person: no real names, photos, likenesses, signature catchphrases or channel names of streamers, players or celebrities. The characters only nod to familiar chess-internet archetypes (the hype coach, the blitz speed demon, the challenge host, the grumpy club veteran, the calm teacher, the park hustler, the engine).
 - Bot pictures are drawn by human illustrators, never AI-generated, and credited in `bots.json` (`credits`). No photos, traced likenesses or existing characters.
 - Lines are friendly and PG. Teasing the move is fine ("you left that hanging"); insulting the person is not. chess is unsettling, but its menace is aimed at the king on the board: the execution metaphor is about the game, there are no threats of real harm, and no slurs.
-- chess nods to the "creepy coach bot" meme without copying anyone: no real person's name, look or catchphrase (in particular no glasses, goatee and red hoodie look).
 - No em dashes in lines or docs.
-- `test/persona.test.ts` has a small denylist of real names and catches em dashes. When adding lines, run `npx vitest run test/persona.test.ts` and keep at least 6 usable lines per case (8 for brilliant and blunder).
+- `test/persona.test.ts` catches em dashes. When adding lines, run `npx vitest run test/persona.test.ts` and keep at least 6 usable lines per case (8 for brilliant and blunder).

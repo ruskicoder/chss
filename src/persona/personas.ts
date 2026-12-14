@@ -1,6 +1,6 @@
 // The cast. Every value (names, titles, bios, styles, ratings, colours, pictures, credits, and
 // how each bot behaves and what it says) lives in bots/, checked and turned into this module by
-// scripts/vite-bots-plugin.mts. All characters are original. None of them is, or imitates, a real person.
+// scripts/vite-bots-plugin.mts.
 import bots, { profiles } from 'virtual:chss-bots';
 import type { BotProfile } from './profile';
 import type { BotStyleId, Persona } from './types';

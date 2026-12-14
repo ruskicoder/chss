@@ -9,7 +9,7 @@ Licence: GPL-3.0 (see `LICENSE`). Third-party licences: see `NOTICE.md`.
 ## Using it
 
 - **Play tab.** Choose *Play vs bot* or *Manual (both sides)*. In Bot mode pick an opponent, your colour (from the next new game), the bot style and the rating (600 to 2600; typed values are clamped).
-  - *Opponents.* Eight original characters, each with a style, a rating and its own commentary in a chat bubble beside the bot's name. Their names, ratings, colours and pictures are set in `bots/bots.json` (see [Changing the bots](#changing-the-bots)). Picking one sets the style and rating; you can still change them by hand.
+  - *Opponents.* Bot characters, each with a style, a rating and its own commentary in a chat bubble beside the bot's name. Their names, ratings, colours and pictures are set in `bots/bots.json` (see [Changing the bots](#changing-the-bots)). Picking one sets the style and rating; you can still change them by hand.
   - *chess* is the default opponent. It opens with gambits (1.e4 and the Vienna Gambit, the Fantasy Variation against the Caro-Kann; the Stafford and Englund Gambits as Black), then always plays the most forcing move Stockfish rates within a pawn of the best: checks, captures, sacrifices (rooks first) and pawn storms at your king. It never trades down when it can keep attacking and avoids repeating positions. It comments on every move. Blunder once and its face changes: it plays at full strength until the game ends.
   - *Human*: plays like a real player at that rating, mistakes included.
   - *Balanced*: human-like candidate moves, Stockfish picks the strongest.

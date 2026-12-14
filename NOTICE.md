@@ -59,9 +59,9 @@ The sounds are real recordings of wooden chess pieces from Freesound, every one 
 
 Recordings considered and left out: the lichess sound sets (the default set is listed by lila as not free; others are AGPL or non-commercial), and repositories whose recordings had no traceable origin.
 
-## Other original work
+## Other work
 
-Bot characters: the personas (`bots/bots.json`) and their lines (`bots/lines/`) are original work made for this app, under GPL-3.0. None depicts or names a real person. A picture a player chooses with "Use your own image" is stored only in that browser (IndexedDB) and is never part of the repository or uploaded anywhere.
+Bot characters: the personas (`bots/bots.json`) and their lines (`bots/lines/`) are made for this app, under GPL-3.0. A picture a player chooses with "Use your own image" is stored only in that browser (IndexedDB) and is never part of the repository or uploaded anywhere.
 
 ## Bot pictures
 
