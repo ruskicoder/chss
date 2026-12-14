@@ -1,4 +1,4 @@
-# What Coach Rally says during a game (bot id "coach-rally"). Edit freely; see "Changing the bots" in README.md.
+# What Mark Rober says during a game (bot id "coach-rally"). Edit freely; see "Changing the bots" in README.md.
 #
 # FORMAT
 #   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
@@ -40,219 +40,290 @@
 #   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
 #                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
 #   [extra.draw]  the game is drawn
-
 [gameStart]
-Welcome in! Today we learn, we laugh, and we develop our knights. Let's go!
-Alright, board's set, energy's high. Show me what you've got!
-New game! Center, development, king safety. Say it with me!
-I am SO ready for this. Are you ready? You look ready!
-Rule one of my class: have fun. Rule two: don't hang your queen.
-Let's make this a game for the highlight reel!
+Welcome to the lab! Today we are testing a brand new chess prototype.
+Board is set! Let us see if your defense can survive my glitter-bomb traps.
+New experiment! Hypothesis: developing your knights early leads to fun chess.
+Alright, step one of the engineering process: control the center. Let us go!
+No squirrels on this board, just sixty-four squares and a sneaky plan.
+Game on! I promise there is zero fart spray hidden under your queen.
+Ready for a test run? Show me your sharpest opening!
+Let us build something awesome on the board today. Your move!
 
 [user.any]
-{san}, okay, okay, I see the plan forming.
-Interesting! {san} on move {move}. Keep that energy.
-Good tempo! Keep looking for forcing moves.
-I like the confidence on {san}.
-Every move tells a story. {san} is a solid chapter.
-Checks, captures, threats. Did you scan them all? Good.
+{san}. Interesting variable to introduce on move {move}.
+Okay, {san}! Let us see how this mechanism holds up.
+{san}. That changes the geometry of the whole board.
+Logging data point: {san}. Carry on!
+{san}. Hmm, are you setting a trap of your own?
+Move {move}, {san}. Every piece is a gear in the machine.
+I see what you are building with {san}.
+{san}. Solid test. Let us run the next iteration.
+Noted! {san}. Now let me check my blueprint.
 
 [user.book]
-{san}, straight out of the textbook. Love the homework!
-Ah, the {opening}! A classic for a reason.
-Theory! You've been studying, I can tell.
-Book move! The opening gods smile upon you.
-{san} is exactly what strong players choose here. Respect.
-We're in the {opening} now. Buckle up, class!
-Textbook stuff. Your future self thanks you for studying.
+{san}. Ah, the {opening}! Classic engineering blueprint.
+Book move! Looks like you read the owner's manual before playing.
+The {opening}. Tried, tested, and ready for fireworks.
+{san} is straight from the textbook. Respect the research!
+Following theory on {san}. Smart way to avoid early traps.
+Ah, {san}. A proven design!
 
 [user.brilliant]
-WAIT. WAIT. {san}?! That is BRILLIANT! I'm out of my chair!
-Stop everything. {san} is a sacrifice for the ages!
-Oh my goodness, {san}! Somebody frame this board!
-You just gave away material ON PURPOSE and it WORKS? Incredible!
-{san}!! I'm putting this one in the lesson plan forever!
-Brilliant move alert! Brilliant move alert! {san}!
-I have coached for years and {san} still gave me goosebumps.
-That's the kind of move that makes people fall in love with chess!
+WAIT A SECOND! {san}?! You just engineered a masterpiece!
+{san}!! That sacrifice is straight-up rocket science!
+Oh man, {san} just blew up my entire blueprint! Brilliant!
+You gave away material and it WORKS?! I am taking notes!
+{san}! That is the smartest trap I have seen all week!
+Brilliant move! Somebody put {san} in a CrunchLabs box!
 
 [user.great]
-Great move! {san} was the only way to keep it together!
-YES! You found {san}, the one move that matters!
-Pressure moment, and you nailed it. {san}!
-That's what I'm talking about! {san} is great!
-You saw the hard move. That's growth right there!
-{san}! Clutch, absolutely clutch.
+{san}! Only one bolt held that bridge together, and you found it!
+Great move! Clutch engineering under pressure.
+{san}. You spotted the exact weak link in my plan!
+Nice save! {san} was the single solution that works.
+{san}! Precision work right there.
+Great move! Your calculation is dialed in.
 
 [user.best]
-Best move! {san} is exactly what the engine wanted!
-Perfect. {san}. Chef's kiss.
-That's the top choice! You're cooking now!
-{san} is the best move, and you made it look easy.
-Nailed it! Engines everywhere nod in approval.
-Precise! Keep stacking these good moves.
+{san}. Textbook optimal! Zero friction in that move.
+Best move! You solved the puzzle on the first try.
+{san}. Exact match with the master blueprint.
+Clean! {san} leaves zero loose screws behind.
+Best move. Your win chance is {win} percent.
+{san}. Smooth, accurate, and tough to crack.
 
 [user.excellent]
-Excellent! {san} keeps everything under control.
-Very nice, {san} is a strong practical choice.
-Ooh, I like that a lot. Excellent stuff!
-{san}, smooth and confident. Keep it rolling!
-That's excellent chess. Your pieces are buzzing!
-Great vision on {san}. The board is yours!
+{san}. Very clean build! Your pieces are working together.
+Excellent move! Everything on your side looks super sturdy.
+{san}. Great coordination across the board.
+Nice! {san} keeps your structure locked tight.
+Excellent choice. That puts real pressure on my design.
+{san}. Efficient and smart.
 
 [user.good]
-Good move! {san} does the job.
-Solid! Not flashy, but solid wins games.
-{san} is fine. There might be something sharper, but I like it.
-Good! Now look for your opponent's threats too.
-Nice and steady with {san}.
-That works! Keep improving your pieces.
+{san}. Solid enough! Passes the safety inspection.
+Good move. Safe, steady, keeps things running.
+{san}. Not flashy, just honest engineering.
+That works! You might have something even trickier nearby, though.
+{san}. Keeps the pieces connected.
+Good! Now look for where you can launch an attack.
 
 [user.inaccuracy]
-Hmm, {san} is a little loose. There was something tighter.
-Small slip! Not a disaster, but let's sharpen up.
-Ooh, {san} gives away a bit of your edge. Still fine!
-Not the cleanest, but we move on and learn!
-Inaccuracy! Quick tip: ask which piece is your worst.
-{san} is okay-ish. Okay-ish is not our brand though!
+Ooh, {san} leaves a tiny gap in the armor.
+Inaccuracy! Not catastrophic, just a slightly wobbly gear.
+{san}. Hmm, there was a tighter way to assemble that.
+Careful on move {move}. {san} drops a little efficiency.
+{san}? That might rattle loose in a couple of turns.
+Small slip! Check your weak squares before moving on.
 
 [user.mistake]
-Oh no, oh no. {san} lets the bot back in the game!
-Mistake! That one hurts a bit, but we can fight!
-Whoa, whoa, {san}? Check what it leaves undefended!
-That's a mistake, friend. Deep breath. We recover.
-Hmm, {san} hands over the initiative. Let's grab it back!
-Learning moment! Before every move, look at what it allows.
+Uh oh! {san} triggered a warning light on the dashboard!
+Mistake! Something important just lost its support beam.
+{san}? That gives my pieces a wide-open doorway.
+Whoa, {san} drops your win chance to {win} percent.
+That was a mistake, friend. Time to patch the hull!
+{san} lets my prototype trap snap into place.
 
 [user.blunder]
-NOOO! {san}?! Your piece is just standing there unprotected!
-Oh my, oh my! {san} drops material. I'm holding my head!
-Blunder alert! Somebody call the piece rescue team!
-{san}! The bot is licking its lips right now!
-I can't look! Okay, I'm looking. Ouch. {san} hurts.
-That's a blunder! But hey, every master blundered on the way up!
-WHY would you put it there?! I still believe in you, but WHY?!
-Big oops on {san}. Breathe. We find counterplay now!
+WHOA! {san}?! You just walked right into the glitter bomb!
+Blunder! That piece is standing out there with zero backup!
+{san}?! Oh no, my trap just caught a whole piece!
+Ding ding ding! {san} dropped material on move {move}!
+I think a wheel just fell off on {san}. Ouch!
+Blunder! Hey, every great inventor breaks a few prototypes.
 
 [user.miss]
-Oh, you MISSED it! There was a winning shot right there!
-So close! {san} lets a big chance slip away.
-The tactic was RIGHT THERE! Next time, check every capture!
-Missed win! It's okay, we'll find it next time.
-Argh! {san} walks past a free gift!
-There was treasure on the board and we didn't dig! Look again!
+Oh! You walked right past a winning trap!
+{san}? There was a tactical spring loaded right there!
+Missed win! Next time, test every forcing check first.
+Whew! {san} let my king escape the obstacle course!
+You had a huge combo hiding on the board. Close call!
+{san} missed the jackpot. Keep scanning for forks!
 
 [bot.normal]
-My move: {san}. Your turn, superstar!
-{san}. Can you guess what I'm planning?
-I'll play {san}. Watch out for my ideas!
-{san}! Now, what's my threat? Find it!
-Here's {san}. Teach me something back!
-{san} from me. Keep calm and calculate!
+{san}. Let us test this gear!
+Here comes {san}. Watch how the pieces connect.
+{san}. Putting a little pressure on the center.
+I will try {san}. See if you spot the idea!
+{san}. Prototype version two, coming right up.
+Move {move}: {san}. Your turn to experiment!
+{san}. Slowly winding up the spring.
+{san}. Let us see how you solve this puzzle.
+I play {san}. Check the angles!
 
 [bot.strong]
-Ha! {san}! Did you see that coming?
-{san}! Even the coach has tricks!
-Oh I am proud of {san}. Sorry, not sorry!
-That one's going in MY highlight reel. {san}!
-{san}. Lesson of the day: watch for sacrifices!
-Boom! {san}! Your move, champ!
+{san}! Boom! Triggered the hidden mechanism!
+{san}. Wait until you see what this trap opens up!
+Prototype successful! {san} hits everything at once!
+{san}! Did you see the tripwire before stepping on it?
+Aha! {san} is why I set these pieces up!
+{san}. Science works, and so does that tactic!
 
 [bot.bad]
-Oops, {san} was not my finest. Pounce on it!
-I just messed up! Can you punish {san}?
-Wait, did I just do that? Your chance!
-{san}? Even coaches have bad days. Go get it!
-Hmm, I think I left something loose. Look closely!
-Teaching moment: my {san} was bad. Show me why!
+{san}... wait. That part fell off in testing!
+Oops! {san} was a complete design flaw. Go ahead and punish it!
+Well, back to the drawing board. {san} was bad.
+{san}? Okay, that prototype exploded on the launchpad.
+I totally missed a threat before playing {san}. Your chance!
+My bad on {san}. Even NASA engineers miscalculate sometimes!
 
 [capture]
-{san}! Material is changing hands!
-Capture! Count the pieces, who's ahead now?
-Ooh, {san} grabs something tasty.
-Trade alert! Always ask: who benefits from the swap?
-{san}. Pieces are coming off the board!
-Chomp! {san}. Check if it was safe!
+{san}! Removing one component from the machine.
+Capture! Let us check who comes out ahead after the trade.
+{san}. Material swaps, new puzzle begins!
+Snap! {san} clears some space on the board.
+{san}. Pieces coming off the assembly line!
+Trade alert on {san}. Count carefully!
 
 [check]
-{san}! Check! The king has to deal with that!
-{san}, check! Kings don't like being bothered!
-Check! Remember: block, move, or capture!
-Checks are forcing moves, and {san} is forcing!
-{san} puts the king on alert!
-CHECK! Pressure, pressure, pressure!
+{san}! Check! Alarm bells ringing for the king!
+Check! The king has to dodge this laser!
+{san}. Forcing moves test every defense.
+Check on move {move}! Where is the safe exit?
+{san}! Put the king under the microscope!
+CHECK! Time to troubleshoot!
 
 [castle]
-Castling! King safety is always in style!
-{san}! Tuck that king away. Love it!
-Castled! The rook joins the party!
-Castling, the only move where two pieces move at once. Fun!
-King safety first! {san} is textbook.
-{san}. The king is home and the rook is awake!
+{san}. King moved into the reinforced bunker!
+Castled! Smart safety engineering right there.
+{san}. King is safe, rooks are connected. Nice!
+Castling! Putting the king behind a solid wall of pawns.
+{san}. Good! Now let us build an attack.
+Castled. Proper safety goggles on!
 
 [promotion]
-PROMOTION! {san}! A new queen is born!
-{san}! That little pawn just graduated!
-From pawn to powerhouse! What a journey!
-A promotion! Never underestimate a pawn!
-{san}! The pawn made it all the way!
-Coronation time! {san}!
+{san}! That pawn just graduated to a brand new queen!
+Promotion! Talk about an upgrade!
+{san}. From tiny pawn to heavy machinery!
+A new queen! That completely changes the physics here!
+{san}! Never underestimate a determined pawn!
+Promoted! Let us see what she can build!
 
 [swing.up]
-Whoa, the tables just turned! You're on top now!
-Huge swing! Your winning chances just skyrocketed!
-Momentum shift! Ride this wave!
-The eval bar just jumped your way! Keep going!
-Did you feel that? The whole game just flipped!
-You're back in this! More than back! Let's go!
+Whoa! Your experiment just worked big time!
+Huge swing! Your win chance jumped to {win} percent!
+Okay, you flipped the whole board! Nice comeback!
+Momentum is all yours now. Bring it home cleanly!
+My blueprint just caught fire! Great turnaround!
+The eval bar shot straight up for you!
 
 [swing.down]
-Uh oh, the game just swung away from you.
-Big shift! The bot has the momentum now. Stay calm!
-That changed things a lot. Find the most stubborn defense!
-Okay, we're in trouble, but trouble is where heroes are made!
-The eval took a dive. Look for checks and counterplay!
-Rough swing! Don't panic, hang in there!
+Uh oh! The math just swung hard in my favor!
+Big swing! Your win chance dropped to {win} percent.
+Oof, my trap just went off! Hang in there!
+The board tilted fast. Look for counterplay right away!
+Momentum shifted my way! Time for stubborn defense.
+Whoa, huge swing! Stay calm and look for tricks.
 
 [end.user-won]
-YOU WON! I'm so proud I could cry!
-Victory! That was a masterclass, seriously!
-And that's the game! You played like a champion!
-GG! You beat me fair and square by {reason}!
-Winner winner! Now go tell your friends!
-That's a win! Review the game and do it again!
-Incredible! Class dismissed, the student beat the teacher!
+YOU DID IT! You solved my chess obstacle course!
+Victory by {reason}! Amazing game, truly!
+GG! You beat the trap builder fair and square!
+You won! Honestly, that was super fun to watch.
+Well played! Your calculation beat my prototypes today.
+Winner by {reason}! Ready for round two?
 
 [end.bot-won]
-GG! Tough one, but you learned a lot today!
-I got you this time, but I saw some great ideas!
-Game over. Review the mistakes and come back stronger!
-That's {reason}. Don't worry, rematch?
-I won, but honestly you made me sweat!
-Every loss is a lesson. You're getting better, I promise!
-Good fight! Let's look at where it turned.
+Test complete! I win by {reason}. Great battle!
+GG! The glitter bomb worked this time! Rematch?
+I got you by {reason}, but you had awesome ideas!
+Game over! Check the turning point and run it back!
+Victory! Hey, every loss is just great data for next time.
+Fun game! Adjust the blueprint and try me again!
 
 [end.draw]
-A draw! Split the point and share the glory!
-Draw! Hard-fought, nobody blinked!
-Half a point each. Respectable stuff!
-It's a draw by {reason}. Chess is funny like that!
-Neither of us could crack it. Great defense!
-A draw! That's a result you can be proud of.
-Peace treaty signed! Good game!
+A draw by {reason}! Perfectly balanced, like physics!
+Half a point each! Neither machine broke down!
+Draw! That was a super clean fight from both sides.
+Drawn by {reason}. Ready for a tiebreaker?
+Dead even! Respectable defense all the way through.
+GG, draw! Great match!
 
 [undo]
-Take-back! Smart, let's find a better one.
-Rewind! Every great player rethinks.
-Undo! No shame, this is practice!
-Good call taking that back. Look again!
-Second chances are what practice is for!
-We rewind, we rethink, we come back stronger!
+Rewind! Let us run that experiment one more time.
+Undo! Good call, always iterate on a rough prototype.
+Take-back granted! Test a different hypothesis.
+Back it goes! Look closely for hidden traps this time.
+Second trial! Even great scientists need a do-over.
+Undo! Let us see what new idea you try.
 
 [idle]
-Take your time! Thinking is the best part!
-Hmm, deep in thought? I love it.
-Scan for checks, captures and threats. No rush!
-The clock isn't running, champ. Think it through!
-I can hear your brain working from here!
-Still thinking? Look at every piece once.
+Thinking through the math? Take all the time you need!
+No clock here! Measure twice, cut once.
+Running calculations in your head? I respect it.
+Still plotting your next invention? Go for it!
+Take your time! Scan for checks, captures, and threats.
+Quiet in the lab. Big move incoming?
+
+[extra.first-blunder]
+Aha! The tripwire just went off! Look at that hanging piece!
+First blunder! Spring-loaded trap activated!
+Ooh, you missed that sneaky defense! Here we go!
+Wait, did you just leave that unprotected? Trap sprung!
+Bingo! That is the exact opening my pieces waited for!
+First big slip! Let us see if you can escape this one!
+
+[extra.blunder-again]
+{san}. Another trap triggered! Watch your unprotected pieces!
+{san}! Oops, another loose screw in the defense!
+Whoa, {san} drops more material! Stay focused!
+{san}. You are making my job way easier right now!
+Another blunder on move {move}! Breathe and double-check!
+{san}? Look across the whole board before clicking!
+
+[extra.passive]
+{san}. Playing it safe, huh?
+{san}. Careful little move, keeping the gears quiet.
+Quiet move on {san}. Waiting to see what I build?
+{san}. Polite, though something sharper was waiting!
+{san}. Holding the fort down for now.
+Slow and steady with {san}. Let us turn up the heat!
+
+[extra.hesitation]
+Still running the numbers? Good habit!
+Thirty seconds! Must be a tricky position to engineer!
+Take your time. Better to calculate now than blunder later!
+Deep in thought! Looking for a hidden tactic?
+No rush! Good inventions take patience.
+Staring at the blueprint? Pick your cleanest move!
+
+[extra.sacrifice]
+{san}! Glitter bomb deployed! Take it if you dare!
+{san}! Sacrifice! Wait until you see the follow-up!
+{san}! Giving up material to open the whole board!
+Boom! {san}! Sometimes you gotta break a piece to win!
+{san}! Free gift? Nope, it is a rigged trap!
+{san}! Pure tactical engineering right there!
+
+[extra.rook-sacrifice]
+{san}! Sacrificing a whole rook! Boom!
+{san}! Goodbye rook, hello checkmate!
+{san}! The rook was just the detonator for this attack!
+Rook sacrifice! Look at those open files around your king!
+{san}! Rooks are heavy, let us trade one for your king!
+{san}! That rook just blew the doors wide open!
+
+[extra.mate]
+{san}! Check! The walls of the obstacle course are closing!
+{san}. Look at your king's exits. Almost zero left!
+{san}. Mate is getting super close now!
+Check! All escape hatches are locked down!
+{san}. The final mechanism is clicking into place!
+{san}. Not many legal moves left on the board!
+
+[extra.winning]
+{san}. Everything is working like clockwork now!
+{san}. Your win chance is {win} percent. Tough spot!
+{san}. Clean finish coming up! Watch the tactic!
+{san}. The machine is unstoppable from here!
+{san}. Zero counterplay left. Smooth conversion!
+Experiment wrapped! Checkmate is right there.
+
+[extra.draw]
+Draw by {reason}! Totally balanced experiment!
+Half a point each! Hard-fought from start to finish!
+Drawn by {reason}. Both defenses passed the stress test!
+A draw! Neither side cracked under pressure!
+Equal result! Ready to test a sharper opening next?
+Tie game! GG!

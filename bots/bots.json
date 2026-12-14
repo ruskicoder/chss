@@ -1,17 +1,21 @@
 [
   {
     "id": "chess",
-    "name": "chess",
-    "title": "Every game is an execution.",
-    "bio": "A ruthless, unblinking bot that treats every game like a public execution. Sharp gambits, rook sacrifices and a mating net over a clean endgame, every time, and it never takes a draw.",
+    "name": "Evil Levy",
+    "title": "Sacrifice the rook. Every time.",
+    "bio": "A wide-eyed chess teacher in a red hoodie until you make one mistake. Sharp gambits, ruthless rook sacrifices and zero mercy once the smile freezes.",
     "style": "human",
-    "rating": 1800,
-    "color": "#a9c23f",
+    "rating": 2400,
+    "color": "#ff7b72",
     "avatar": "",
     "avatarEvil": "",
     "credits": "",
     "talk": "every move",
-    "moods": { "evilAt": 15, "uneasyBelow": 40, "uneasyFromMove": 25 },
+    "moods": {
+      "evilAt": 15,
+      "uneasyBelow": 40,
+      "uneasyFromMove": 25
+    },
     "fullStrengthAfterBlunder": true,
     "forcing": {
       "margin": 1.0,
@@ -20,7 +24,10 @@
       "notLosingFrom": -0.5,
       "depth": 12,
       "lines": 5,
-      "think": [0.6, 1.8],
+      "think": [
+        0.6,
+        1.8
+      ],
       "weights": {
         "check": 3,
         "capture": 2,
@@ -34,92 +41,186 @@
       }
     },
     "repertoire": "chess.txt",
-    "info": "Gambits and forcing moves: always the most violent move within a pawn of the best. One blunder and it plays at full strength until the game ends.",
+    "info": "2400 Elo gambit hunter: always picks the sharpest move within a pawn of the best. Hang one piece and the eyes go dark at full engine strength.",
     "tag": "Gambits",
-    "extraLines": { "mateAt": 10, "winningAt": 30 }
+    "extraLines": {
+      "mateAt": 10,
+      "winningAt": 30
+    }
+  },
+  {
+    "id": "captain-confetti",
+    "name": "xQc",
+    "title": "Wooden shield specialist",
+    "bio": "Fast-talking chaos gremlin who premoves openings at lightning speed, defends with the legendary wooden shield and accuses every tactic of stream sniping.",
+    "style": "speed",
+    "rating": 900,
+    "color": "#f06bb4",
+    "avatar": "",
+    "credits": "",
+    "talk": "every move",
+    "repertoire": "xqc.txt",
+    "info": "900 Elo speed demon: premoves wild openings like the Wayward Queen, grabs every free pawn and panics loudly when tactics hit.",
+    "tag": "Chaos",
+    "extraLines": {
+      "mateAt": 10,
+      "winningAt": 30
+    }
   },
   {
     "id": "coach-rally",
-    "name": "Coach Rally",
-    "title": "Hype coach",
-    "bio": "Loud, loving and allergic to hanging pieces. Cheers every good move and panics at every blunder, all in the name of teaching.",
+    "name": "Mark Rober",
+    "title": "Engineering chess traps",
+    "bio": "Former NASA engineer building chess traps like glitter bombs. Loves clever mechanisms, tests wild prototypes and breaks down every blunder with science.",
     "style": "human",
     "rating": 1200,
     "color": "#f08a24",
     "avatar": "",
     "credits": "",
-    "talk": "1 in 3"
-  },
-  {
-    "id": "flick",
-    "name": "Flick",
-    "title": "Blitz specialist",
-    "bio": "Moves before you finish blinking. Casual, a bit smug, and secretly impressed when you find something good.",
-    "style": "speed",
-    "rating": 2500,
-    "color": "#3fc1e8",
-    "avatar": "",
-    "credits": "",
-    "talk": "1 in 3"
-  },
-  {
-    "id": "captain-confetti",
-    "name": "Captain Confetti",
-    "title": "Challenge host",
-    "bio": "Every game is a stunt and every good move wins an imaginary prize. Bring your best, the confetti cannons are loaded.",
-    "style": "balanced",
-    "rating": 900,
-    "color": "#f06bb4",
-    "avatar": "",
-    "credits": "",
-    "talk": "1 in 3"
-  },
-  {
-    "id": "old-bertram",
-    "name": "Old Bertram",
-    "title": "Club veteran",
-    "bio": "Fifty years at the local club and still grumbling about modern openings. Underneath the tweed, a soft heart.",
-    "style": "human",
-    "rating": 1700,
-    "color": "#c9a273",
-    "avatar": "",
-    "credits": "",
-    "talk": "1 in 3"
+    "talk": "1 in 2",
+    "repertoire": "mark-rober.txt",
+    "info": "1200 Elo builder: plays logical, structured chess with spring-loaded opening traps like the Evans Gambit and Knight Attack.",
+    "tag": "Traps",
+    "extraLines": {
+      "mateAt": 10,
+      "winningAt": 30
+    }
   },
   {
     "id": "sensei-juniper",
-    "name": "Sensei Juniper",
-    "title": "Calm teacher",
-    "bio": "Patient and kind. Explains the idea behind each move and praises good play without fuss.",
-    "style": "balanced",
-    "rating": 1500,
+    "name": "Botez Sisters",
+    "title": "Queens of the Botez Gambit",
+    "bio": "Alexandra and Andrea co-piloting one board with chaotic sibling banter. Sharp tactics when focused, and legendary Botez Gambits whenever someone gets distracted.",
+    "style": "human",
+    "rating": 1650,
     "color": "#a593e0",
     "avatar": "",
     "credits": "",
-    "talk": "1 in 3"
+    "talk": "1 in 2",
+    "repertoire": "botez-sisters.txt",
+    "info": "1650 Elo duo: opens with sharp lines like the Scotch and French Defense, mixes real tactics with sibling banter and occasional Botez Gambits.",
+    "tag": "Duo",
+    "extraLines": {
+      "mateAt": 10,
+      "winningAt": 30
+    }
   },
   {
     "id": "park-bench-pat",
-    "name": "Park Bench Pat",
-    "title": "Park hustler",
-    "bio": "Twenty years on the same bench, a pigeon audience and endless cheeky banter. Never mean, always grinning.",
+    "name": "Anna Cramling",
+    "title": "Creator of the Cow Opening",
+    "bio": "Cheerful Woman FIDE Master who loves the Cow Opening, bold attacks and positive vibes. Always smiling, even while steering you into a tricky tactical net.",
     "style": "human",
-    "rating": 1900,
+    "rating": 2100,
     "color": "#e6b422",
     "avatar": "",
     "credits": "",
-    "talk": "1 in 3"
+    "talk": "1 in 2",
+    "repertoire": "anna-cramling.txt",
+    "info": "2100 Elo Woman FIDE Master: starts with the Cow Opening as White, keeps things super friendly and turns tricky positions into sharp tactical fights.",
+    "tag": "The Cow",
+    "extraLines": {
+      "mateAt": 10,
+      "winningAt": 30
+    }
+  },
+  {
+    "id": "old-bertram",
+    "name": "Eric Rosen",
+    "title": "Oh no, my queen!",
+    "bio": "Soft-spoken International Master who sets devious opening traps with a gentle smile. Offers suspiciously free pieces and whispers 'oh no, my queen' before checkmate.",
+    "style": "human",
+    "rating": 2250,
+    "color": "#c9a273",
+    "avatar": "",
+    "credits": "",
+    "talk": "1 in 2",
+    "forcing": {
+      "margin": 0.7,
+      "winningFrom": 2.0,
+      "notLosingFrom": -0.5,
+      "depth": 12,
+      "lines": 5,
+      "think": [
+        0.5,
+        1.5
+      ],
+      "weights": {
+        "check": 2,
+        "capture": 1,
+        "sacrifice": 3,
+        "rookSacrifice": 2,
+        "kingZone": 2,
+        "pawnStorm": 1,
+        "quietRetreat": -1,
+        "simplifyingTrade": -2,
+        "closerToKing": 1
+      }
+    },
+    "repertoire": "eric-rosen.txt",
+    "info": "2250 Elo trap artist: opens with the London System, Stafford Gambit and Albin Countergambit, hunting for sneaky sacrifices over quiet trades.",
+    "tag": "Traps",
+    "extraLines": {
+      "mateAt": 10,
+      "winningAt": 30
+    }
+  },
+  {
+    "id": "flick",
+    "name": "Hikaru",
+    "title": "Blitz grandmaster",
+    "bio": "Moves faster than you can blink and calculates ten moves while looking at the ceiling. Casual until you blunder, then god mode turns on.",
+    "style": "speed",
+    "rating": 2600,
+    "color": "#3fc1e8",
+    "avatar": "",
+    "credits": "",
+    "talk": "every move",
+    "fullStrengthAfterBlunder": true,
+    "repertoire": "hikaru.txt",
+    "info": "2600 Elo speed specialist: plays instantly with tricky blitz openings. Make one blunder and full engine god mode turns on.",
+    "tag": "Blitz",
+    "extraLines": {
+      "mateAt": 10,
+      "winningAt": 30
+    }
   },
   {
     "id": "the-machine",
-    "name": "The Machine",
-    "title": "Engine",
-    "bio": "Full strength, zero small talk. Speaks in short status lines and calculates everything, including its greetings.",
+    "name": "Magnus Carlsen",
+    "title": "Five-time World Champion",
+    "bio": "Calm, deadly and relentlessly practical. Plays offbeat sidelines to dodge your prep, then squeezes tiny endgame advantages out of thin air until you break.",
     "style": "god",
     "rating": 2600,
     "color": "#8fa3b5",
     "avatar": "",
     "credits": "",
-    "talk": "1 in 3"
+    "talk": "1 in 3",
+    "repertoire": "magnus.txt",
+    "info": "Full engine strength: plays practical openings like the Catalan and Sveshnikov, then grinds even positions into effortless endgame wins.",
+    "tag": "Endgames",
+    "extraLines": {
+      "mateAt": 10,
+      "winningAt": 30
+    }
+  },
+  {
+    "id": "stockfish",
+    "name": "Stockfish",
+    "title": "Full-strength engine",
+    "bio": "Pure silicon calculation at maximum depth. Zero human flaws, zero mercy and zero emotion, evaluating every square down to the final endgame tablebase.",
+    "style": "god",
+    "rating": 2600,
+    "color": "#7cd992",
+    "avatar": "",
+    "credits": "",
+    "talk": "1 in 3",
+    "repertoire": "",
+    "info": "Maximum engine depth: plays pure Stockfish moves from move one with zero artificial blunders, zero mercy and clinical evaluation logs.",
+    "tag": "Engine",
+    "extraLines": {
+      "mateAt": 10,
+      "winningAt": 30
+    }
   }
 ]

@@ -1,4 +1,4 @@
-# chess's opening repertoire, read by the build. See "Changing the bots" in README.md.
+# Evil Levy's opening repertoire, read by the build. See "Changing the bots" in README.md.
 #
 # FORMAT
 #   One line per position: the moves so far, then ->, then the bot's reply.
@@ -11,19 +11,36 @@
 #   leaves the repertoire as soon as the game does. It plays from here only in its own style
 #   (the style in bots/bots.json), and never once it plays at full strength.
 #   Every move must be legal; the build stops and names the line if one is not.
-
-# As White: 1.e4; the Vienna Gambit against 1...e5; the Fantasy Variation against the Caro-Kann.
+# As White: King's Pawn (1.e4)
 -> e4
+
+# Vienna Game & Vienna Gambit against 1...e5
 e4 e5 -> Nc3
 e4 e5 Nc3 Nf6 -> f4
 e4 e5 Nc3 Nc6 -> f4
+
+# Caro-Kann Defense: Fantasy Variation
 e4 c6 -> d4
 e4 c6 d4 d5 -> f3
 
-# As Black: 1...e5 and the Stafford Gambit against 1.e4; the Englund Gambit against 1.d4.
+# Sicilian Defense: Closed Sicilian / Grand Prix Attack
+e4 c5 -> Nc3
+e4 c5 Nc3 Nc6 -> f4
+e4 c5 Nc3 d6 -> f4
+
+# Scandinavian Defense: Main Line capture
+e4 d5 -> exd5
+
+# As Black: Petrov's Defense into the Stafford Gambit against 1.e4
 e4 -> e5
 e4 e5 Nf3 -> Nf6
 e4 e5 Nf3 Nf6 Nxe5 -> Nc6
+
+# As Black: Englund Gambit against 1.d4
 d4 -> e5
 d4 e5 dxe5 -> Nc6
 d4 e5 dxe5 Nc6 Nf3 -> Qe7
+
+# As Black: Reversed Sicilian against English Opening (1.c4) and Reti (1.Nf3)
+c4 -> e5
+Nf3 -> d5

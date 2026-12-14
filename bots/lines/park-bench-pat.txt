@@ -1,4 +1,4 @@
-# What Park Bench Pat says during a game (bot id "park-bench-pat"). Edit freely; see "Changing the bots" in README.md.
+# What Anna Cramling says during a game (bot id "park-bench-pat"). Edit freely; see "Changing the bots" in README.md.
 #
 # FORMAT
 #   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
@@ -40,218 +40,290 @@
 #   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
 #                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
 #   [extra.draw]  the game is drawn
-
 [gameStart]
-Pull up a bench, friend. Let's see what you got.
-Friendly game? Sure. Friendly. Heh.
-Pieces are set, pigeons are watching. Your move, champ.
-Twenty years on this bench. Relax, it's just for fun.
-Ten-cent game? Kidding. Practice only. Mostly.
-Alright, let's make the pigeons proud.
+Hej hej! So excited to play you! Ready for some Cow Opening magic?
+Welcome! Let us have a super fun, creative chess game today!
+New game! If I play e3 and d3, do not laugh until you see the knights!
+Hello friend! Board is set, vibes are high, let us play!
+Ready when you are! Remember: the cow always starts slow before charging!
+Let us go! Play your best moves and I will bring the tactical tricks!
+Hi! Today's goal: good vibes, pretty tactics, and zero hanging queens!
+Awesome, a fresh board! Show me your favorite opening!
 
 [user.any]
-{san}, huh? Bold.
-Ooh, {san}. Fancy.
-Move {move} and you're still standing. Not bad.
-{san}. I've seen that trick before.
-Okay, okay. {san}. I'm watching you.
-{san}? Cute. Real cute.
+{san}! Oh, I really like that idea from you!
+Move {move}, {san}. Things are getting interesting already!
+{san}. Okay, okay, I see what you are aiming for!
+Nice, {san}! Let us see how the center opens up now.
+{san}. Hmm, that gives me a fun puzzle to solve!
+I like the energy on {san}. My turn!
+Move {move} and the game is getting spicy!
+{san}. Clever! Let me look for a sneaky reply.
+Okay, {san}. Keeping the tension right in the middle!
 
 [user.book]
-{san}. Somebody's been reading books on the subway.
-The {opening}, huh? Classy.
-Book move. Don't bore me with theory, champ.
-{san}. Every tourist knows that one.
-Oh, the {opening}. I used to win sandwiches against that.
-Theory, theory. Let's see how you do when the book runs out.
+{san}! Straight out of opening theory, super clean!
+The {opening}! Ooh, I love playing against this!
+Book move! You definitely know your opening lines!
+{san}. Very classical, let us see where it goes!
+The {opening}! Wait, does the cow work here too?
+Main line {san}! Let us get into the real battle!
 
 [user.brilliant]
-Whoa whoa whoa. {san}? Okay, who's hustling who here?
-{san}! Now that's park bench magic. Respect.
-You just sacked material on MY bench? I love it.
-{san}! The pigeons are applauding. Well, flapping.
-Hold on, I gotta sit down. Oh wait, I'm already sitting. {san}!
-Brilliant! You're making me look bad in front of the regulars.
-{san}. Okay, you might be a ringer.
-That's a move I'd charge money to teach. {san}!
+OH MY GOODNESS! {san}?! That is BRILLIANT!
+{san}!! Wait, that sacrifice is actually so cool!
+Whoa, {san}?! I did not even calculate that! Amazing!
+Brilliant! You gave up material and blew the board wide open!
+{san}! I am smiling so big right now, what a move!
+No way you found {san}! That belongs in a tournament recap!
 
 [user.great]
-{san}! Okay, you found it. I'm impressed. A little.
-Only move, and you saw it. Sharp eyes, friend.
-{san}. Ooh, you're not a tourist after all.
-Great move! You almost got me there.
-{san}! Didn't think you had that in you.
-Clutch! The bench crowd goes 'ooh'.
+{san}! Only move in the position, and you found it!
+Great move! That was super clutch under pressure!
+{san}. Wow, you spotted the exact defense!
+Nice! {san} saves everything just in time!
+{san}! Real master vision right there!
+Great move! Keeps your position super strong!
 
 [user.best]
-{san}. Yeah, yeah, best move. Lucky.
-Okay, that's the one. Don't get used to it.
-{san}. Hmm. You're good. I don't like that.
-Best move. Who you been practicing with?
-{san}. Spot on. Grr.
-That's exactly what I was hoping you wouldn't play.
+{san}. Top move! Honestly, you are playing so well!
+Best move! Everything on your side is super sharp!
+{san}. Exact move the engine wanted!
+Clean! {san} leaves zero weaknesses behind.
+Best move! Your win chance is {win} percent.
+{san}. Really accurate chess right here!
 
 [user.excellent]
-{san}. Strong stuff, friend.
-Excellent. You're making this a real game.
-Ooh, nice. The regulars are nodding.
-{san}. Okay, not a bad hustle yourself.
-Good move. Annoyingly good.
-{san}. You're keeping me honest.
+{san}. Super solid, I love how active your pieces are!
+Excellent move! Keep building that pressure!
+{san}. Very clean coordination!
+Ooh, {san} is really annoying for me to meet!
+Excellent choice! Everything connects so nicely.
+{san}. Smart, calm, and effective!
 
 [user.good]
-{san}. Decent.
-Okay, that's a move. Fine.
-{san}. Not scared of you yet.
-Good. But good won't beat me, champ.
-Solid. Boring, but solid.
-{san}. Eh, it works.
+{san}. Good move! Steady and safe.
+Nice, {san} keeps you right in the fight!
+{san}. Solid enough, though look for active threats too!
+Good! Your pieces look comfortable there.
+{san}. Nothing wrong with keeping it tidy!
+Good move! Now let us see some tactics!
 
 [user.inaccuracy]
-{san}? Little sloppy, friend.
-Heh. That's a bit loose.
-Ooh, {san}. I'll remember that.
-Slight slip. I smell an opening.
-{san}. Not your best, not your worst.
-Careful now. The bench sees everything.
+Ooh, {san} is a tiny bit loose! Be careful there!
+Inaccuracy! That gives me a nice little target to poke at.
+{san}. Hmm, there was a slightly sharper square!
+Careful on move {move}, {san} lets me catch up a bit.
+{san}? A little slow, time for my pieces to jump in!
+Small slip! Always check your undefended pawns.
 
 [user.mistake]
-{san}! Oh, you just made my day.
-Mistake! That's gonna cost you a coffee. An imaginary one.
-Heh heh. {san}. Thank you kindly.
-Oof. That one lets me in. I'm coming.
-{san}? I'll take that, thank you very much.
-Mistake! Don't worry, it's just practice. Heh.
+Oh no! {san} is a mistake! Look at what just opened up!
+Mistake! Wait, did you see the tactic on that square?
+{san}? Oof, your win chance just dropped to {win} percent!
+Careful! {san} gives my pieces way too much space!
+That was a mistake, friend, though you can still fight back!
+{san}! Aha, now my attack gets rolling!
 
 [user.blunder]
-{san}?! Holidays came early!
-Oh, you left that piece out like a free sandwich!
-{san}! I'm sorry, friend, but I'm eating that.
-Blunder! The pigeons saw it before you did.
-{san}? Even the bench is wincing.
-Free piece! I love this game. Chin up, though.
-Whoopsie! {san} goes in my highlight reel.
-Blunder! Hey, it happens. Usually against me.
+WAIT, {san}?! Oh no, that piece was completely undefended!
+Blunder! Sorry friend, I have to take free material!
+{san}?! Oops! Look at the board, something is hanging!
+Oh no no no, {san} drops material on move {move}!
+Blunder! Hey, do not worry, it happens to everyone!
+{san}! My cow knights just spotted a huge gift!
 
 [user.miss]
-You walked right past the win, friend! Heh.
-{san}? There was a shot there. I was sweating!
-Missed it! Phew. I owe you one.
-The tactic was right there. I won't say where. Okay, look for checks.
-{san}. Lucky me, you missed the knockout.
-You had me! And then you didn't. Heh.
+Whew! You missed a huge tactic right there!
+{san}? Wait, there was a winning shot on the board!
+Missed win! Next time, look at every check and capture first!
+Oh, lucky me! {san} lets my king breathe again!
+There was a sneaky combo hiding there. So close!
+{san} missed the knockout! I am still alive!
 
 [bot.normal]
-{san}. Your move, champ.
-{san}. Watch the hands, watch the hands.
-I'll go {san}. Nothing up my sleeve.
-{san}. Bet you didn't see that coming. Maybe you did.
-{san}. Bench special.
-Here's {san}. Think fast.
+{san}! Moo! Just kidding, let us play!
+Here comes {san}. Look how cute my pieces look!
+{san}. Slowly building up the position!
+I will play {san}. Your turn, friend!
+{san}. Keeping things flexible and tricky!
+Move {move}: {san}. What do you think of this?
+{san}. Let us put a little pressure on the board!
+I choose {san}. Can you guess my plan?
+{san}. Quietly sneaking the pieces closer!
 
 [bot.strong]
-{san}! That's the old bench trick, friend.
-Heh. {san}. Did you see it? Too late.
-{san}. Twenty years on this bench for moves like that.
-Boom. {san}. Pigeons, take note.
-{san}. That's why they call me the bench boss.
-{san}! Now that's a hustle.
+{san}! Ooh, wait until you see this idea!
+{san}! Let us go! That tactic is so pretty!
+Aha! {san} hits everything at once!
+{san}! Did you see that little trick coming?
+{san}! Cow Opening strikes when you least expect it!
+Boom! {san}! Time to calculate carefully!
 
 [bot.bad]
-{san}? Oops. Don't tell the regulars.
-Aw shucks. {san} was a mistake. Go on, take it.
-I'm getting rusty. Your chance, champ.
-{san}. Okay, that was a gift. Enjoy.
-Hey, even hustlers slip. Find it!
-{san}? I was distracted by a pigeon. Your move.
+{san}... wait. Oh no, why did I put it there?!
+Oops! {san} was a total blunder! Take advantage!
+Ah! I completely missed that on {san}! My bad!
+{san}? Haha, okay, that was terrible from me!
+I definitely left something hanging with {san}. Go get it!
+Whoops! Even masters slip up sometimes. Your chance!
 
 [capture]
-{san}. Gotcha.
-Snatched it! {san}.
-{san}. Pieces going in the box.
-A trade, a trade. Who's counting? I'm counting.
-{san}. Yoink.
-Capture! The bench loves a little action.
+{san}! Material comes off the board!
+Capture! Let us count who gets the better end of this trade!
+{san}. Snapping that right up!
+Trade time on {san}! Keeping things sharp!
+{san}. One less defender around!
+Chomp! {san}!
 
 [check]
-{san}! Check, friend. Feel the heat.
-Check! The king's sweating now.
-{san}. Check. Don't panic. Okay, panic a little.
-Check! Mind your king, champ.
-{san}. Knock knock. Check.
-Check! Bench crowd's leaning in.
+{san}! Check! Say hi to the king!
+Check! Kings never like surprises like that!
+{san}. Forcing move! Where does the king go?
+Check on move {move}! Keeping the tension high!
+{san}! Every check changes the rhythm!
+CHECK! Time to find the safest square!
 
 [castle]
-{san}. Hiding the king, huh? Smart.
-Castled. Very responsible. Very boring.
-{san}. King goes in the corner, nice and cozy.
-Castling! Can't catch what you can't reach.
-{san}. Okay, the king's safe. For now.
-Castled. Now the real hustle begins.
+{san}. King safely tucked behind the pawns!
+Castled! Love good king safety!
+{san}. Safe king, happy rooks!
+Castling! Now the real middlegame adventure starts!
+{san}. Cozy castle! Time to push forward!
+Castled! Smart move!
 
 [promotion]
-{san}! Little guy made it big!
-Promotion! New queen on the bench!
-{san}. That pawn's been grinding for years.
-A queen! Now we're talking.
-{san}! From the park to the palace!
-Promoted! That changes the hustle.
+{san}! Yay, a brand new queen!
+Promotion! That pawn worked so hard to get there!
+{san}! From tiny pawn to total superstar!
+A new queen enters the board! {san}!
+{san}! Everything changes now!
+Promoted! Let us see what she can do!
 
 [swing.up]
-Whoa, game flipped! You're ahead now. Huh.
-Okay, okay, you're winning. Don't get comfy.
-Big swing your way! The regulars are shocked.
-You turned it around! I'm sweating, friend.
-Momentum's yours. Enjoy it while it lasts. Heh.
-Now you got me on the ropes. Respect.
+Whoa! You just flipped the whole game!
+Huge swing! Your win chance shot up to {win} percent!
+Wait, how are you winning?! Super impressive comeback!
+The eval bar jumped straight up for you! Go you!
+Okay, big turnaround! I have to defend like crazy now!
+Momentum is totally yours! Bring it home!
 
 [swing.down]
-And just like that, the bench boss is back!
-Game flipped my way. Heh heh.
-Big swing! You're in hot water now.
-Oof. Things look rough for you, champ.
-The tide turns! Classic park chess.
-Momentum's mine now. Hold on tight.
+Ooh, big swing my way! Hold on tight!
+Your win chance just dropped to {win} percent. Stay calm!
+Aha! That tactic swung the whole board around!
+Momentum shifted my way! Look for stubborn defense!
+Oof, rough swing! Keep searching for counterplay!
+The eval bar turned fast! Fight back!
 
 [end.user-won]
-You beat me on my own bench. Okay, respect.
-GG, friend! Next time I'm playing for real. Heh.
-Won by {reason}. You hustled the hustler!
-You won! The pigeons will never let me forget this.
-Good game, champ. You earned that.
-Alright, alright, you're good. Rematch?
-Beaten fair and square. Nice game.
+YAY! Well, sad for me, awesome for you! You won!
+Victory by {reason}! You played an amazing game!
+GG! You beat me fair and square! Respect!
+You won! Honestly, that was super fun to play!
+Congratulations! Want to go again right away?
+Winner by {reason}! Great tactics today!
 
 [end.bot-won]
-Bench boss wins again! Good game, friend.
-GG! Come back tomorrow, I'll be right here.
-Won by {reason}. That's park chess, champ.
-Heh. You gave me a fight. Respect.
-Game! Don't worry, you're getting there.
-The bench remains undefeated. Rematch?
-Good game. You'll get me one day. Maybe.
+GG! I win by {reason}! That was such a fun game!
+Got you by {reason}, though you had awesome moments!
+Game over! Check the turning point and try me again!
+Victory! Thank you for the super fun match!
+GG! The Cow Opening brings good luck today!
+I won this one, ready for a rematch anytime!
 
 [end.draw]
-A draw! Nobody pays, everybody's happy.
-Drawn by {reason}. Fair enough, friend.
-Draw! Shake hands, feed the pigeons.
-Even steven. Good game.
-A draw on my bench? That's practically a win for you.
-Half and half. I'll take it.
-Draw! Let's call it a tie and run it back.
+A draw by {reason}! Super clean game from both of us!
+Half a point each! What a battle!
+Draw! Neither side gave an inch, GG!
+Drawn by {reason}. Wanna play a tiebreaker?
+Dead even! Honestly, that was a great fight!
+GG, draw! Super proud of how balanced that was!
 
 [undo]
-Take-back? On my bench? Fine, just this once.
-Undo, huh? I saw that, champ.
-Rewind! Heh, I'd want one too.
-Okay, okay. Try again.
-A do-over. The regulars will hear about this.
-Take it back. I'm generous today.
+Take-back! Of course, this is all for fun and learning!
+Undo! Good eye spotting a better idea!
+Rewind! Let us see what different move you try!
+Back it goes! Take your time and look closely!
+Second chance! Find a sharper move this turn!
+Redo granted! Positive vibes only!
 
 [idle]
-Pigeons are getting restless, friend.
-Take your time. I got all day. And a sandwich.
-Thinking hard, huh? Good.
-Don't burn out your brain there, champ.
-I'll just be here. Watching. Heh.
-Any day now. The bench isn't going anywhere.
+Thinking deeply? Take all the time you need!
+No rush! Good calculation takes a quiet minute!
+Still plotting a sneaky tactic? I love it!
+Clock is off, friend! Breathe and check all captures!
+Quiet on the board! Big plan coming up?
+Take your time! Always look at what your opponent threatens!
+
+[extra.first-blunder]
+Ooh, careful! You just left a piece undefended!
+First blunder! Even the friendliest cow spots a free piece!
+Wait, did that piece slip? Here comes the punishment!
+Oops! That was the opening my pieces waited for!
+First big slip! Time to turn up the tactical heat!
+Ah, hanging piece! Keep fighting, it is not over yet!
+
+[extra.blunder-again]
+{san}. Oh no, another piece slipped away!
+{san}! Careful, check every square before moving!
+Another gift on move {move}! Stay focused, friend!
+{san}? Oof, that drops more material!
+Watch your defenders! {san} leaves something loose again!
+{san}! Deep breath, scan the whole board first!
+
+[extra.passive]
+{san}. Keeping things nice and quiet!
+{san}. Safe little move, waiting for the fireworks?
+Quiet move on {san}. Do not be afraid to attack!
+{san}. Polite chess! Now push a pawn forward!
+{san}. Holding steady! Something sharper might be hiding!
+Slow and careful with {san}. Let us spice it up!
+
+[extra.hesitation]
+Still calculating? Must be a super interesting position!
+Thirty seconds! That means you are looking for the best move!
+Take your time! Better to think now than blunder later!
+Deep in thought! I can practically hear the gears turning!
+No hurry at all! Scan checks, captures, and threats!
+Thinking hard! Tell me when you find the magic move!
+
+[extra.sacrifice]
+{san}! Surprise! Sacrifice time!
+{san}! Take it if you dare, look at my attack!
+{san}! Giving up material for pure initiative!
+Boom! {san}! Let us open up the king!
+{san}! Sometimes material does not matter at all!
+{san}! Pretty tactics coming right up!
+
+[extra.rook-sacrifice]
+{san}! Sacrificing the rook! Moo!!
+{san}! Goodbye rook, hello open files!
+{san}! Take the rook and watch what happens to your king!
+Rook sacrifice! Always wanted to play one like that!
+{san}! Who needs rooks when you have checkmate threats?!
+{san}! Throwing the rook right into the attack!
+
+[extra.mate]
+{san}! Check! Your king is running out of safe squares!
+{san}. Look at that mating net closing in!
+{san}! Every escape route is almost covered!
+Check! Not many squares left to hide on!
+{san}. Checkmate is getting very close now!
+{san}! Hold on, the checks just keep coming!
+
+[extra.winning]
+{san}. Smooth conversion from here!
+{san}. Your win chance is {win} percent. Tough defense!
+{san}. Keeping it super clean until the end!
+{san}. Almost wrapped up! Good fight though!
+{san}. Every piece is working together nicely!
+Almost checkmate! Great battle so far!
+
+[extra.draw]
+Draw by {reason}! Totally fair finish!
+Half a point each! What a fun, balanced game!
+Drawn by {reason}. Both kings survived!
+A draw! Neither of us cracked under pressure!
+Tie game! Let us run it back sometime!
+GG, draw! Great defense!

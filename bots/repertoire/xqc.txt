@@ -1,0 +1,32 @@
+# xQc's opening repertoire, read by the build. See "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line per position: the moves so far, then ->, then the bot's reply.
+#   Moves are in SAN (the notation on the move list: e4, Nf3, exd5, O-O, e8=Q), from the
+#   starting position, separated by spaces. Move numbers are optional (1. e4 e5 2. Nc3).
+#   Nothing before the arrow means the first move of the game: "-> e4".
+#   Lines starting with # are comments; blank lines are ignored.
+#
+#   The bot plays its reply whenever the game reaches that position, by any move order, and
+#   leaves the repertoire as soon as the game does. It plays from here only in its own style
+#   (the style in bots/bots.json), and never once it plays at full strength.
+#   Every move must be legal; the build stops and names the line if one is not.
+# As White: Wayward Queen Attack (Scholar's Mate attempt)
+-> e4
+e4 e5 -> Qh5
+e4 e5 Qh5 Nc6 -> Bc4
+e4 e5 Qh5 g6 -> Qxe5+
+e4 e5 Qh5 Nf6 -> Qxe5+
+
+# As Black: Two Knights Defense against 1.e4
+e4 -> e5
+e4 e5 Nf3 -> Nc6
+e4 e5 Nf3 Nc6 Bc4 -> Nf6
+
+# As Black: Queen's Gambit Accepted against 1.d4
+d4 -> d5
+d4 d5 c4 -> dxc4
+
+# As Black: Reversed Sicilian against English Opening (1.c4) and Reti (1.Nf3)
+c4 -> e5
+Nf3 -> d5

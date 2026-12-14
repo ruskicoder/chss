@@ -1,0 +1,38 @@
+# Hikaru's opening repertoire, read by the build. See "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line per position: the moves so far, then ->, then the bot's reply.
+#   Moves are in SAN (the notation on the move list: e4, Nf3, exd5, O-O, e8=Q), from the
+#   starting position, separated by spaces. Move numbers are optional (1. e4 e5 2. Nc3).
+#   Nothing before the arrow means the first move of the game: "-> e4".
+#   Lines starting with # are comments; blank lines are ignored.
+#
+#   The bot plays its reply whenever the game reaches that position, by any move order, and
+#   leaves the repertoire as soon as the game does. It plays from here only in its own style
+#   (the style in bots/bots.json), and never once it plays at full strength.
+#   Every move must be legal; the build stops and names the line if one is not.
+# As White: Nimzo-Larsen Attack (1.b3)
+-> b3
+b3 e5 -> Bb2
+b3 e5 Bb2 Nc6 -> e3
+b3 d5 -> Bb2
+b3 d5 Bb2 Nf6 -> e3
+b3 Nf6 -> Bb2
+b3 c5 -> Bb2
+
+# As Black: Sicilian Defense, Najdorf Variation against 1.e4
+e4 -> c5
+e4 c5 Nf3 -> d6
+e4 c5 Nf3 d6 d4 -> cxd4
+e4 c5 Nf3 d6 d4 cxd4 Nxd4 -> Nf6
+e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 -> a6
+
+# As Black: King's Indian Defense against 1.d4
+d4 -> Nf6
+d4 Nf6 c4 -> g6
+d4 Nf6 c4 g6 Nc3 -> Bg7
+d4 Nf6 c4 g6 Nc3 Bg7 e4 -> d6
+
+# As Black: Reversed Sicilian against English Opening (1.c4) and Reti (1.Nf3)
+c4 -> e5
+Nf3 -> d5

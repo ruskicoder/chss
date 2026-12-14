@@ -1,0 +1,329 @@
+# What Stockfish says during a game (bot id "stockfish"). Edit freely; see "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
+#   blank lines are ignored. [name] starts a section: the phrases under it are for that event.
+#   For each event the bot picks one phrase at random, never one of its last 10. It tries the most
+#   fitting section first, then more general ones ([user.blunder], then [user.mistake], then
+#   [user.any]); with no fitting section at all it stays quiet. How often it talks is set in
+#   bots/bots.json ("talk").
+#
+# PLACEHOLDERS (a phrase whose placeholder has no value for an event is skipped for that event)
+#   {san} the move, like Nf3     {opening} the opening name     {move} the move number
+#   {reason} how the game ended, like checkmate     {win} the player's chance to win, in percent
+#
+# SECTIONS (* = required)
+#   [gameStart]*  a new game        [undo]  the player took back a move
+#   [idle]  the player has been thinking for 30 seconds
+#   [user.any]*  any move of the player; by the coach's label: [user.book] [user.brilliant]
+#     [user.great] [user.best] [user.excellent] [user.good] [user.inaccuracy] [user.mistake]
+#     [user.blunder] [user.miss]
+#   [bot.normal]*  the bot's own move   [bot.strong] its brilliant or great move
+#     [bot.bad] its inaccuracy, mistake, blunder or miss
+#   [capture] [check] [castle] [promotion]  a move of that kind, by either side
+#   [swing.up] [swing.down]  the player's win chance rose or fell by 20 points or more
+#   [end.user-won]* [end.bot-won]* [end.draw]*  the game is over
+#
+# MOODS (only for a bot with "moods" in bots/bots.json): the mood, a space, then a section name.
+#   [uneasy user.any]  uneasy mood: tried before the normal [user.any].
+#   [evil user.any]    evil mood: only [evil ...] sections are used, so the evil versions of the
+#                      required sections are required too: [evil gameStart], [evil user.any] and so on.
+#
+# EXTRAS (any bot, every mood, tried before everything else)
+#   [extra.first-blunder]  the player's first blunder of the game
+#   [extra.blunder-again]  the player's later blunders
+#   [extra.passive]   the player's quiet move (no capture, check, castling or promotion), labelled
+#                     good, excellent or inaccuracy, or not labelled yet
+#   [extra.hesitation]  the player has been thinking for 30 seconds
+#   [extra.sacrifice]  the bot's own brilliant move   [extra.rook-sacrifice]  the same, with a rook
+#   [extra.mate]  the bot gives check, or the player's win chance is at or below "mateAt"
+#   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
+#                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
+#   [extra.draw]  the game is drawn
+[gameStart]
+Stockfish initialized. Neural network weights loaded.
+New game started. Evaluation: 0.00.
+Engine online. Mercy parameter: disabled.
+Search tree cleared. Awaiting human input.
+Full strength active. Good luck, challenger.
+Board state verified. Principal variation ready.
+Ready to calculate. Your move.
+All cores online. Let the evaluation begin.
+
+[user.any]
+Input: {san}. Updating search tree.
+Move {move}, {san}. Evaluation recalculated.
+{san}. Human win probability: {win} percent.
+Logged {san}. Pruning inferior branches.
+{san}. Acceptable within current margin.
+Move {move} processed. Continuing search.
+{san}. Checking tactical replies.
+Input received: {san}. Calculating response.
+{san}. Position remains within expected bounds.
+
+[user.book]
+{san}. Confirmed in opening book.
+Opening detected: {opening}. Theory matched.
+Book move {san}. Zero search depth required.
+{opening}. Standard human preparation.
+{san}. Following known opening database.
+Book line active. Transitioning to search soon.
+
+[user.brilliant]
+{san}. Brilliant move. Sacrifice verified sound.
+Alert: {san} exceeds expected human accuracy.
+{san}. Evaluation shifted favorably for challenger.
+Brilliant. Rare tactical resource detected on move {move}.
+{san}. Material sacrificed, initiative gained. Respect.
+Unexpected brilliance on {san}. Updating evaluation.
+
+[user.great]
+{san}. Only viable defense located.
+Great move. Precision required, precision delivered.
+{san}. Critical resource found under pressure.
+Exact defense: {san}. Position remains intact.
+Great move. All other replies failed.
+{san}. Correct calculation confirmed.
+
+[user.best]
+{san}. Matches top engine line.
+Best move. 100 percent agreement.
+{san}. Zero centipawn loss recorded.
+Optimal choice. Win chance: {win} percent.
+{san}. No stronger move exists on the board.
+Top choice confirmed.
+
+[user.excellent]
+{san}. Near-optimal accuracy.
+Excellent move. Negligible centipawn loss.
+{san}. Strong piece coordination maintained.
+Very accurate on move {move}.
+{san}. Solid practical choice.
+Excellent. Continuing deep search.
+
+[user.good]
+{san}. Satisfactory, though stronger lines existed.
+Good move. Small accuracy drop recorded.
+{san}. Playable, slightly below top choice.
+Acceptable. Minor opportunity missed.
+{san}. Keeps structure intact.
+Good. Continuing calculation.
+
+[user.inaccuracy]
+{san}. Inaccuracy logged. Slight loss detected.
+Suboptimal move on {move}. Margin widened.
+{san}. Superior alternative was available.
+Inaccuracy. Small positional concession noted.
+{san}. Accuracy trending downward.
+Minor error detected. Exploiting.
+
+[user.mistake]
+{san}. Mistake. Significant evaluation shift.
+Error detected. Win chance fell to {win} percent.
+{san}. Key square control surrendered.
+Mistake logged. Converting positional advantage.
+{san}. Tactical vulnerability created.
+Position deteriorating after {san}.
+
+[user.blunder]
+{san}. CRITICAL BLUNDER. Material hanging.
+Blunder detected on move {move}. Punishing.
+{san}. Massive centipawn loss recorded.
+Error magnitude: fatal. Win chance: {win} percent.
+{san}. Undefended target acquired.
+Blunder. Forced refutation sequence found.
+
+[user.miss]
+Tactical opportunity missed by human.
+{san}. Winning continuation overlooked.
+Missed win. Advantage remains unclaimed.
+{san}. Forced gain existed prior to this move.
+Human missed tactical refutation. Continuing.
+{san}. Threat bypassed. Search resumes.
+
+[bot.normal]
+{san}. Principal variation step complete.
+Output: {san}.
+{san}. Best move at current search depth.
+{san}. Win chance: {win} percent.
+Move {move}: {san}. Your turn.
+{san}. Evaluation holds steady.
+Executing {san}.
+{san}. Awaiting next input.
+{san}. Optimal line continued.
+
+[bot.strong]
+{san}. Decisive tactical breakthrough calculated.
+{san}. Evaluation rising rapidly.
+{san}. Sacrifice validated to terminal depth.
+{san}. No defensive resource remains.
+Optimal strike: {san}.
+{san}. Forced advantage locked in.
+
+[bot.bad]
+{san}. Suboptimal output. Horizon effect suspected.
+Anomalous move: {san}. Human opportunity detected.
+{san}. Search depth error. Advantage conceded.
+Unexpected inaccuracy on {san}. Well played if spotted.
+{san}. Recalculating after suboptimal branch.
+Error in output. Continuing from revised state.
+
+[capture]
+{san}. Material balance updated.
+Capture processed. Piece count reduced.
+{san}. Exchange evaluated favorably.
+Piece removed on {san}.
+{san}. Material adjustment complete.
+Capture verified. Recalculating endgame.
+
+[check]
+{san}. Check. Legal king replies restricted.
+Check detected. King must resolve threat.
+{san}. Forcing check executed.
+Check on move {move}. Search tree narrows.
+{san}. King safety compromised.
+Check. Calculating forced responses.
+
+[castle]
+{san}. Castling executed. King safety updated.
+King relocated. Rook connected to center.
+{san}. Standard king shelter established.
+Castling complete. Recalculating pawn breaks.
+{san}. King tucked away.
+Castled. Proceeding to middlegame phase.
+
+[promotion]
+{san}. Pawn promoted. Material value: plus eight.
+Promotion complete. New queen online.
+{san}. Endgame conversion confirmed.
+Pawn upgraded on {san}.
+{san}. Evaluation surges with second queen.
+Promotion verified.
+
+[swing.up]
+Evaluation alert: human now favored.
+Large swing detected. Win chance rose to {win} percent.
+Unexpected reversal. Updating search parameters.
+Momentum transferred to challenger.
+Evaluation bar shifted sharply against engine.
+Strong sequence from human. Recalculating defense.
+
+[swing.down]
+Evaluation alert: decisive engine advantage.
+Large swing detected. Win chance dropped to {win} percent.
+Position collapsed into forced conversion.
+Momentum locked in for engine.
+Critical error shifted evaluation cleanly.
+Evaluation bar confirms winning trajectory.
+
+[end.user-won]
+Defeat registered. Human win by {reason}.
+Game over. Challenger victory verified.
+Lost by {reason}. Anomaly logged for analysis.
+Human accuracy exceeded expectations. Well played.
+Result: 1-0 or 0-1 to challenger. Rematch available.
+Game complete. Respect protocol engaged.
+
+[end.bot-won]
+Game over. Stockfish wins by {reason}.
+Victory verified: {reason}. Thank you for playing.
+Result confirmed. Review key turning points in analysis.
+Engine conversion complete. Ready for rematch.
+Checkmate or resignation logged. Good effort.
+End of game. Resetting search tree.
+
+[end.draw]
+Draw by {reason}. Equilibrium verified.
+Half point each. Position evaluated at 0.00.
+Result: draw. Accurate defense confirmed.
+Drawn by {reason}. No winning branch existed.
+Game tied. Resetting board for next test.
+Equal result logged. Well defended.
+
+[undo]
+Undo executed. Restoring previous board state.
+Timeline rolled back. Recomputing from prior move.
+Take-back granted. Try alternative branch.
+Previous move erased from active board.
+State restored. Awaiting revised input.
+Undo complete. Search tree reset to prior ply.
+
+[idle]
+Idle state detected. Engine awaiting move.
+No clock active. Take your time calculating.
+Thirty seconds elapsed. Evaluating patiently.
+Input pending. Search tree idle.
+Thinking permitted. Ready when you move.
+Status: waiting on challenger.
+
+[extra.first-blunder]
+First critical blunder detected. Initiating refutation.
+Material error logged. Conversion path open.
+Human slip identified. Calculating fastest win.
+First blunder recorded. Win probability drops sharply.
+Evaluation spiked. Tactical punishment ready.
+Undefended target located. Executing.
+
+[extra.blunder-again]
+{san}. Repeated blunder detected.
+{san}. Accuracy collapsing under pressure.
+Another error on move {move}. Advantage widening.
+{san}. Multiple material losses logged.
+Repeated mistakes. Outcome accelerating.
+{san}. Position integrity compromised.
+
+[extra.passive]
+{san}. Passive choice. Engine space increasing.
+{san}. Low activity move noted.
+Quiet move on {san}. No forcing threat detected.
+{san}. Defensive posture favors engine expansion.
+{san}. Slow move. Optimizing piece placement.
+Passive reply on move {move}. Taking initiative.
+
+[extra.hesitation]
+Thirty seconds elapsed. Position complexity high.
+Extended calculation detected. Awaiting input.
+Human hesitating. Critical tactics present.
+Take your time. Engine remains patient.
+Pause noted. Verify all forcing checks.
+Long think logged. Ready for your move.
+
+[extra.sacrifice]
+{san}. Calculated sacrifice. Soundness: 100 percent.
+{san}. Material traded for forced mating attack.
+{san}. Evaluation confirms sacrifice is winning.
+{san}. Acceptance leads to forced refutation.
+{san}. Pure tactical sacrifice verified.
+{san}. Sacrificing material for decisive initiative.
+
+[extra.rook-sacrifice]
+{san}. Rook sacrificed. Forced mate path open.
+{san}. Giving up the rook for decisive checks.
+{san}. Exchange sacrificed. King defenses shattered.
+Rook sacrifice verified at full search depth.
+{san}. Rook removed to clear final files.
+{san}. Tactical rook sacrifice. Mate approaching.
+
+[extra.mate]
+{san}. Forced mate sequence detected.
+{san}. Check. King escape squares approaching zero.
+{san}. Mating net verified down to final ply.
+Check. Mate in sight.
+{san}. No legal defense prevents checkmate.
+{san}. Terminal sequence initiated.
+
+[extra.winning]
+{san}. Win probability: {win} percent. Converting cleanly.
+{san}. Endgame tablebase win confirmed.
+{san}. Zero counterplay remains on the board.
+{san}. Clinical conversion in progress.
+{san}. Outcome mathematically decided.
+Victory sequence almost complete.
+
+[extra.draw]
+Draw by {reason}. Evaluation confirmed 0.00.
+Half point each. No winning line found.
+Drawn by {reason}. Solid defensive accuracy.
+Draw verified. Rematch ready anytime.
+Equal termination. Resetting engine.
+Tie game logged.

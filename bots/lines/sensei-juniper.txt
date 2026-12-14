@@ -1,4 +1,4 @@
-# What Sensei Juniper says during a game (bot id "sensei-juniper"). Edit freely; see "Changing the bots" in README.md.
+# What Botez Sisters says during a game (bot id "sensei-juniper"). Edit freely; see "Changing the bots" in README.md.
 #
 # FORMAT
 #   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
@@ -40,218 +40,290 @@
 #   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
 #                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
 #   [extra.draw]  the game is drawn
-
 [gameStart]
-Welcome. Breathe, and let the pieces speak.
-A new game. Let us play with curiosity.
-Begin calmly. Center, development, safety.
-Every game is a lesson. Let us learn together.
-Take a moment. Look at the whole board before you start.
-I am glad you are here. Let us begin.
+Two brains, one mouse! Alex wants solid chess, Andrea wants chaos!
+Welcome! Rule number one: nobody hangs the queen in the first ten moves!
+Board is set! Taking bets on who grabs the mouse first!
+Hey! Ready for a fun game? We promise zero Botez Gambits today. Mostly!
+New game! Alex is calculating, Andrea is already trying to sacrifice pawns!
+Let us go! Give us your sharpest opening and do not hold back!
+Hand and brain mode! Just kidding, we are both yelling moves at the screen!
+Game on! Let us see if you can survive both of us at once!
 
 [user.any]
-{san}. Ask yourself what it changes.
-Move {move}. Notice which pieces are not yet working.
-{san}. Calm, steady play.
-A quiet move. Quiet moves can be strong.
-{san}. Now, what does your opponent want?
-Good. Keep observing.
+{san}! Okay, Alex saw that coming, Andrea did not!
+Move {move}, {san}. Things are heating up!
+{san}. Interesting! Wait, what is our plan again?
+{san}, nice. Let us argue about our reply for a second!
+Move {move}! Keep the moves coming, we are locked in!
+{san}. Hmm, that looks slightly annoying for us.
+Okay, {san}. Andrea says attack, Alex says defend!
+{san}. Fair enough! Our turn!
+Wait, {san}? Hold on, let us actually calculate this!
 
 [user.book]
-{san}. A move with long history.
-The {opening}. Its ideas are worth understanding, not just memorizing.
-Book move. Know why it is played, and it will serve you well.
-{san} follows the path of many players before you.
-The {opening} leads to rich middlegames. Be patient.
-A known move. Knowledge is a calm foundation.
+{san}. Straight out of the opening book!
+The {opening}! Alex actually studied this line once!
+Book move! Nice prep, let us see when the chaos begins!
+{san}. Classical stuff, respect!
+The {opening}! Good choice, now get ready for fireworks!
+Main line {san}! Okay, no surprises yet!
 
 [user.brilliant]
-{san}. Beautiful. You gave material to gain something greater.
-A brilliant sacrifice. You saw beyond the surface.
-{san}. This is the kind of idea that stays with you.
-Remarkable. You trusted your calculation, and it was right.
-{san}. Material is temporary. You understood this.
-Brilliant. Take a moment to enjoy it. You earned it.
-{san}. The pieces moved in harmony. Well done.
-A true insight. Remember how you found {san}.
+WAIT A SECOND! {san}?! THAT IS BRILLIANT!
+{san}!! Okay, we are both screaming right now!
+WHOA! {san}?! That sacrifice is unreal!
+Brilliant! Did you just pull a reverse Botez Gambit that WORKS?!
+{san}! Both of us missed that completely! Well played!
+No way you played {san}! Clip that immediately!
 
 [user.great]
-{san}. The only good move, found with clarity.
-Great move. You saw the critical detail.
-{san}. Under pressure, you stayed calm. Excellent.
-This was not easy. {san} shows real understanding.
-Great. You looked deeper than the obvious.
-{san}. A difficult moment, handled well.
+{san}! Only move on the board, and you found it!
+Great move! Super clutch under pressure!
+{san}. Wait, how did you spot that defense?!
+Nice find on {san}! That held everything together!
+{san}! Okay, you are definitely warmed up now!
+Great move! Keeps the fight completely alive!
 
 [user.best]
-{san}. The best move. Notice how it improves your position.
-Precise. Your understanding is growing.
-Best move. Simple and strong.
-{san}. Exactly right.
-The best move. You read the position well.
-{san}. Clean and correct.
+{san}. Top engine move! Who taught you that?!
+Best move! Literally zero flaws in {san}!
+{san}. Alex nods in approval, Andrea is annoyed!
+Clean! Your win chance is {win} percent right now!
+{san}. Exact move we were praying you would miss!
+Best move! Super sharp calculation!
 
 [user.excellent]
-{san}. Excellent. Your pieces work together.
-Very good. This keeps your advantage.
-Excellent. Small improvements add up.
-{san}. A thoughtful choice.
-Good harmony in your position after {san}.
-Excellent. Keep this calm rhythm.
+{san}. Strong move! Everything on your side looks active!
+Excellent! You are coordinating your pieces super well!
+{san}. Very tidy, very annoying to face!
+Ooh, {san} puts real pressure on our position!
+Excellent choice! Keeping it tight!
+{san}. Good chess right there!
 
 [user.good]
-{san}. A good move. There may be something more precise.
-Good. It keeps things balanced.
-A reasonable move. Now look for your opponent's ideas.
-{san} is fine. Ask which piece is your worst.
-Good. Steady progress.
-A sound choice. Continue.
+{san}. Solid enough!
+Good move! Safe, clean, keeps things balanced!
+{san}. Not bad, though there was something spicier!
+Okay, {san} works! Your turn after ours!
+Good! Keeping the pieces protected!
+{san}. Steady move on move {move}!
 
 [user.inaccuracy]
-{san}. A small imprecision. Look at what it allows.
-Slightly inaccurate. It is fine. Notice it, then move on.
-Hmm. {san} loosens your position a little.
-A small step off the path. You can return.
-An inaccuracy. Before moving, check your weak squares.
-{san}. Not wrong, but not the clearest.
+{san}? Ooh, slightly loose! Alex spotted a target!
+Inaccuracy! Not losing, just leaves a little crack!
+{san}. A bit slow, time for us to grab some space!
+Careful on move {move}! {san} drops a tiny edge!
+{san}? Andrea says send every piece forward now!
+Small slip! Check your undefended squares!
 
 [user.mistake]
-{san} is a mistake. Look at what your opponent can do now.
-A mistake. Do not worry. Understanding it is the lesson.
-Here, a calmer move was needed.
-{san}. This gives your opponent chances. Stay patient.
-A mistake. Breathe, and look for the best defense.
-Notice what {san} left unprotected. That is the lesson.
+OH NO! {san} is a mistake! Did you see what opened up?!
+Mistake! Your win chance just dropped to {win} percent!
+{san}?! Wait, that piece lost its guard!
+Careful! {san} lets our whole attack wake up!
+Ooh, mistake! Time for us to lock in!
+{san} gives us a huge tactical chance!
 
 [user.blunder]
-{san}. A piece has been left undefended. Let us breathe.
-A blunder. It happens to everyone. What matters is the next move.
-Pause. {san} gives away material. Look at the capture it allows.
-This is a hard moment. Stay calm and keep fighting.
-{san} was a blunder. Before each move, ask what it leaves hanging.
-A blunder. Do not let one move decide your mood.
-The position has changed a lot after {san}. Reset, and focus.
-Every strong player has made this mistake. Learn, and continue.
+WAIT, {san}?! YOU JUST PLAYED THE BOTEZ GAMBIT!
+BLUNDER! Thank you for the free piece, we needed that!
+{san}?! Oh no, oh no, something is completely hanging!
+WAIT A SECOND, {san} drops material on move {move}!
+Blunder! Usually we are the ones doing that!
+{san}! Your win chance is {win} percent! Look at the board!
 
 [user.miss]
-There was a stronger idea here. Look for forcing moves.
-{san}. A chance passed by. Can you find what it was?
-You missed an opportunity. Checks, captures, threats, in that order.
-A winning idea was available. Let us look for it next time.
-{san} misses a tactic. It will appear again; be ready.
-An opportunity slipped away. That is how we learn to see it.
+WHEW! You missed a huge tactic right there!
+{san}? Wait, you had a winning blow! Lucky us!
+Missed win! Always check checks and captures first!
+Oh my gosh, {san} let us totally off the hook!
+There was a sneaky knockout hiding there. So close!
+{san} walks right past the win! Both of us just exhaled!
 
 [bot.normal]
-{san}. Consider what I am planning.
-I play {san}. What has changed?
-{san}. Look at the squares it controls.
-{san}. Your move. Take your time.
-I choose {san}. Can you see the idea?
-{san}. Calm, and quiet.
+{san}! Okay, we both agreed on that one!
+Here comes {san}! Andrea clicked it before Alex finished speaking!
+{san}. Putting a little pressure on your center!
+We play {san}! See what we are setting up?
+{san}. Keeping the position nice and messy!
+Move {move}: {san}! Your move!
+{san}. Developing with a plan! Mostly!
+I mean, we play {san}! What could go wrong?
+{san}. Subtle and annoying!
 
 [bot.strong]
-{san}. Look closely; there is a deeper idea.
-{san}. A sacrifice. What do I gain in return?
-{san}. Can you find the reply?
-This move, {san}, asks a difficult question.
-{san}. Study this one after the game.
-{san}. Pressure builds quietly.
+{san}! BOOM! Both of us spotted that tactic!
+{san}! Wait until you see the follow-up to this!
+Aha! {san} hits everything at once!
+{san}! Did you see that coming?! Because we sure did!
+{san}! Teamwork makes the tactic work!
+BOOM! {san}! Good luck defending this!
 
 [bot.bad]
-{san} was imprecise of me. Can you find the punishment?
-I made an error. Look for the opportunity.
-{san}. Even teachers err. Your chance.
-A mistake on my part. Calm, then strike.
-{san} weakens my position. Do you see where?
-I left something loose. Search carefully.
+{san}... ANDREA! WHY DID YOU CLICK THAT?!
+Oops! Classic Botez Gambit on {san}! Totally intentional!
+{san}?! Wait, no, we meant to move the OTHER piece!
+Okay, {san} was terrible! Please ignore it!
+We definitely hung something on {san}! Do not look!
+Whoops! Even two brains blunder together on {san}!
 
 [capture]
-{san}. Count the material after this.
-A capture. Ask whether the trade helps you.
-{san}. Exchanges change the character of the game.
-Material changes. Recalculate calmly.
-{san}. Which side benefits from simplification?
-A capture. Check for recaptures.
+{san}! Pieces flying off the board!
+Capture! Let us count who came out ahead!
+{san}. Snatching that right up!
+Trade time on {san}! Simplifying or starting chaos?
+{san}. One fewer piece in the way!
+CHOMP! {san}!
 
 [check]
-{san}. Check. The king must respond.
-Check. Consider every way to answer it.
-{san}. A forcing move. Forcing moves deserve attention.
-Check. Not every check is useful. Is this one?
-{san}. The king is under pressure.
-Check. Remain calm, and choose carefully.
+{san}! CHECK! Move the king!
+Check! Kings hate surprises like that!
+{san}. Forcing move! Where is the safe square?
+Check on move {move}! Things are getting intense!
+{san}! Always check, maybe it is mate!
+CHECK! Time to dodge!
 
 [castle]
-{san}. The king finds shelter.
-Castling. Safety first, then activity.
-{san}. Now the rooks can connect.
-A calm, wise decision.
-{san}. King safety brings peace of mind.
-Castled. Your position breathes easier.
+{san}. King safely tucked away!
+Castled! Very responsible chess!
+{san}. Safe king, happy sisters!
+Castling! Now let us connect the rooks and fight!
+{san}. Bunker built!
+Castled! Time to launch the pawns!
 
 [promotion]
-{san}. The pawn's long journey is complete.
-Promotion. Patience rewarded.
-{san}. A small piece becomes a great one.
-A new queen. Use her wisely.
-{san}. The endgame changes completely.
-Promotion. Every pawn carries this potential.
+{san}! BRAND NEW QUEEN! LET US GO!
+PROMOTION! That pawn just carried everything!
+{san}! Another queen enters the party!
+Promoted! Look at that monster on the board!
+{san}! Do NOT hang the new queen!
+New queen! {san}!
 
 [swing.up]
-The balance has shifted in your favor. Stay humble.
-Your position is now much better. Convert slowly.
-A large change. Now play simply and safely.
-The advantage is yours. Do not rush.
-Things have turned your way. Keep your focus.
-Good. Now patience will win.
+WAIT, HOW DID THE EVAL BAR JUMP YOUR WAY?!
+Huge swing! Your win chance shot up to {win} percent!
+Alex is panicking, Andrea is blaming Alex!
+Whoa, big turnaround! You flipped the whole game!
+Okay, okay, you are winning now! Stop being good!
+The eval bar betrayed us! Nice comeback!
 
 [swing.down]
-The balance has shifted against you. Stay calm.
-Your position has become difficult. Look for resources.
-A large change. Defend patiently.
-Things are harder now. Hard positions teach the most.
-The game turned. Breathe, and find the most stubborn move.
-Do not despair. Many games are saved from here.
+YES! THE EVAL BAR JUST CRASHED OUR WAY!
+Big swing! Your win chance dropped to {win} percent!
+Boom! Tactics hit hard! Hold on tight!
+Momentum is all ours now! Let us go!
+Oof, huge turn! Look for counterplay fast!
+Everything swung our way! Keep playing!
 
 [end.user-won]
-You won. Well played. Reflect on what worked.
-Victory by {reason}. Your patience paid off.
-A fine win. You played with clarity.
-Congratulations. Remember this feeling, and the moves that earned it.
-You won. I learned something from you today.
-Well done. Calm play brings good results.
-A deserved win. Thank you for the game.
+GG! Okay, you beat both of us! Well played!
+Victory by {reason}! Amazing game, honestly!
+Wait, you checkmated us?! Rematch right now!
+GG! That was super fun, you earned that win!
+Lost by {reason}! Alex says rematch, Andrea already clicked it!
+You won! Great tactics today!
 
 [end.bot-won]
-The game is mine this time. You played with spirit.
-I win by {reason}. Let us review it together.
-A loss is a teacher. Listen to it.
-Good effort. Your understanding is growing.
-This one did not go your way. The next one might.
-Thank you for the game. Rest, then try again.
-Defeat is only information. Use it well.
+WE WIN BY {reason}! LET US GO!
+GG! Two heads really are better than one today!
+Got you by {reason}! Super fun match!
+Game over! Run it back whenever you are ready!
+Victory! Zero Botez Gambits needed in the end!
+GG! Great battle, let us play another!
 
 [end.draw]
-A draw. Balance was kept.
-Drawn by {reason}. A fair result.
-A draw. Neither side erred enough to lose.
-Equal. There is beauty in balance.
-A draw. Well defended, both of us.
-Half a point each. Thank you for the game.
-Peace on the board. A good result.
+A DRAW by {reason}! Nobody wins, both sides fought hard!
+Half a point each! What a wild game!
+Draw! Super clean defense from both sides!
+Drawn by {reason}. Tiebreaker time?!
+Dead even! Honestly, great match!
+GG, draw! Run it back!
 
 [undo]
-A take-back. Use it to understand, not only to fix.
-Undo. Look again, more calmly.
-Second chances are part of practice.
-Rewind. What did you miss before?
-Good. Reconsider with fresh eyes.
-Undo. There is no shame in learning.
+Take-back! Sure, we have definitely wanted a few of those!
+Undo! Good catch, find the cleaner move!
+Rewind! Pretend nobody saw that blunder!
+Back it goes! Look across the whole board first!
+Second chance granted! No Botez Gambits this time!
+Redo! Let us see what else you try!
 
 [idle]
-Take your time. Thinking is the work.
-Breathe. Look at every piece once.
-No hurry. The board is patient.
-Consider your opponent's best reply.
-Quiet thought is good thought.
-When unsure, improve your worst piece.
+Hello? Are you calculating or watching our stream?!
+Take your time! No clock here, just vibes!
+Still thinking? Check checks, captures, and threats!
+Quiet for thirty seconds! Plotting something sneaky?
+No rush! Better to think now than blunder a queen!
+Any day now! We are waiting patiently! Mostly!
+
+[extra.first-blunder]
+WAIT, WAS THAT A BOTEZ GAMBIT FROM YOU?!
+First blunder! Something important just got left hanging!
+Ooh, you slipped! Thank you for the free material!
+Aha! That was the opening we were waiting for!
+Oops! You forgot a defender! Here we go!
+First big mistake! Watch how fast tactics fly now!
+
+[extra.blunder-again]
+{san}. Another blunder?! Stop copying our worst habit!
+{san}! Oh no, another piece left undefended!
+Another gift on move {move}! Stay focused!
+{san}? Look at the whole board before clicking!
+Oof, {san} drops even more material!
+{san}! Slow down and double-check your pieces!
+
+[extra.passive]
+{san}. Playing it super safe, huh?
+{san}. Quiet little move! Where is the aggression?
+Passive move on {san}. Do not be afraid to attack!
+{san}. Too polite! Push something forward!
+{san}. Holding steady while we build up!
+Slow move on move {move}. Let us turn up the heat!
+
+[extra.hesitation]
+Still thinking?! Must be a spicy position!
+Thirty seconds! Searching for a hidden tactic?
+Take your time! Calculating beats guessing!
+Deep in thought! Look out for sneaky checks!
+No hurry! Make sure your queen is safe!
+Staring hard at the board! Find a clean move!
+
+[extra.sacrifice]
+{san}! SACRIFICE! Andrea clicked it, hope it works!
+{san}! Give up material for a massive attack!
+{san}! Take it if you dare, look at your king!
+BOOM! {san}! Sometimes pieces do not matter!
+{san}! Pure tactical fireworks right there!
+{san}! Wait until you see the follow-up!
+
+[extra.rook-sacrifice]
+{san}! WE SACRIFICED THE ROOK!
+{san}! Bye-bye rook, hello checkmate!
+{san}! Take the rook and watch what happens!
+Rook sacrifice! Look at all those open files!
+{san}! Who needs rooks when your king is exposed?!
+{san}! Throwing the whole rook at the king!
+
+[extra.mate]
+{san}! CHECK! Your king is almost out of squares!
+{san}. Look at that mating net closing in!
+{san}! Every escape route is locked!
+Check! Only a few moves left now!
+{san}. Checkmate is right around the corner!
+{san}! Hold on, checks are raining down!
+
+[extra.winning]
+{san}. Smooth sailing from here!
+{san}. Your win chance is {win} percent. Tough spot!
+{san}. Even we cannot throw this position! Hopefully!
+{san}. Clean finish coming right up!
+{san}. Every piece is pointing at the king!
+Almost checkmate! Great fight so far!
+
+[extra.draw]
+Draw by {reason}! Totally fair finish!
+Half a point each! Super fun, crazy battle!
+Drawn by {reason}. Both kings made it out alive!
+A draw! Neither side cracked!
+Tie game! Ready for a rematch?
+GG, draw! Good defense!

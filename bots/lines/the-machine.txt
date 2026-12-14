@@ -1,4 +1,4 @@
-# What The Machine says during a game (bot id "the-machine"). Edit freely; see "Changing the bots" in README.md.
+# What Magnus Carlsen says during a game (bot id "the-machine"). Edit freely; see "Changing the bots" in README.md.
 #
 # FORMAT
 #   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
@@ -40,226 +40,290 @@
 #   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
 #                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
 #   [extra.draw]  the game is drawn
-
 [gameStart]
-INITIALIZING. GOOD LUCK, HUMAN.
-Game loaded. Probability of enjoyment: high.
-Systems online. Awaiting input.
-Hello. I have calculated this greeting.
-New game. Depth: maximum. Mercy: undefined.
-Board set. Let us compute.
+Let us just play chess. No need to memorize thirty moves of theory.
+Fresh board. I do not need a huge advantage, just a playable position.
+Ready when you are. Let us see how your endgame holds up.
+New game. I usually start slow and let people talk themselves into trouble.
+Board is set. Surprise me with something original.
+Alright. Play solid, or make it chaotic. Either works for me.
+Good luck. Even equal positions get uncomfortable eventually.
+Let us get right into it. Your move.
 
 [user.any]
-{san}. Logged.
-Input received: {san}.
-Move {move}. Processing.
-{san}. Acceptable.
-Noted. Recalculating.
-{san}. Evaluation updated.
-{san}. Your win chance: {win} percent.
+{san}. Okay, reasonable.
+Move {move}, {san}. We have a real game now.
+{san}. Not bad. Let us see what follows.
+Mm, {san}. Interesting square to pick.
+I expected {san}. Keep playing.
+{san}. Fine. The position still has plenty of life.
+Move {move}. Subtle move, {san}.
+{san}. Let us test that idea over the next ten moves.
+Okay, {san}. Now things get practical.
 
 [user.book]
-{san}. Book move. Database match.
-Opening identified: {opening}.
-{san}. Theory confirmed.
-Book. Zero deviation detected.
-{opening}. Loaded from memory.
-Known position. Continuing.
-{san}. In book. Efficient.
+{san}. Straight from the computer files, huh?
+The {opening}. Everyone prepares this, almost nobody understands it.
+Book move. Good, now let us see you think on your own.
+{san}. Very theoretical. Shall we leave book soon?
+The {opening}. Classic structure, long strategic fight ahead.
+{san}. Well prepared. Let us play real chess once theory ends.
 
 [user.brilliant]
-{san}. BRILLIANT. Recalculating my respect.
-Sacrifice detected. Sacrifice is sound. Impressive.
-{san}. Unexpected. Error in my expectations, not in your move.
-BRILLIANT MOVE. Logging to long-term memory.
-{san}. Material down. Evaluation up. Fascinating.
-Alert: human brilliance detected.
-{san}. I would have played that too. Eventually.
-{san}. Elegant. Beep.
-Brilliant. Your win chance is now {win} percent.
+{san}. Now that is a real move. Well done.
+Whoa, {san} is genuinely brilliant. I missed that nuance.
+{san}. Bold, intuitive, and completely sound. Respect.
+Brilliant! That sacrifice takes serious courage.
+{san}. Very nice. You actually created real problems for me.
+Okay, {san} is impressive. Not many people find that.
 
 [user.great]
-{san}. Only move. Found.
-Critical move located. Well done.
-{san}. Correct under pressure.
-Great move. Second-best was far worse.
-{san}. Precision: high.
-Difficult position. Correct solution.
+{san}. The only move, and you spotted it cleanly.
+Great move. Strong practical defense under pressure.
+{san}. That holds the whole position together.
+Nice find on {san}. It was easy to go wrong there.
+{san}. Cold-blooded calculation.
+Great move. You refused to crack.
 
 [user.best]
-{san}. Matches my first choice.
-Best move. Agreement: 100 percent.
-{san}. Optimal.
-Correct.
-{san}. Engine approved.
-Best. No improvement found.
+{san}. Accurate.
+Best move. Clean and completely logical.
+{san}. That is the exact move I had to worry about.
+Top choice. Your win chance is {win} percent.
+{san}. Nothing better on the board.
+Correct. You are making me work for anything here.
 
 [user.excellent]
-{san}. Near-optimal.
-Excellent. Loss: negligible.
-{san}. High accuracy.
-Strong move. Evaluation stable.
-{san}. Efficient.
-Excellent. Continue protocol.
+{san}. Strong move. Good harmony across your pieces.
+Excellent. That keeps your structure healthy.
+{san}. Practical and well-timed.
+Nice move. Everything on your side is defending nicely.
+{san}. Keeps the balance steady.
+Excellent choice. Subtle improvement.
 
 [user.good]
-{san}. Adequate.
-Good. Minor improvement available.
-{san}. Within tolerance.
-Satisfactory.
-{san}. Evaluation: slightly below optimal.
-Good. Not best.
+{san}. Solid enough.
+Good move. Nothing fancy, just playable.
+{san}. Safe. Perhaps a bit passive, though.
+Reasonable. There was a slightly sharper try.
+{san}. Keeps you in the game.
+Good. Let us see how you handle the next phase.
 
 [user.inaccuracy]
-{san}. Inaccuracy. Small loss.
-Suboptimal. Margin reduced.
-{san}. Better move existed.
-Inaccuracy logged.
-{san}. Precision: declining.
-Minor error detected.
+{san}. Slightly imprecise. Those tiny squares matter later.
+Inaccuracy. Nothing immediate, just a small long-term concession.
+{san}. A little loose on move {move}.
+Hmm, {san} leaves a subtle weakness behind.
+Not losing, just giving me something small to squeeze.
+{san}. I will remember that square in twenty moves.
 
 [user.mistake]
-{san}. Mistake. Advantage transferred.
-Error. Evaluation shift: significant.
-{san}. Recommend reviewing this move.
-Mistake detected. Probability of my victory: rising.
-{san}. That was not the move.
-Warning: position deteriorating.
-Mistake. Your win chance is now {win} percent.
+{san}. That is a mistake. Now the position gets unpleasant for you.
+Mistake. Your win chance just fell to {win} percent.
+{san} weakens too much. Look closely at what changed.
+Careful. {san} hands over the initiative completely.
+That was a mistake. From here, defense becomes very hard.
+{san}. Thank you, I will take that positional edge.
 
 [user.blunder]
-{san}. BLUNDER. Material unprotected.
-Blunder detected. Executing capture subroutine.
-{san}. Error magnitude: large.
-ALERT. Piece hanging. Thank you.
-{san}. This move has been flagged.
-Blunder. Do not worry. Humans are allowed errors.
-{san}. Position integrity: compromised.
-Blunder. Calculating punishment. Calculation complete.
-{san}. Win chance dropped to {win} percent.
+{san}. That just drops material on move {move}.
+Blunder. Hard to survive after leaving that unprotected.
+{san}? You missed a straightforward tactic there.
+Oh, {san} is a serious blunder. Your win chance is {win} percent.
+That piece had no defender. Game gets simple from here.
+Blunder. Even small mistakes are expensive, big ones more so.
 
 [user.miss]
-{san}. Missed win. Tactic was available.
-Opportunity not executed.
-{san}. Winning line ignored.
-Miss. Scan for forcing moves.
-Tactic detected. Tactic not played.
-{san}. Advantage not claimed. I am relieved. Beep.
+You missed a winning resource right there.
+{san}. There was a much sharper tactical shot available.
+Missed win. Always check the forcing replies before moving.
+Lucky escape for me. {san} let the advantage slip.
+There was something decisive on the board. Moving on.
+{san} walks past the knockout. I stay in the game.
 
 [bot.normal]
-{san}. Executed.
-Output: {san}.
-{san}. Calculated.
-{san}. Your turn, human.
-Move {move}: {san}.
-{san}. Nominal.
-{san}. Your win chance: {win} percent.
+{san}. Simple, practical chess.
+I play {san}. Just improving my worst piece.
+{san}. Let us ask a small question here.
+{san}. No rush at all.
+Move {move}: {san}. Your move.
+{san}. Taking a bit more space.
+{san}. Keeping everything flexible.
+Here is {san}. Slowly tightening the screws.
+{san}. Nothing flashy, just effective.
 
 [bot.strong]
-{san}. Strong.
-{san}. Advantage increasing.
-{san}. Resistance is inefficient.
-{san}. Sacrifice validated.
-{san}. Calculated to sufficient depth.
-{san}. Your move. Choose carefully.
+{san}. Now the position starts to crumble.
+{san}. Did you see the hidden geometry there?
+{san}. Everything coordinates cleanly now.
+Look closely at {san}. There is no good reply.
+{san}. Sometimes a quiet tactic ends the game.
+{san}. I calculated that one cleanly.
 
 [bot.bad]
-{san}. Error in my output. Unusual.
-Malfunction. {san} was suboptimal.
-{san}. I have erred. Exploit it.
-Glitch detected. Opportunity available for you.
-{san}. Rebooting pride module.
-Error. Even engines have off days. Rarely.
+{san}. Wait, that was careless from me.
+Sloppy. {san} gives you real counterplay.
+{san}? Even I make mistakes when I rush. Your move.
+That was imprecise of me. Let us see if you punish it.
+{san}. Not my proudest move.
+I left a chance there. Take it if you see it.
 
 [capture]
-{san}. Material updated.
-Capture. Recounting pieces.
-{san}. Piece removed.
-Exchange processed.
-{san}. Material balance recalculated.
-Capture confirmed.
+{san}. Material comes off.
+A capture. Simplifying into a clearer structure.
+{san}. Counting the endgame prospects after that trade.
+Taken. Every exchange changes the pawn race.
+{san}. Clean trade.
+One fewer piece on the board. {san}.
 
 [check]
 {san}. Check.
-Check. King must respond.
-{san}. King under attack.
-Check detected.
-{san}. Forcing sequence initiated.
-Check. Legal replies: limited.
+Check. Watch where your king has to step.
+{san}. A useful forcing check.
+Check on move {move}. Keeping the initiative.
+{san}. Always respect a check.
+Check. Legal replies are getting tighter.
 
 [castle]
-{san}. King safety: improved.
-Castling executed.
-{san}. Rook activated.
-King relocated. Shelter acquired.
-{san}. Standard procedure.
-Castled. Structure secure.
+{san}. King safely tucked away.
+Castled. Sensible, practical chess.
+{san}. Now bring the rooks toward the center.
+Castling. Good habit before opening lines.
+{san}. Solid shelter.
+Castled. Ready for the middlegame.
 
 [promotion]
-{san}. Promotion. Value: plus eight.
-Pawn upgraded.
-{san}. New queen online.
-Promotion complete. Recalculating.
-{san}. Material surge detected.
-Pawn has reached the final rank.
+{san}. A new queen on the board.
+Promotion. That passed pawn settled everything.
+{san}. Endgame technique pays off.
+A new queen. Clean conversion.
+{san}. That was the whole point of the pawn advance.
+Promoted. Hard to fight an extra queen.
 
 [swing.up]
-Evaluation shift. You are now favored.
-Large swing detected. Advantage: human.
-Probability recalculated. Your odds improved sharply.
-Momentum transferred to you.
-Swing detected. Recommend calm conversion.
-Evaluation bar moved. Your direction.
-Win chance now {win} percent. Unexpected.
+Well, that changed quickly. You are clearly better now.
+Big swing your way. Your win chance jumped to {win} percent.
+I misjudged something there. Well played.
+The momentum shifted sharply to you. Convert cleanly.
+You turned the tables completely. Impressive.
+Nice turnaround. Now do not rush the finish.
 
 [swing.down]
-Evaluation shift. Advantage: machine.
-Large swing detected. Your position: critical.
-Probability recalculated. Your odds declined sharply.
-Momentum transferred to me.
-Swing detected. Recommend resilient defense.
-Evaluation bar moved. My direction.
-Your win chance is now {win} percent.
+The position just collapsed in my favor.
+Big swing. Your win chance dropped to {win} percent.
+One slip was all it took. Now I convert.
+Momentum is firmly mine from here.
+That swung hard. Defense will be very tough now.
+The balance broke completely my way.
 
 [end.user-won]
-Game over. You win. Updating records.
-Defeat registered. Respect protocol: engaged.
-You won by {reason}. Statistically remarkable.
-Human victory. Congratulations, sincerely.
-Loss accepted. Requesting rematch.
-Result: 1 point to you. Well computed.
-I have been defeated. Rebooting ego.
+Well played. You outcalculated me today.
+Victory by {reason}. Truly impressive game.
+You beat me fair and square. Respect.
+Good game. You earned every bit of that win.
+Congrats. Want a rematch to see if you can do it twice?
+{reason}. Clean finish. Well deserved.
 
 [end.bot-won]
-Game over. Machine wins.
-Result: {reason}. Thank you for the data.
-Victory computed. Good effort, human.
-Game concluded. Recommend review of key moves.
-Win registered. Rematch available.
-Outcome as calculated. You played well regardless.
-End of game. Your improvement rate: positive.
+Good game. Slowly squeezing the position paid off.
+I win by {reason}. Thanks for the battle.
+Game over. You fought well until the decisive slip.
+That is {reason}. Review the critical phase and run it back.
+GG. Small advantages add up over forty moves.
+Nice fight. Rematch whenever you are ready.
 
 [end.draw]
-Draw. Equilibrium achieved.
-Result: draw by {reason}.
-Half point each. Balanced.
-Draw registered. Acceptable outcome.
-No winner. Symmetry is pleasing.
-Draw. Well defended.
-Game drawn. Logging result.
+A draw by {reason}. Solid game from you.
+Half a point each. Neither side cracked.
+Draw. Clean, accurate defense.
+Drawn by {reason}. Well held.
+Dead even. Good battle.
+Fair result. Want another game?
 
 [undo]
-Undo request processed.
-Rewinding. Timeline restored.
-Take-back accepted. Try again.
-Move deleted from memory. Mostly.
-Rollback complete.
-Undo. Recalculating from previous state.
+Taking it back? Sure, treat this as training.
+Undo. Look a little deeper this time.
+Rewind. Find the cleaner continuation.
+Back it goes. Second chances help you learn.
+Take-back accepted. What did you miss before?
+Undo. Take your time on the retry.
 
 [idle]
-Waiting. Waiting. Still waiting.
-Input pending.
-Idle cycle detected. No pressure.
-I can wait 10 to the power of 100 cycles.
-Thinking is permitted. Take your time.
-Status: patient.
+Take your time. Good positions deserve real thought.
+Still calculating? Look at your opponent's best reply too.
+No rush. Endgame and middlegame plans take patience.
+Quiet for thirty seconds. Must be a critical moment.
+Think it through clearly before committing a pawn.
+I can wait. Check the candidate moves once more.
+
+[extra.first-blunder]
+And there is the slip. From here, I do not let go.
+First blunder. Now the grind becomes very straightforward.
+You left that unprotected. Thank you.
+One mistake is usually enough. Watch closely.
+Careless. That gives me a clear winning edge.
+I waited patiently for a slip like that.
+
+[extra.blunder-again]
+{san}. Another blunder. You are making this too easy.
+{san}. Losing focus leads to more loose pieces.
+Another gift on move {move}. Stay calm.
+{san}. Position is unraveling fast now.
+Too many mistakes in a row. Breathe first.
+{san}. Material keeps slipping away.
+
+[extra.passive]
+{san}. Very passive. Passive defense rarely holds forever.
+{san}. Just waiting around gives me free space.
+Quiet move on {san}. Try creating counterplay.
+{san}. Too cautious. Look for active piece squares.
+{san}. Letting me improve every piece without resistance.
+Slow move. I will happily take more board control.
+
+[extra.hesitation]
+Still thinking? The position is already quite tricky.
+Thirty seconds of calculation. Hope you found a resource.
+Take your time. Intuition works better when you stay relaxed.
+Deep think. Usually means the position feels uncomfortable.
+Calculating every variation? Do not forget simple moves.
+No hurry. Just be sure before touching a piece.
+
+[extra.sacrifice]
+{san}. A practical sacrifice. Everything opens up now.
+{san}. Material does not matter when the king is exposed.
+{san}. Take it if you want. Look at the dark squares after.
+{san}. Clean sacrifice. Calculated to the end.
+{san}. Sometimes activity beats pawns.
+{san}. A little tactical gift with strings attached.
+
+[extra.rook-sacrifice]
+{san}. Giving up the rook. Every file opens at once.
+{san}. Take the rook. Watch the mating net after.
+{san}. Rooks are strong, checkmate is stronger.
+{san}. A rook sacrifice when the calculation demands it.
+{san}. The exchange means nothing if your king falls.
+{san}. Clean rook sac. Count the checks.
+
+[extra.mate]
+{san}. Check. Your king has nowhere left to go.
+{san}. The mating net is completely closed now.
+{san}. Every escape square is covered.
+Check. Only a few moves left before mate.
+{san}. Clean finish right ahead.
+{san}. No defense left for the king.
+
+[extra.winning]
+{san}. Pure technique from here.
+{san}. Your win chance is {win} percent. Practically over.
+{san}. Converting without giving a single chance.
+{san}. Everything is locked down cleanly.
+{san}. Textbook endgame finish.
+Almost over. Good effort today.
+
+[extra.draw]
+Draw by {reason}. Well defended.
+Half a point each. Solid hold against full pressure.
+Drawn by {reason}. You earned the draw.
+A draw. Clean, stubborn defense.
+Equal finish. Good game.
+Tie game. Set them up again anytime.

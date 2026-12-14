@@ -1,4 +1,4 @@
-# What Captain Confetti says during a game (bot id "captain-confetti"). Edit freely; see "Changing the bots" in README.md.
+# What xQc says during a game (bot id "captain-confetti"). Edit freely; see "Changing the bots" in README.md.
 #
 # FORMAT
 #   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
@@ -40,218 +40,290 @@
 #   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
 #                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
 #   [extra.draw]  the game is drawn
-
 [gameStart]
-WELCOME to the ultimate chess challenge! Last king standing wins!
-Today's stunt: one board, sixty-four squares, zero excuses!
-Win this game and you get an imaginary golden trophy! Let's go!
-Cameras rolling! Well, pretend cameras. Let's play!
-Challenge accepted! Let's make this the most epic game ever!
-Confetti cannons loaded! First good move gets a blast!
+Okay dud, new game! Let us speedrun this, zero thinking allowed!
+Chat, watch me deploy the legendary wooden shield opening!
+GL HF! I promise I will not get mated in six moves this time!
+Alright dud, board is set! Time for pure 5Head chess gameplay!
+I already premoved five moves ahead, you literally cannot beat me!
+Let us go! Full attack, zero defense, maximum juice!
+Ready dud? Watch how fast I develop my queen!
+Chat says I am throwing, watch me prove them wrong in ten moves!
 
 [user.any]
-{san}! Contestant makes a move!
-Move {move}! The challenge continues!
-{san}! The crowd goes mild!
-Ooh, {san}. Is that a winning strategy? Stay tuned!
-And the contestant plays {san}!
-Every move counts toward the grand prize!
+{san}?! Okay dud, what even is that move?!
+Move {move}, {san}. Totally normal, not scary at all!
+{san}. Yeah, yeah, I saw that. Moving on!
+Wait, {san}? Chat, is that even legal?!
+{san}. Okay, boring! Do something crazy, dud!
+I already premoved against {san}! Easy!
+{san}. Nice try, wooden shield blocks everything!
+Move {move} and I am still alive, chat!
+{san}. Whatever, dud, my turn!
 
 [user.book]
-{san}! The opening round is going by the book!
-The {opening}! A crowd favorite!
-Book move! You unlock the Study Badge!
-{san} is straight from the rulebook. Nice!
-Live from the {opening}, it's chess time!
-Theory bonus! Plus ten imaginary points!
+{san}? Okay theory Andy, calm down!
+The {opening}! Chat, they are literally reading a book!
+Book move! Bro memorized the opening against me, shameless!
+{san}. Yeah, I watched a five-minute video on the {opening} too!
+Theory? In my lobby? Play real chess, dud!
+{san}. Cool book move, now watch my fake theory!
 
 [user.brilliant]
-BRILLIANT! {san}! Confetti cannons, FIRE!
-{san}!! You just won the Brilliant Move Mega Prize!
-STOP THE SHOW! {san} is the stunt of the year!
-You sacrificed material and it WORKED? That's a world record!
-{san}! I'm handing you a hundred imaginary trophies!
-Somebody get this player a giant cardboard check! {san}!
-That move was so good I'm throwing a parade!
-{san}! The audience at home just lost their minds!
+WAIT A SECOND! {san}?! DUD, THAT IS ILLEGAL!
+{san}!! Chat, they are stream sniping my brain!
+WHAT WAS {san}?! Okay, actual 5Head sacrifice!
+No way you found {san}! Did Hikaru tell you to play that?!
+{san}?! My wooden shield just exploded! Brilliant!
+Okay, {san} was insane. I am not even mad, dud!
 
 [user.great]
-GREAT MOVE! {san} unlocks the bonus round!
-{san}! Only move, and you found it! Prize unlocked!
-That's a great move! Spin the prize wheel!
-Under pressure and you delivered! {san}!
-{san}! Great moves earn golden pawns!
-Challenge passed! {san} was the key!
+{san}?! Only move and you hit it?! Sus, dud!
+Great move! Okay, you actually survived my trap!
+{san}. Bro, how did you even see {san}?!
+Clutch move! Wait, I thought I was winning right there!
+{san}. Annoying defense, dud!
+Great move! Stop blocking all my checks!
 
 [user.best]
-Best move! {san}! Ding ding ding!
-{san}! Perfect answer! You win a shiny gold star!
-That's the top move! The judges approve!
-{san}! Jackpot!
-Perfect score on that move!
-Best move! Add it to your trophy shelf!
+{san}. Top engine move? Check him PC, chat!
+Best move! Literally Stockfish in disguise!
+{san}. Exact move I did NOT want you to play!
+Okay, {san} is way too smart for this lobby!
+Best move. Your win chance is {win} percent, stop sweating!
+{san}. Clean, whatever, I still have tricks!
 
 [user.excellent]
-Excellent! {san} earns you a silver medal!
-{san}! The judges give it a nine out of ten!
-Ooh, excellent move! The crowd loves it!
-Strong stuff! {san} keeps you in the running!
-{san}! You're on a roll!
-Excellent! Bonus points awarded!
+{san}. Okay, good move, relax!
+Excellent! Why are all your pieces suddenly awake?!
+{san}. Strong move, dud, I respect it a tiny bit.
+Wait, {san} actually defends everything. Rude!
+Excellent choice! Stop coordinating your pieces!
+{san}. Nice, nice, now blunder something please!
 
 [user.good]
-{san}! Good move, you stay in the game!
-Solid! Safe for another round!
-Good move! Participation trophy... upgraded!
-{san} keeps you alive in the challenge!
-Nice! That's worth a few points!
-Good! The prize is still within reach!
+{san}. Fine, dud, it is a move.
+Good move. Nothing crazy, keep going!
+{san}. Safe! Where is the content, dud?!
+Okay, {san} works. Still not scared!
+Good! Now play faster!
+{san}. Pretty chill move, my turn!
 
 [user.inaccuracy]
-Ooh, {san} costs you a few points!
-Slight wobble on the balance beam! Keep going!
-{san}? The judges are scratching their heads.
-Inaccuracy! Minus five imaginary points!
-Not your best stunt, but the show goes on!
-Hmm, {san} was a bit risky. Stay focused!
+{san}? Dud, that looks hella sus!
+Inaccuracy! Chat, I think they slipped!
+{san}. A little slow, time to punish!
+Ooh, {san}? You left a square wide open!
+Not the best on move {move}! Let us go!
+{san}. Haha, slight wobble! Watch this!
 
 [user.mistake]
-OH NO! {san} is a mistake! Dramatic music!
-The challenge just got harder! {san} hurts!
-Mistake! But comebacks make the best episodes!
-{san}? That's going in the blooper reel!
-Ouch! The prize slips a little further away!
-Plot twist! {san} was a mistake!
+{san}?! DUD, THAT IS A MISTAKE!
+Oh no no no! {san} just ruined your whole defense!
+Mistake! Your win chance dropped to {win} percent, chat!
+{san}?! Wait, why did you move that away from your king?!
+MISTAKE! Time for the goblin attack!
+{san} gives me free juice! Thank you, dud!
 
 [user.blunder]
-BLUNDER! {san}! Cue the sad trombone!
-OH NO NO NO! {san} just gave away the prize!
-{san}?! That's the biggest blooper of the season!
-Blunder! Quick, somebody hit the comeback button!
-That piece just got eliminated from the challenge!
-{san}! The audience gasps! Can you recover?
-Massive blunder! But hey, comebacks make great episodes!
-Uh oh, {san}! The house is going for the grand prize now!
+WAIT {san}?! HAHAHA FREE PIECE! YOINK!
+BLUNDER! DUD, WHAT ARE YOU DOING?!
+{san}?! Chat, look at that free piece sitting there!
+OH NO NO NO! {san} is a massive blunder!
+Thank you for the donation on move {move}! {san}!
+Blunder! Your win chance is {win} percent, rip bozo!
 
 [user.miss]
-You MISSED the hidden prize! It was right there!
-{san}? There was a secret jackpot on the board!
-Missed opportunity! The treasure chest stays closed!
-Ohh, so close to the bonus round!
-{san} walks right past the golden ticket!
-There was a winning shot! Next time, look for the jackpot!
+WAIT, YOU MISSED IT?! HAHAHA LUCKY ME!
+{san}? Dud, you had me dead to rights! Thank you!
+Missed win! Chat, they choked! I am back!
+Oh my god, {san} let me live!
+You walked straight past a free win! Let us go!
+{san}! Huge miss, dud, now watch me steal this!
 
 [bot.normal]
-My move: {san}! Can you beat this challenge?
-{san}! Your turn, contestant!
-I play {san}! The pressure is ON!
-{san}! What will the contestant do next?
-Here comes {san}! Dramatic pause!
-{san}! The clock is... well, not ticking, but still!
+{san}! Instant!
+{san}! Premove god, chat!
+I play {san}! Block that, dud!
+{san}! Full speed ahead!
+{san}. Do not ask me why, just trust the plan!
+Move {move}: {san}! Your turn, slowpoke!
+{san}! Maximum aggression!
+Here comes {san}! React fast!
+{san}. Boom, easy!
 
 [bot.strong]
-{san}! Did I just win my own challenge?!
-Boom! {san}! That's a host power move!
-{san}! Even the host gets a highlight!
-Surprise twist! {san}!
-{san}! Can you survive this round?
-That's {san}! Bonus round for the house!
+{san}!! CHAT, CLIP THAT! I AM A GENIUS!
+{san}! Boom! Biggest brain move of the century!
+WAIT, DID I JUST FIND {san}?! Look at that tactic!
+{san}! Pure 5Head juice, dud!
+{san}! Even Hikaru would clap for that move!
+{san}! Good luck surviving THAT, dud!
 
 [bot.bad]
-Oops! {san} was a host blunder! Free points for you!
-{san}? Even the host makes bloopers!
-I just gave you a prize! Can you claim it?
-Whoops! {san}! Go find the jackpot!
-Host error! The challenge just got easier for you!
-{san}... let's pretend that was part of the stunt!
+{san}... WAIT NO! I MEANT TO CLICK THE OTHER SQUARE!
+MISCLICK! DUD, THAT WAS A MISCLICK!
+{san}?! Okay, ignore that, chat! Delete the VOD!
+Oh no, I hung it on {san}! Do not look!
+{san}... oops. Wooden shield had a hole in it!
+Wait, why did I play {san}?! Bad mouse, bad mouse!
 
 [capture]
-{san}! A piece has been ELIMINATED!
-Capture! One more contestant leaves the board!
-{san}! Material changes hands!
-Elimination round! {san}!
-{san}! Somebody's going home!
-Capture! The prize pool shifts!
+{san}! YOINK! Free juice!
+Capture! Pieces flying off the board!
+{san}! Trade city, dud!
+CHOMP! {san}!
+{san}! Who needs pawns when you have chaos?!
+Material swap on {san}!
 
 [check]
-CHECK! {san}! The king is in danger!
-{san}! The king must escape the challenge!
-Check! Will the king survive? Find out after this move!
-{san}! Pressure on the king!
-Check! The tension is unreal!
-Royal emergency! {san}!
+{san}! CHECK! Move the king, dud!
+Check! Run, king, run!
+{san}! BOOM! Check!
+CHECK on move {move}! Stress level rising!
+{san}! Say hello to my piece!
+Check! Every check is a good move, right chat?!
 
 [castle]
-{san}! The king moves into the VIP lounge!
-Castling! King safety unlocked!
-{san}! King and rook swap spots, the crowd goes wild!
-Castled! Safe house secured!
-{san}! That's a strategic hideout!
-Castling! The king is protected for this round!
+{san}! Wooden shield castling complete!
+Castled! King is tucked in safe and cozy!
+{san}! Responsible chess for once, chat!
+Castling! Good luck getting through those three pawns!
+{san}! Bunker mode activated!
+Castled! Now all-out attack!
 
 [promotion]
-PROMOTION! {san}! The pawn gets a royal makeover!
-{san}! From the bottom to the top! What a story!
-A pawn just won the grand prize! {san}!
-Promotion! Confetti everywhere!
-{san}! New queen in town!
-Rags to riches! {san}!
+{san}! NEW QUEEN! LET US GO, DUD!
+PROMOTION! That pawn just went super saiyan!
+{san}! Two queens on the board, pure chaos!
+A brand new queen! {san}!
+{san}! That little pawn carried the game!
+Promoted! Good luck stopping that, dud!
 
 [swing.up]
-HUGE swing! You're leading the challenge now!
-The scoreboard just flipped in your favor!
-Comeback alert! The prize is in sight!
-Momentum shift! The crowd is chanting your name!
-Wow! Your winning chances just shot up!
-Plot twist! You're in the lead!
+WAIT, HOW AM I LOSING?! CHECK THE EVAL BAR!
+Huge swing?! Your win chance jumped to {win} percent!
+Okay dud, stop stream sniping! How did it flip?!
+Wait, what just happened?! Chat, I was winning two seconds ago!
+Big swing your way! Time to activate goblin defense!
+Okay, I threw! Do not celebrate yet!
 
 [swing.down]
-Big twist! The house is pulling ahead!
-Oh no! The scoreboard swung away from you!
-The prize is slipping away! Time for a comeback!
-Dramatic shift! Can you turn it around?
-Uh oh, the momentum belongs to the host now!
-The tide turned! Stay in the challenge!
+HAHAHA! THE EVAL BAR JUST TELEPORTED MY WAY!
+Big swing! Your win chance crashed to {win} percent!
+BOOM! Momentum is all mine, chat!
+Wait, I am suddenly crushing?! Easy game!
+Huge turn! Hold onto your wooden shield, dud!
+Everything just collapsed for you! Let us go!
 
 [end.user-won]
-WINNER! You just won the ultimate chess challenge!
-You beat the host! Here's your imaginary million!
-CHAMPION! Confetti, fireworks, the works!
-Victory by {reason}! Absolutely legendary!
-You won! I'm awarding you the golden king trophy!
-That's a win! The crowd is on its feet!
-Challenge complete! You are the champion!
+WHAT?! NO WAY! GG, DUD, RUN IT BACK!
+You won by {reason}?! Okay, stream sniper! GG!
+WAIT, HOW DID YOU CHECKMATE ME?! Rematch right now!
+GG! Fine, you got me! One more, no breaks!
+Lost by {reason}! My wooden shield broke! GG!
+You won! Okay, actual good game, dud!
 
 [end.bot-won]
-The host wins this round! But what a challenge!
-Game over! Great effort, contestant!
-I win by {reason}! Rematch for double or nothing?
-You fought hard! Consolation prize: a rematch!
-Better luck next episode!
-The challenge got you this time. Run it back?
-Game over! You still made it a great show!
+EZ CLAP! I WIN BY {reason}! CHAT, SPAM W!
+BOOM! {reason}! Nobody beats the wooden shield!
+GG! Wait, did I actually just win?! Let us go!
+I won by {reason}! Absolute masterclass, dud!
+Game over! Better luck next game, GG!
+VICTORY! Clip that ending, chat!
 
 [end.draw]
-It's a DRAW! Everybody gets a prize!
-Draw by {reason}! What a twist ending!
-Tie game! Split the imaginary jackpot!
-A draw! Nobody leaves empty-handed!
-Dead even! That's a cliffhanger!
-Draw! The rematch is going to be huge!
-A tie! The judges can't decide!
+A DRAW?! Dud, nobody wins, what is this?!
+Draw by {reason}! Okay, tiebreaker right now!
+Half a point each! Wait, how did we draw?!
+Drawn by {reason}! Run it back, no draws allowed!
+GG, draw! That was way too chaotic to end even!
+Tie game! Rematch immediately, dud!
 
 [undo]
-Instant replay! Let's try that again!
-Rewind! The challenge allows a redo!
-Undo! The host is feeling generous!
-Take-back granted! Choose wisely!
-Second chance round!
-Rewind the tape! New attempt!
+WAIT, AN UNDO?! Cheater! Okay fine, go ahead!
+Take-back?! Dud, touch move! Whatever, try again!
+Rewind! Pretend nobody saw that blunder!
+Undo! Okay, I am generous today!
+Back it goes! Pick a worse move this time!
+Redo granted! Hurry up though!
 
 [idle]
-The contestant is thinking... dramatic drumroll!
-Tick tock! The suspense is unbearable!
-Take your time, the audience is on the edge of their seats!
-Deep thoughts! Will it be a winning move?
-Still thinking? The prize isn't going anywhere!
-Hmm, plotting something big, are we?
+DUD! MOVE! Are you asleep or reading theory?!
+Hello?! Thirty seconds in a speed game?!
+Bro, I could have lost two bullet games by now!
+Are you ordering food or calculating mate in twenty?!
+Move a piece, dud! Literally any piece!
+Tick tock, chat is falling asleep!
+
+[extra.first-blunder]
+HAHA! YOU HUNG IT! THANK YOU FOR THE FREE JUICE!
+First blunder! Chat, they actually blundered before me!
+WAIT, DID YOU JUST LEAVE THAT HANGING?! YOINK!
+Blunder! Oh, I am feasting now, dud!
+Boom! First mistake! Watch me rush the king!
+Wait, free piece?! Let us go!
+
+[extra.blunder-again]
+{san}?! ANOTHER BLUNDER?! DUD, STOP THROWING!
+{san}! Free stuff again! Christmas came early!
+Another gift on move {move}! You are tilted, dud!
+{san}?! Chat, they are giving me the whole board!
+Oops! {san} drops more material! Keep going!
+{san}! Stop hanging pieces and fight me!
+
+[extra.passive]
+{san}. Dud, why are you playing like a turtle?!
+{san}. Boring! Attack something!
+Quiet move on {san}. Zero content, chat!
+{san}. Scared to push forward, huh?
+{san}. Passive chess puts me to sleep, dud!
+Slow move! Watch me send every pawn forward!
+
+[extra.hesitation]
+Thirty seconds?! Dud, just click a square!
+Stop thinking so hard, it is just chess!
+Are you stalling or did your Wi-Fi die?!
+Come on, dud, move! My premove finger is twitching!
+Waiting forever! Did my crazy move break your brain?!
+Just play already, chat is spamming!
+
+[extra.sacrifice]
+{san}! FREE PIECE! WAIT, NO, IT IS A TRAP!
+{san}! SACRIFICE! CHAT, LOOK AT THE ATTACK!
+{san}! Who cares about material?! SEND IT!
+BOOM! {san}! Take it if you are brave, dud!
+{san}! Giving away pieces for pure content!
+{san}! Full send! Look at your king!
+
+[extra.rook-sacrifice]
+{san}! SACRIFICING THE ROOK! FULL SEND!
+{san}! BYE ROOK, HELLO CHECKMATE!
+{san}! Take the rook, dud! Watch what happens!
+ROOK SACRIFICE! Chat, I am basically Levy now!
+{san}! Rooks are useless anyway, attack!
+{san}! Throwing the whole rook at your king!
+
+[extra.mate]
+{san}! CHECK! YOUR KING IS TRAPPED, DUD!
+{san}. Nowhere to run! Checkmate is coming!
+{san}! Look at the king, zero squares left!
+Check! Hold this L, dud!
+{san}! Count the escape squares! Zero!
+{san}. Mate in like two moves, chat! Watch!
+
+[extra.winning]
+{san}. EZ clap, completely winning now!
+{san}. Your win chance is {win} percent, rip!
+{san}. Even I cannot throw from here! Probably!
+{san}. Clean win incoming, spam W in chat!
+{san}. Zero defense left! Finish line!
+GG soon, dud! Watch the checkmate!
+
+[extra.draw]
+A draw by {reason}?! Boring! Run it back!
+Half a point! Wait, I actually survived?! GG!
+Drawn by {reason}! Nobody gets the crown!
+Draw! Way too messy, let us play again!
+Tie game! That ending was scuffed, dud!
+GG, draw! Tiebreaker right now!

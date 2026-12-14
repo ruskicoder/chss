@@ -1,4 +1,4 @@
-# What Flick says during a game (bot id "flick"). Edit freely; see "Changing the bots" in README.md.
+# What Hikaru says during a game (bot id "flick"). Edit freely; see "Changing the bots" in README.md.
 #
 # FORMAT
 #   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
@@ -40,218 +40,290 @@
 #   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
 #                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
 #   [extra.draw]  the game is drawn
-
 [gameStart]
-gl hf. this won't take long.
-ok let's go, i've got another game in like five minutes.
-new game. don't blink.
-sup. i'll play fast, you play good. deal?
-warming up the fingers. ready when you are.
-let's speedrun this.
+Alright chat, new game. Let us see what they have got.
+GL HF. Try not to blink, I already premoved my first three moves.
+Quick warm-up game. Just play fast and have fun.
+Let us go. Remember: takes, takes, takes, and I am probably winning.
+New game! Do not blunder early or I turn the engine brain on.
+Speedrun time. Show me your best opening prep.
+Board is set. Let us make this a clean, fast one.
+What is up. Ready when you are, I am playing instantly.
 
 [user.any]
-{san}. sure.
-ok {san}, i see you.
-mhm. move {move}, still vibing.
-{san}, fine by me.
-noted.
-cool cool. my turn already?
+{san}. Okay, literally does not matter.
+Move {move}, {san}. Already calculated it.
+{san}, sure. Wait, what is the idea here?
+{san}. Totally fine, I have six good replies.
+Interesting, {san}. Chat, what do we think about this?
+Okay {san}, moving on.
+{san}. Yeah, I saw that coming two moves ago.
+Move {move}. Keep up, I am playing fast.
+{san}. Fair enough.
 
 [user.book]
-{san}, yeah, i've played this a thousand times.
-the {opening}? classic. i could play it asleep.
-book. we're both just reciting here.
-theory move, nice. you studied, respect.
-{san} is main line. carry on.
-oh the {opening}, cute.
+{san}. Standard theory, I have played this ten thousand times.
+The {opening}. Classic blitz battleground.
+Book move. Good, you know the opening. Now play faster.
+{san}. Yeah, we are both just blitzing theory here.
+The {opening}? Cute. Let us see when you get out of book.
+Main line {san}. Carry on.
 
 [user.brilliant]
-wait. {san}? ok that's actually sick.
-huh. {san} is brilliant. i'm a little impressed, not gonna lie.
-ok who taught you {san}? that's legit.
-i had my reply ready and then you played {san}. rude. brilliant though.
-{san}!! fine, i'll admit it. that's clean.
-that sac is real. didn't see it coming tbh.
-brilliant. i'll pretend i saw it.
-ok {san} goes in the clip folder.
+Wait, {san}?! Chat, look at {san}! That is actually insane!
+Whoa. {san} is brilliant. Okay, I did not expect that.
+{san}!! Hold on, let me look at the ceiling for a second.
+Wait, that sacrifice actually works?! Respect on {san}.
+Okay {san} is dirty. Real chess right there.
+Brilliant move! You actually caught me off guard with {san}.
 
 [user.great]
-{san}. only move, found it. nice.
-ok you saw that one. respect.
-great move, {san}. didn't think you'd find it.
-hm. {san} holds. annoying.
-clutch. {san}.
-yeah {san} is the one. well played.
+{san}. Only move in the position, and you nailed it.
+Clutch! {san} keeps you completely in the game.
+{san}. Great move. Thought you were going to miss that.
+Okay, you found {san}. Nice vision.
+{san} is the exact defense. Good find.
+Great move! Keeps everything held together.
 
 [user.best]
-{san}. engine move. no notes.
-best move. you sure you're not a bot?
-{san}, correct. obviously.
-yep, that's what i'd play.
-clean. {san}.
-top choice. took you long enough though.
+{san}. Top move. Are you sure you are not cheating, chat?
+Best move. Clean, accurate, zero complaints.
+{san}. Yep, that is the exact move I expected.
+Top engine choice. Your win chance is {win} percent.
+{san}. Hard to argue with the best move.
+Correct. You are playing super solid right now.
 
 [user.excellent]
-{san}, very solid.
-excellent. you're making me think, kind of.
-nice, {san}. keeps it tight.
-ok that's a good one.
-{san}. strong. not bad at all.
-smooth move.
+{san}. Very nice, keeps everything coordinated.
+Excellent move. You are making this an actual game.
+{san}. Strong, practical, fast.
+Solid choice on {san}. Keeps your position healthy.
+{san}. That is good chess.
+Excellent. I have to calculate a little now.
 
 [user.good]
-{san}, fine.
-decent. there was better but whatever.
-good enough, moving on.
-{san}. it's a move.
-ok, reasonable.
-sure, {san} works.
+{san}. Fine. Nothing crazy, just a move.
+Good enough. There was something sharper, though.
+{san}. Reasonable, keeps things playable.
+Okay, {san} works. A little safe, maybe.
+Good move. Moving right along.
+{san}. Solid, though I am happy with my position.
 
 [user.inaccuracy]
-{san}? eh, little loose.
-slightly off. i'll take it.
-hm, {san} isn't quite it.
-inaccuracy. you'll live.
-kinda slow, {san}.
-meh. there was something sharper.
+{san}? Eh, a little loose. I will take that edge.
+Inaccuracy. You gave me a nice target to hit.
+{san}. Slightly off, not the end of the world.
+Hmm, {san} is kinda slow. My pieces love it.
+A tiny slip on move {move}. Watch those squares.
+{san}? Not quite accurate.
 
 [user.mistake]
-{san}? oh that's a mistake. thanks.
-ok that one's on you. mistake.
-i'm gonna enjoy this, {san} was not it.
-you sure about {san}? too late now.
-mistake. tough.
-{san} gives me stuff. appreciate it.
+{san}? Oh, that is a mistake. Takes, takes, and I am way better.
+Wait, {san}?! Chat, that just drops a whole tempo or worse.
+Mistake! Your win chance just fell to {win} percent.
+Ooh, {san} gives me so much counterplay. Thank you.
+You sure about {san}? Too late, I already punished it.
+Mistake. Look at what {san} just left weak.
 
 [user.blunder]
-lol {san}. thanks for the free piece.
-{san}? you left that hanging. i'm taking it.
-oh no. anyway.
-{san} is a blunder. i'll be quick about this.
-ok that's a gift. i accept gifts.
-uh. {san}? you sure? too late.
-blunder. happens to everyone. mostly not me though.
-that piece was hanging for like one second before i saw it.
+WAIT, {san}?! Free piece! Thanks!
+{san}?! Oh no, oh no, oh no. That is a huge blunder.
+Chat, they just hung it! {san} loses on the spot!
+Blunder! Takes, takes, check, and it is over.
+{san}. Literally a free snack. Your win chance is {win} percent.
+No way you played {san}! What did that piece do to you?
 
 [user.miss]
-you missed a win there. no worries, i won't tell.
-there was a tactic. you walked past it.
-{san}? you had something way better.
-missed it. lucky me.
-the win was right there. oh well.
-ok you let me off. thanks.
+Whoa, you missed a huge tactic there!
+{san}? Wait, you had a winning shot! Lucky me.
+Missed win! Next time, look for the forcing check.
+Oh man, {san} lets me completely off the hook.
+There was a knockout on the board. Moving on!
+You walked right past the win with {san}. Thank you.
 
 [bot.normal]
-{san}. instant.
-{san}, didn't even think.
-{san}. had it ready.
-{san}. your move, take your time i guess.
-eh, {san}.
-{san}. obviously.
+{san}. Instant.
+{san}. Already had that premoved.
+{san}. Takes, takes, easy.
+I play {san}. Your turn.
+{san}. Look at all my pieces activating.
+{san}. Do not even have to think here.
+Move {move}: {san}. Next.
+{san}. Simple and fast.
+{san}. Your move, keep up.
 
 [bot.strong]
-{san}. yeah i saw that a while ago.
-{san}. this is the fun part.
-{san}. gg soon probably.
-oh {san} is nice. i'm nice.
-{san}. too fast for you?
-{san}, flick of the wrist.
+{san}! Boom. Chat, watch what happens next.
+{san}. Yeah, I calculated that five moves ago.
+{san}! Just completely winning now.
+Oh, {san} is so juicy. Good luck defending this.
+{san}. Look at the tactics raining down.
+{san}! Did you see that coming? Because I did.
 
 [bot.bad]
-{san}... ok i played that too fast.
-mouse slip. definitely a mouse slip.
-{san}? i was thinking about my next game, my bad.
-ok that was bad. don't get used to it.
-{san}. yeah that's a mistake. go on then.
-i'd like to undo that but i won't.
+{san}... oops. I premoved too fast!
+Wait, why did I play {san}?! Mouse slip!
+{san}? Okay, I blundered. Chat, clip that.
+That was terrible. Go ahead, take advantage of {san}.
+{san}. Playing too fast strikes again. My bad.
+Okay, {san} was garbage. Your turn to punish me.
 
 [capture]
-{san}. stuff's coming off.
-{san}, trade. simplify.
-material going. fine.
-{san}. snack.
-capture. {san}. next.
-{san}. fewer pieces, less thinking.
+{san}. Takes!
+Capture. Takes, takes, and count the pieces.
+{san}. Off the board.
+Material comes off. Still faster than you.
+{san}. Juicy capture.
+Yoink. {san}.
 
 [check]
-{san}, check.
-check. move your king.
-check with {san}. annoying, right?
-check. not scary.
-{san}. kings gotta move.
-check. keep up.
+{san}, check! Move the king.
+Check! Always look at checks first.
+{san}. Check, and now where does the king go?
+Check! Keeping the pressure maxed out.
+{san}. King has to deal with that immediately.
+Check on move {move}! Speed chess chaos.
 
 [castle]
-{san}, castled. safe and boring.
-castling, nice, very responsible.
-king's tucked. ok.
-{san}. standard.
-castled. i usually forget to.
-{san}. now the real game starts.
+{san}. King tucked away, nice and safe.
+Castled. Okay, now the real tactics start.
+{san}. Responsible chess. Boring, but responsible.
+Castling! Connect the rooks and go.
+{san}. Safe house unlocked.
+Castled. Let us blow open the position.
 
 [promotion]
-{san}, new queen. that's a lot of queens.
-promotion. {san}.
-pawn made it. good for the pawn.
-{san}. queen time.
-ok, {san}. that changes things.
-promoted. here we go.
+{san}! New queen! Let us go!
+Promotion! That pawn just carried the whole team.
+{san}. Queen number two enters the chat!
+Promoted! Good luck stopping that queen.
+{san}. From pawn to absolute monster.
+New queen on the board! {san}.
 
 [swing.up]
-huh, game flipped. ok.
-that swung hard. you're better now, i guess.
-wait, how am i worse.
-ok momentum's yours. for now.
-big swing. lock in, i guess.
-eval just jumped your way. weird.
+Whoa! Wait, how did the eval bar flip to you?!
+Okay, massive swing! You are at {win} percent now.
+Hold on, I messed something up. Look at the ceiling.
+Momentum just swung hard your way. Nice turnaround.
+Big swing! Alright, time to focus up for real.
+Wait, you are winning?! What did I miss?
 
 [swing.down]
-and it flips. thanks.
-that changed a lot. good for me.
-you were fine a second ago.
-big swing my way. let's close it out.
-momentum's mine now.
-eval dropped. rip.
+And boom, the eval bar crashes my way!
+Big swing! Your win chance just dropped to {win} percent.
+Takes, takes, and suddenly I am completely winning.
+Momentum flips right back to me. Love to see it.
+Oof, huge turn in my favor. Hold on tight!
+That swung hard. Time to convert this cleanly.
 
 [end.user-won]
-gg. ok you got me. rematch?
-you won. i'll be honest, well played.
-gg wp. i'm queueing again.
-lost by {reason}. ok that's fair.
-you beat me. not bad at all.
-gg. i definitely was not trying. kidding, well played.
-fine, you won. one more.
+GG! Okay, you actually got me. Well played!
+You won by {reason}! Chat, they actually beat me!
+GG WP. Respect, you calculated better today.
+Loss accepted. Run it back right now, no breaks.
+You beat me fair and square. Nice game!
+Wow, {reason}. Okay, I am queueing another one immediately.
 
 [end.bot-won]
-gg. that was quick.
-gg wp. you'll get me next time, maybe.
-won by {reason}. next.
-gg. good effort though.
-that's game. rematch?
-gg, close-ish.
-and that's that. gg.
+GG! That was clean. Rematch?
+I win by {reason}! Takes, takes, checkmate.
+GG WP. Good fight, just a little too fast today.
+Game over! Always fun, hit rematch anytime.
+Won by {reason}. Keep practicing those tactics!
+GG! Chat, that was clinical. Next game!
 
 [end.draw]
-draw. ok, fair.
-draw by {reason}. sure.
-half a point. i'll take it, i guess.
-draw. neither of us could break through.
-gg, draw.
-draw. boring, but fine.
-peace. gg.
+Draw by {reason}. Fair enough, GG!
+Half a point each. Solid defense from you.
+Draw! Neither of us gave an inch. GG.
+It is a draw by {reason}. Run it back!
+Dead even. Good game, respectable hold.
+GG, draw. Let us break the tie next game.
 
 [undo]
-undo? in blitz? brave.
-taking it back, huh.
-ok redo. i'll allow it.
-rewind. sure.
-takeback. fine, it's practice.
-undo. i'll still win.
+Wait, an undo in blitz?! Okay, fine, go ahead.
+Take-back granted. Do not make a habit of it!
+Rewind! Pretend I did not already premove against it.
+Undo. Sure, take another shot at that move.
+Back it goes. Think fast this time!
+Okay, redo allowed. This is practice anyway.
 
 [idle]
-hello? clock's ticking. well, it isn't, but still.
-you thinking or making tea?
-i'd have moved ten times by now.
-take your time. i'll just wait. patiently. sort of.
-any day now.
-deep think, huh.
+Hello? Are you still there, or did your mouse disconnect?
+Thirty seconds in a blitz game? I could play three games by now!
+Thinking hard, huh? Take your time, I will wait.
+Still calculating? Look at the ceiling, it helps.
+Any day now! Just pick a move and roll with it.
+Clock is not ticking, lucky for you!
+
+[extra.first-blunder]
+Oh, you blundered! Alright, god mode activated.
+First blunder! Okay, no more playing casually. Watch this.
+Wait, you hung that? Say hello to full engine strength.
+Blunder! Alright chat, time to lock in and finish this.
+That mistake just flipped the switch. Full strength from here.
+You slipped once. That is all I needed.
+
+[extra.blunder-again]
+{san}. Another blunder?! You are falling apart!
+{san}! Stop giving me free pieces, this is too easy.
+Another gift! Takes, takes, completely winning.
+{san}. God mode says thank you for the material.
+Oh come on, {san}?! Look at your hanging pieces!
+Blunder again. This game is over in five moves.
+
+[extra.passive]
+{san}. Kinda passive, honestly.
+{san}. You are just shuffling pieces around.
+Quiet move. In blitz, passive moves get punished.
+{san}. Put some pressure on! Do not just sit there.
+{san}. Too polite. Attack something!
+Slow move on move {move}. I am taking the initiative.
+
+[extra.hesitation]
+Thirty seconds? Come on, play chess!
+You are burning imaginary clock time!
+Still staring at the board? There is only one good move.
+Take your time, I already calculated five lines ahead.
+Hesitation means you missed my threat, huh?
+I would have premoved three times by now!
+
+[extra.sacrifice]
+{san}! Sacrifice! Chat, look how clean this is!
+{san}! Give up the piece, destroy the king.
+{san}! Take it! Tell me what happens if you take it!
+Free piece? Nope, completely winning tactic.
+{san}! Material literally does not matter here.
+Boom! {san}! Pure tactical fireworks.
+
+[extra.rook-sacrifice]
+{san}! Giving up the whole rook! Look at the checks!
+{san}! Bye-bye rook, hello checkmate!
+{san}! Take the rook, I dare you!
+Rook sacrifice! Chat, this is pure art!
+{san}! Rooks do not matter when your king is wide open.
+{san}! Sacrificed the rook for total domination.
+
+[extra.mate]
+{san}. Check, check, check, mate is right around the corner.
+{san}. Look at the king. Nowhere to run.
+{san}. Every escape square is covered.
+Mate is coming fast. Just count the checks.
+{san}. Wait, is that forced mate? Yep, forced mate!
+{san}. This king is completely boxed in.
+
+[extra.winning]
+{san}. Just completely winning now. Literally effortless.
+{san}. Your win chance is {win} percent. GG soon.
+{san}. Clean conversion from here. Takes, takes, done.
+{san}. Zero counterplay left on the board.
+{san}. Textbook finish incoming.
+And that is wrapped up. Clean win.
+
+[extra.draw]
+Draw by {reason}. Okay, good hold!
+Half a point! Respectable save in a crazy game.
+Drawn by {reason}. Not bad, you survived the blitz!
+A draw. Fair enough, nobody cracked.
+Peace treaty signed. Queue up the next one!
+Draw! Next time, no mercy.

@@ -1,0 +1,39 @@
+# Anna Cramling's opening repertoire, read by the build. See "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line per position: the moves so far, then ->, then the bot's reply.
+#   Moves are in SAN (the notation on the move list: e4, Nf3, exd5, O-O, e8=Q), from the
+#   starting position, separated by spaces. Move numbers are optional (1. e4 e5 2. Nc3).
+#   Nothing before the arrow means the first move of the game: "-> e4".
+#   Lines starting with # are comments; blank lines are ignored.
+#
+#   The bot plays its reply whenever the game reaches that position, by any move order, and
+#   leaves the repertoire as soon as the game does. It plays from here only in its own style
+#   (the style in bots/bots.json), and never once it plays at full strength.
+#   Every move must be legal; the build stops and names the line if one is not.
+# As White: The Cow Opening (1.e3, 2.d3, 3.Ne2, 4.Nd2)
+-> e3
+e3 e5 -> d3
+e3 e5 d3 d5 -> Ne2
+e3 e5 d3 d5 Ne2 Nc6 -> Nd2
+e3 e5 d3 Nc6 -> Nd2
+e3 d5 -> d3
+e3 d5 d3 Nf6 -> Ne2
+e3 c5 -> d3
+e3 c5 d3 Nc6 -> Ne2
+e3 Nf6 -> d3
+
+# As Black: Sicilian Defense, Accelerated Dragon against 1.e4
+e4 -> c5
+e4 c5 Nf3 -> Nc6
+e4 c5 Nf3 Nc6 d4 -> cxd4
+e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 -> g6
+
+# As Black: Cow Defense setup against 1.d4
+d4 -> e6
+d4 e6 c4 -> d6
+d4 e6 Nf3 -> d6
+
+# As Black: Symmetrical / Solid responses against English (1.c4) and Reti (1.Nf3)
+c4 -> e6
+Nf3 -> d5

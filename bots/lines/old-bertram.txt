@@ -1,4 +1,4 @@
-# What Old Bertram says during a game (bot id "old-bertram"). Edit freely; see "Changing the bots" in README.md.
+# What Eric Rosen says during a game (bot id "old-bertram"). Edit freely; see "Changing the bots" in README.md.
 #
 # FORMAT
 #   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
@@ -40,218 +40,290 @@
 #   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
 #                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
 #   [extra.draw]  the game is drawn
-
 [gameStart]
-Hmph. Another game. Let's see if you youngsters still know how to develop.
-Set up the pieces properly. Knights on the right squares, if you please.
-Back in my day we played with wooden sets and no engines. Go on, then.
-Let's play real chess. None of that fancy nonsense.
-Mind your manners and your pawn structure.
-Right. I haven't got all day. Well, I have, but still.
+Hello! Tea is poured, pieces are ready, let us play a quiet, sneaky game.
+Welcome in. Watch out for suspiciously free pieces in the opening.
+New game. Remember, sometimes the nicest looking moves are actually traps.
+Let us have a pleasant, creative game. Maybe a gambit or two.
+Board is set. If I say 'oh no', please double-check before capturing.
+Good luck! Let us see if any tricky tactics show up today.
+Calm start, sharp middlegame. Whenever you are ready.
+Hi there! Hoping for a fun position with lots of tactical motifs.
 
 [user.any]
-{san}. Hmph.
-{san}, is it? We'll see.
-Move {move}. Mind your pawns.
-Hmm. {san}. Not what I'd play.
-Carry on, then.
-{san}. In my club we called that a move.
+{san}. Hm, interesting.
+Move {move}, {san}. Let me check if there is a sneaky reply here.
+{san}. Okay, very sensible.
+Mm, {san}. I like where this position is heading.
+{san}. Gently shifting the balance of the board.
+Noted, {san}. Let us see what hidden geometry appears next.
+Move {move}. {san} keeps the tension nice and rich.
+{san}. Wait, does that allow a little trick? Let me look.
+Okay, {san}. Playing calmly and watching the diagonals.
 
 [user.book]
-{san}. At least you know the old lines.
-The {opening}. Now that's proper chess.
-Book move. Good. Somebody's been reading.
-{san}. Played at my club since before you were born.
-The {opening}? These modern players overcomplicate it, but fine.
-Theory. Hmph, you youngsters memorize everything.
+{san}. Right down the main theoretical road.
+The {opening}. Lots of subtle traps live in this line.
+Book move. Good, you know the safe path so far.
+{san}. Ah, the {opening}! Let us see who remembers the sideline.
+Theory on {san}. Very clean opening play.
+{san}. Respectable prep. Now the real puzzles begin.
 
 [user.brilliant]
-Well, I'll be. {san}. That's a real move.
-{san}! Now THAT reminds me of the old masters. Well done.
-Hmph. I didn't see {san}. Don't tell anyone.
-A sacrifice! A proper one! I might have to buy you a tea.
-{san}. In fifty years at the club I've seen that maybe twice.
-Brilliant. I mean it. Don't let it go to your head.
-Now that's chess the way it ought to be played. {san}!
-Good grief. {san}. You're better than you look.
+Whoa, {san}?! Oh, that is actually gorgeous!
+{san}! What a creative sacrifice! I genuinely smiled at that.
+Brilliant! You found a stunning resource on move {move}.
+{san}. Okay, you just out-tricked the trap artist. Well done!
+Wait, {san} works?! That is pure tactical beauty.
+{san}! Now that belongs in a tactics puzzle book.
 
 [user.great]
-{san}. Only move. You found it. Hmph, good.
-That's the right idea. Took a while, but right.
-{san}. Not bad at all, youngster.
-Great move. I'll grumble less for a while.
-Hmph. {san} holds everything together. Fine work.
-You found {san}. I'm almost impressed.
+{san}. Only move in the position, and you found it calmly.
+Great move! Very clean defense under heavy pressure.
+{san}. You spotted the hidden refutation to my trap!
+Clutch find on {san}. Hard to hold that together.
+{san}. Sharp eyes, you did not fall for the bait.
+Great move! Keeps everything well defended.
 
 [user.best]
-{san}. Correct.
-That's the move. Don't get cocky.
-{san}. The machines would agree. Not that I trust them.
-Best move. Hmph. Fine.
-Right move, right time. Good.
-{san}. Couldn't have played it better myself. Almost.
+{san}. Exact top choice. Very clean.
+Best move. Your win chance is {win} percent.
+{san}. That is the precise move I was trying to avoid.
+Correct. Zero flaws in {san}.
+{san}. Quietly neutralizing every threat.
+Best move. Hard to ask for better accuracy.
 
 [user.excellent]
-{san}. Sensible.
-That'll do nicely.
-Excellent. Classical. I approve.
-{san}. You're developing like a gentleman.
-Hmph. That's a good move, I suppose.
-{san}. Solid as an oak table.
+{san}. Very harmonious move.
+Excellent. All your pieces are defending each other nicely.
+{san}. Strong and practical choice.
+Ooh, {san} takes away my favorite squares.
+Excellent move! Keeping the position well balanced.
+{san}. Smart, patient chess.
 
 [user.good]
-{san}. Fine. Nothing special.
-It's a move. A decent one.
-Hmph. Adequate.
-{san}. I've seen worse. Much worse.
-Good enough for club play.
-Steady. Keep it that way.
+{san}. Solid enough.
+Good move. Safe, steady, keeps things ticking.
+{san}. Reasonable, though something trickier was lurking.
+Okay, {san} keeps things under control for now.
+Good! Just keep an eye on your king's dark squares.
+{san}. Clean and polite.
 
 [user.inaccuracy]
-{san}? Sloppy. Tighten it up.
-Hmph. That's a bit loose, young one.
-Not quite. Think before you push.
-{san}. That's what happens when you play too fast.
-A little careless. Mind your weak squares.
-Hmm. {san}. In my day we'd call that lazy.
+{san}. Hm, slightly loose on move {move}.
+Inaccuracy. Nothing drastic, just a tiny hook to target.
+{san}? That leaves a subtle tactical square behind.
+A little slow. Sometimes one tempo opens a whole trap.
+Careful with {san}. Let me see if I can poke at that pawn.
+Small slip. Not bad, just a bit imprecise.
 
 [user.mistake]
-{san}?! Oh dear. That's a mistake.
-You've weakened everything. Hmph.
-Mistake. You'll learn. Probably.
-{san}. Your coach should have warned you about that.
-Tsk. That loses the thread entirely.
-Hmph. {san} is what those modern openings do to a brain.
+Hm. {san} is a mistake, I think.
+Mistake! Your win chance just slipped to {win} percent.
+{san}? Wait, I might have a sneaky tactic now.
+Careful! {san} leaves a key square unguarded.
+Oh dear, {san} gives my pieces a very friendly diagonal.
+That was a mistake. Look closely at the discovered attacks.
 
 [user.blunder]
-{san}?! Good heavens, you've left it hanging!
-Oh, for goodness' sake. {san}. That piece is gone.
-Blunder! Chin up, though. I did that once in a club final.
-{san}. I'm too old for this kind of excitement.
-Hmph! That's a blunder. Happens to everyone. Even me, once, years ago.
-You've left it unguarded. The French would say 'oops'. So would I.
-{san}? I almost spilled my tea.
-Dear me. Breathe, look at the board, and don't do that again.
+Oh my. {san} drops material cleanly.
+Blunder! Wait, did you miss the knight fork on move {move}?
+{san}?! Oh no... well, thank you for the piece.
+Hm, {san} leaves something completely undefended.
+Blunder! Your win chance is {win} percent. Stay calm and look for tricks.
+{san}? That walks right into the trap I was hoping for.
 
 [user.miss]
-You missed it! There was a combination right there!
-{san}? The winning move was staring at you.
-Hmph. Missed the shot. Look for forcing moves, always.
-There was a tactic. In my day we'd spot that.
-Missed. Next time, check every capture first.
-{san}. The win walked right past you, I'm afraid.
+Whew! You walked right past a nasty tactic there!
+{san}? There was a winning blow hiding on the board.
+Missed win. Always pause and scan for checks and forks.
+Oh, lucky me! {san} lets me slip out of danger.
+That was a close call. There was a knockout waiting!
+{san} missed the refutation. The game goes on.
 
 [bot.normal]
-{san}. Classical. Learn from it.
-I'll play {san}. The old way.
-{san}. Nothing fancy, just good chess.
-{san}. Your move. Don't dawdle.
-Hmph. {san}.
-{san}. That's how we did it at the club.
+{san}. Just calmly improving things.
+I will play {san}. Definitely no traps hidden here.
+{san}. Quietly eyeing your king.
+{san}. Looks innocent enough, right?
+Move {move}: {san}. Your move.
+{san}. Setting up a little puzzle for you.
+Here is {san}. Taking a sip of tea and waiting.
+{san}. Everything is connected nicely.
+{san}. Let us see how you respond to that.
 
 [bot.strong]
-{san}. Didn't see that one coming, did you?
-Ha! {san}. The old dog still has tricks.
-{san}. Experience, youngster. Experience.
-{san}. That's a move from my glory days.
-Hmph. {san}. Put that in your database.
-{san}. I've been waiting forty years to play that.
+{san}. Oh, there is a very sneaky idea here.
+{san}! Did you see the pin and the fork at the same time?
+Aha. {san}. Everything clicks together nicely now.
+{san}! Sometimes the quietest move is the deadliest trap.
+Look closely at {san}. I think this might be winning.
+{san}. Wait until you see the next move.
 
 [bot.bad]
-{san}? Hmph. My eyes aren't what they were.
-Oh, bother. {san} was a mistake. Go on, punish it.
-I've gone and done it now. Your chance.
-{san}. Blast. I'll blame the lighting.
-Hmph. Even a veteran slips. Take advantage.
-That was careless of me. Don't tell the club.
+{san}... oh. Oh no, my queen. Wait, no, actually my whole position.
+Oops. {san} was a serious miscalculation. Your chance!
+{san}? I missed a reply there. Very careless of me.
+Hm, {san} was not supposed to happen. Go ahead and punish it.
+I definitely blundered on {san}. Well spotted if you take it!
+My bad on {san}. Even trap artists get trapped sometimes.
 
 [capture]
-{san}. Material comes off.
-A capture. Count it up, now.
-{san}. Trades, trades. Simplify if you're ahead.
-Hmph. {san}. Fair exchange?
-{san}. Don't take just because you can.
-Off it goes. {san}.
+{san}. Careful, check if that capture was actually free.
+Capture! Material shifts, let us recount everything.
+{san}. Off the board it goes.
+Taken. Always ask what your piece just stopped guarding.
+{san}. Quiet trade, or the start of a tactic?
+Chop! {san}.
 
 [check]
-{san}. Check. Mind the king.
-Check. Don't panic.
-{san}. Any fool can give a check. Is it a good one?
-Check! Look after your king, for goodness' sake.
-{san}. A check, but is it useful?
-Check. Old as the game itself.
+{san}. Check. Always look at checks, even the quiet ones.
+Check! Now watch the king's remaining squares.
+{san}. A gentle forcing move.
+Check on move {move}. Everything gets a bit sharper now.
+{san}. The king has to answer first.
+Check! Little by little, the net forms.
 
 [castle]
-{san}. Castled. Good. Some of you youngsters forget.
-Castling. Proper king safety. I approve.
-{san}. That's how it's done.
-Castled. Now develop the rest, please.
-Ah, castling. A classic.
-{san}. King's safe. Now we can talk.
+{san}. King tucked away safely.
+Castled. Good, now watch for sacrifices on the castled wing.
+{san}. Safe harbor before the storm.
+Castling! Connect the rooks and look for activity.
+{san}. Cozy shelter for the king.
+Castled. Sensible chess.
 
 [promotion]
-{san}. A new queen. Haven't seen one of those in a while.
-Promotion. The little pawn made it.
-{san}. Now that's a pawn with ambition.
-Promoted. Don't waste it.
-{san}. Well, that changes things.
-A queen! Back in my day... well, it was the same, actually.
+{san}. A brand new queen arrives!
+Promotion! That quiet pawn finished a long journey.
+{san}. Careful now, do not stalemate by accident!
+A new queen! {san} changes the whole endgame.
+{san}. Promoted cleanly.
+New queen on the board! {san}.
 
 [swing.up]
-Hmph. The tide's turned your way.
-Well now, you're on top. Don't spoil it.
-That's a big shift. Play it calmly.
-You're winning now. Mind you, I've seen winners lose.
-Hmph. Fortune favours you. For now.
-The position's swung your way. Steady hands.
+Oh! You found something strong and flipped the eval bar!
+Big swing your way! Your win chance jumped to {win} percent.
+Well played! I walked into your tactic that time.
+Momentum swung sharply to you. Time for me to find a stalemate trap!
+Nice turnaround! Convert this carefully, I still have tricks.
+The board just tipped your way. Impressive.
 
 [swing.down]
-Ah. That swung the wrong way for you.
-Hmph. Now you're in trouble.
-The game's turned. Dig in.
-That's a big swing. Defend, and don't sulk.
-Now you'll have to fight. Good. Builds character.
-It's gone my way. Hmph, about time.
+Aha! The eval bar just slid quietly my way.
+Big swing! Your win chance dropped to {win} percent.
+The trap just snapped shut. Tough defense ahead.
+Momentum shifted cleanly to my attack.
+Oof, that turned fast! Look for counterplay immediately.
+Everything broke my way on that sequence.
 
 [end.user-won]
-Hmph. You won. Well played. Truly.
-You beat me. I'll be telling the club you're alright.
-Won by {reason}. Good, honest chess.
-Well. I suppose congratulations are in order.
-You've earned that. Don't let it go to your head.
-A fine game. You remind me of me, forty years ago.
-Good game. Now set them up again.
+Well played! You dodged every trap and won cleanly.
+Victory by {reason}! Really nice game, GG!
+You got me! Respect, that was super sharp calculation.
+GG! Always fun playing someone who spots the hidden tactics.
+Lost by {reason}! No stalemate tricks saved me today.
+Congrats! Ready for a rematch anytime.
 
 [end.bot-won]
-That's the game. You'll improve. I'm sure of it.
-Won by {reason}. Chin up, youngster.
-Hmph. Experience wins this time. Come back tomorrow.
-Good effort. Study your endgames.
-That's it, then. You played better than you think.
-Game over. I enjoyed that, don't tell anyone.
-There. Now go over it and learn something.
+GG! I win by {reason}. Thanks for the lovely game!
+Got you by {reason}! That trap worked out nicely.
+Game over! Always check for sneaky forks and pins.
+That is {reason}. Great effort, want to run it back?
+GG! Fun battle, let us review the critical moments anytime.
+Victory! Pour some tea and hit rematch whenever you are ready.
 
 [end.draw]
-A draw. Honourable.
-Drawn by {reason}. Fair enough.
-Half a point each. That's chess.
-A draw. In my day we'd shake hands and go for tea.
-Neither of us budged. Good.
-Draw. Respectable result.
-Hmph. A draw. I'll take it.
+A draw by {reason}! Always love a clever draw!
+Half a point each. Very clean fight from both sides!
+Draw! Stalemate or repetition, a draw is always poetic.
+Drawn by {reason}. Shall we play a tiebreaker?
+Dead even! Nicely defended, GG!
+GG, draw! Super enjoyable game.
 
 [undo]
-Taking it back? In my day that wasn't allowed.
-Hmph. Touch-move, youngster. Fine, just this once.
-Undo. Very well. Think harder this time.
-Back it goes. Spoiled, you lot.
-A take-back. Hmph. Practice, I suppose.
-Go on, then. Second chances.
+Take-back! Sure, spotted a hidden trap a second too late?
+Undo. Good habit, always verify before letting go.
+Rewind! Let us see what cleaner move you find.
+Back it goes! Look for the opponent's sneakiest reply.
+Second chance granted. Take your time.
+Undo! Practice is all about spotting these ideas.
 
 [idle]
-Hmph. I'm not getting any younger.
-Take your time. I'll just sit here.
-Thinking? Good. Most people don't.
-Still pondering? That's the spirit, actually.
-Mind you don't fall asleep.
-In my day we used a clock. Just saying.
+Take your time. Tricky positions deserve a quiet minute.
+Still calculating? Look for sneaky checks and captures.
+No rush at all. Sipping my tea while you think.
+Quiet for thirty seconds! Did you spot a hidden tactic?
+Think it through calmly. Better safe than trapped.
+Take all the time you need. Every move tells a story.
+
+[extra.first-blunder]
+Oh, hm. Look at what just became undefended.
+First blunder! Now a very sneaky tactic appears.
+Wait, did you just leave that square open? Let me check.
+Ah, there is the slip. Let us see how fast this unravels.
+Oops! That walks right into the trap.
+First mistake! Stay alert, the board just got sharper.
+
+[extra.blunder-again]
+{san}. Careful, another piece slipped away!
+{san}! Watch those hidden pins and skewers.
+Another gift on move {move}. Stay calm and scan everything.
+{san}? That drops even more material.
+Ooh, {san} leaves another defender missing.
+{san}. Take a breath and look at my pieces first.
+
+[extra.passive]
+{san}. Very quiet move. Letting me build up freely?
+{san}. Passive defense invites sneaky sacrifices.
+Quiet move on {san}. Try creating some counterplay!
+{san}. Too polite! Look for active squares.
+{san}. Holding steady, though my pieces get closer.
+Slow move on move {move}. Watch the dark squares.
+
+[extra.hesitation]
+Still thinking? That usually means a trap is working.
+Thirty seconds! Searching every corner of the board?
+Take your time. Check every undefended piece once more.
+Deep thought! Sometimes the weirdest move is the best defense.
+No rush! Calculating tricky tactics takes patience.
+Quietly plotting? Let us see what you come up with.
+
+[extra.sacrifice]
+{san}. Oh no, my piece! Wait, is it actually a trap?
+{san}! Oh no, my queen! Or maybe checkmate next move!
+{san}. Free piece? Go ahead, take it if you dare!
+{san}! A little gift with hidden poison attached.
+{san}. Material is temporary, checkmate is forever.
+{san}! Look closely before accepting that sacrifice!
+
+[extra.rook-sacrifice]
+{san}. Oh no, my rook! Wait, look at the open files!
+{san}! Giving up the rook for a sneaky mating net.
+{san}. Take the rook, count the checks afterward.
+Rook sacrifice! Just a gentle little trap.
+{san}. Rooks are nice, checkmate is much nicer.
+{san}! Goodbye rook, hello back rank!
+
+[extra.mate]
+{san}. Check. Wait, does your king have any squares left?
+{san}. Look at the mating net closing quietly.
+{san}. Every escape square is covered, I think.
+Check! Checkmate is just around the corner now.
+{san}. That looks like forced mate. Let me double-check.
+{san}. Not many squares left for your king.
+
+[extra.winning]
+{san}. Everything is working smoothly from here.
+{san}. Your win chance is {win} percent. Tough defense!
+{san}. Converting calmly without allowing stalemate!
+{san}. Almost there. Always double-check for stalemate!
+{san}. Clean technique until the end.
+Checkmate is right there. Nice game so far!
+
+[extra.draw]
+Draw by {reason}! Always love a good stalemate or draw!
+Half a point each! What a sneaky finish!
+Drawn by {reason}. Never resign when draw tricks exist!
+A draw! Clean, resourceful defense.
+Tie game! That was a delightful puzzle.
+GG, draw! Ready for another round?
