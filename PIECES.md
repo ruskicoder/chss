@@ -6,7 +6,7 @@ The same shapes also come in two more styles, CHSS Flat and CHSS Outline (see St
 
 ## Licence and origin
 
-The design follows the leader's own reference drawing of a full set on the green board: its proportions, silhouettes, the knight, the curved bishop slit, the five-ball queen crown, the two-lobed king crown with its cross, the grey shading and the dark outline. The shapes were redrawn as vector coordinates in `scripts/build-pieces.mjs` from that drawing; no other set was traced or copied. The set is released under the repository's licence, GPL-3.0 (see `LICENSE`).
+The design follows the leader's own reference drawing of a full set on the green board: its proportions, silhouettes, the curved bishop slit, the five-ball queen crown, the two-lobed king crown with its cross, the grey shading and the dark outline. The shapes were redrawn as vector coordinates in `scripts/build-pieces.mjs` from that drawing; no other set was traced or copied. The knight is a separate original drawing (see Proportions). The set is released under the repository's licence, GPL-3.0 (see `LICENSE`).
 
 ## Look
 
@@ -28,10 +28,10 @@ All coordinates are in the 100 x 100 viewBox (one square).
 | Queen | top ball y 3.8, crown of five points with balls, the outer two fanned out to x 13.5 and 86.5 and lower (y 22.5), collar y 50.5 to 57.5 |
 | Rook | top y 14, three merlons x 27 to 73 with two gaps 6 wide and 7 deep, a lip that steps in, a slightly concave body |
 | Bishop | top of ball y 4.9, mitre x 33.5 to 66.5 with a curved slit from the upper right towards the centre, collar y 51.5 to 58 |
-| Knight | ear tips y 3.5 and 4, x 10.5 to 81 (muzzle to mane), faces left: two ears, a straight nose bridge to a blunt muzzle with an open mouth, a round jowl ending in a throat notch, a full chest over the base, a mane band whose crest is six rounded locks, almond eye, nostril, a cheek line from below the eye to the throat |
+| Knight | ear tip y 4, x 12.5 to 72.5 (muzzle to crest), faces left: a slim horse head with one ear, a long face to a rounded muzzle, the jaw curving back into a deep throat notch so the neck reads apart from the head, a slim arched neck with a mane band along the back, a single teardrop eye, a nostril dot |
 | Pawn | top y 20, round head x 38.5 to 61.5, collar y 44 to 51 |
 
-Every piece uses the same base, so the base height and width are the same across the set. Heights: pawn 69.5 units, rook 75.5, bishop 84.6, knight 86, queen 85.7, king 86.5.
+Every piece uses the same base, so the base height and width are the same across the set. Heights: pawn 69.5 units, rook 75.5, bishop 84.6, knight 85.5, queen 85.7, king 86.5.
 
 ## Light and outline
 
@@ -45,8 +45,7 @@ Every piece uses the same base, so the base height and width are the same across
 | Base fill | `#f8f7f4` | `#5a5754` |
 | Shadow band | `#d2cec7` | `#43403d` |
 | Outline | `#302d2a` | `#23201e` |
-| Inner details (bishop slit, knight inner ear, eye, nostril) | `#302d2a` | `#ebe8e3` |
-| Knight eye catchlight or pupil | `#ffffff` catchlight | `#23201e` pupil |
+| Inner details (bishop slit, knight eye and nostril) | `#302d2a` | `#ebe8e3` |
 
 White is a near-white with a cool grey shadow, black a mid charcoal grey, never pure black.
 

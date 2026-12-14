@@ -21,21 +21,21 @@ const STROKE_BOLD = 4.5; // outline weight of the Outline style
 
 // Shaded style.
 const SHADED = {
-  w: { fill: '#f8f7f4', shadow: '#d2cec7', line: '#302d2a', detail: '#302d2a', glint: '#ffffff' },
-  b: { fill: '#5a5754', shadow: '#43403d', line: '#23201e', detail: '#ebe8e3', glint: '#23201e' },
+  w: { fill: '#f8f7f4', shadow: '#d2cec7', line: '#302d2a', detail: '#302d2a' },
+  b: { fill: '#5a5754', shadow: '#43403d', line: '#23201e', detail: '#ebe8e3' },
 };
 
 // Flat style: one solid fill per colour, the shaded set's outline and details.
 const FLAT = {
-  w: { fill: '#f3f1ec', line: '#302d2a', detail: '#302d2a', glint: '#ffffff' },
-  b: { fill: '#4f4c49', line: '#1c1a18', detail: '#ebe8e3', glint: '#1c1a18' },
+  w: { fill: '#f3f1ec', line: '#302d2a', detail: '#302d2a' },
+  b: { fill: '#4f4c49', line: '#1c1a18', detail: '#ebe8e3' },
 };
 
 // Outline style: white is a light fill, black a dark fill whose inner part
 // lines are drawn light so the parts stay readable.
 const OUTLINE = {
-  w: { fill: '#fffefb', line: '#231f1c', detail: '#231f1c', glint: '#fffefb' },
-  b: { fill: '#383532', line: '#161412', detail: '#ece8e2', glint: '#161412', inner: '#ece8e2' },
+  w: { fill: '#fffefb', line: '#231f1c', detail: '#231f1c' },
+  b: { fill: '#383532', line: '#161412', detail: '#ece8e2', inner: '#ece8e2' },
 };
 
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -62,42 +62,31 @@ const BASE = [
   { d: 'M29 75H71Q73.5 75 74 77.5L74.5 80.5H25.5L26 77.5Q26.5 75 29 75Z', shift: 8 },
 ];
 
-// Scalloped edge through the points, each lock bulging outward from (cx, cy).
-function scallop(pts, push, cx = 50, cy = 46) {
-  let d = '';
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-    const len = Math.hypot(mx - cx, my - cy);
-    d += `Q${r1(mx + ((mx - cx) / len) * push)} ${r1(my + ((my - cy) / len) * push)} ${x1} ${y1}`;
-  }
-  return d;
+// A teardrop: a round dot of radius r at (cx, cy) whose tip points along (dx, dy).
+function tear(cx, cy, r, dx, dy, len = 2.1) {
+  const n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n;
+  const d = r * len, a = Math.acos(r / d), base = Math.atan2(uy, ux);
+  const p = (t) => `${r1(cx + r * Math.cos(t))} ${r1(cy + r * Math.sin(t))}`;
+  return `M${r1(cx + ux * d)} ${r1(cy + uy * d)}L${p(base + a)}A${r} ${r} 0 1 1 ${p(base - a)}Z`;
 }
 
-// Knight: a Staunton horse head facing left. The crest from the near ear down
-// the back of the neck is six rounded mane locks.
-const CREST = scallop([[48, 11], [61.5, 14], [71.5, 22.5], [77, 34.5], [79, 48], [78, 62], [74, 75.5]], 3);
+// Knight: a slim horse head facing left with one ear, a long face to a
+// rounded muzzle, the jaw curving back into a deep throat notch so the neck
+// reads apart from the head, and a slim arched neck with a mane band.
+const CREST = 'M47 11.5C59 13.5 69 23 71 37C73 50 72 63 69 75.5';
 const KNIGHT = {
-  // far ear, behind the head
-  back: 'M45 13L51.5 4L55 14Z',
   head:
-    'M27.5 75.5C23.5 69 23.5 62 28.5 57.5' + // full chest over the base
-    'C31.5 55 36 53 39 49.5' + // front of the neck up to the throat notch
-    'C37 52.5 31 53.5 26 52' + // round jowl
-    'C22 51 18.5 50 15.5 49.5C12 49 10.5 47 10.5 45' + // under the jaw to the chin
-    'L16.5 43.5L10.5 41' + // open mouth
-    'C10 38 11 35 13.5 33' + // blunt muzzle
-    'C19 29 26 23.5 32 18.5C34.5 16.5 37 14.5 39.5 13' + // nose bridge and forehead
-    'L42.5 3.5L48 11' + // near ear
-    CREST +
+    'M33 75.5C31.5 67.5 34.5 60.5 40 55.5' + // front of the neck
+    'C43 52.5 44.5 49.5 44.5 46' + // up into the throat notch
+    'C39.5 47 33.5 46.5 28 44.5C23 43 18.5 41.5 15.5 39.5' + // under the jaw to the chin
+    'C12.5 37.5 12.5 34 15 31.5' + // rounded muzzle
+    'C20.5 26 27.5 20 33 16C35 14.5 37 13.5 39 12.5' + // nose bridge and forehead
+    'L42.5 4L47 11.5' + // ear
+    CREST.slice(CREST.indexOf('C')) + // crest and back of the neck
     'Z',
-  // mane band: the crest locks and a smooth inner edge
-  mane: 'M48 11' + CREST + 'H65C68 66 69.5 56 68.5 46C67.5 33 61 22 50 15.5Z',
-  ear: 'M43 7.5L45.5 11.5', // inner line of the near ear
-  eye: 'M24.5 26.5Q29 21.5 34.5 23Q31 28.5 24.5 26.5Z',
-  glint: [30.3, 24.4], // catchlight on white, pupil on black
-  nostril: 'M13.3 35.7Q16.1 33.3 18.1 36.3Q17.3 39.1 14.3 38.7Z',
-  cheek: 'M34 34Q42.5 40 38.5 48.5', // back edge of the cheek, ending in the throat notch
+  mane: CREST + 'H62.5C65 63 65.5 50 63.5 39.5C61.5 28.5 56 20 45.5 14.5Z',
+  eye: [33, 22],
+  nostril: [17.5, 33.5],
 };
 
 const PIECES = {
@@ -122,9 +111,8 @@ const PIECES = {
   ],
   N: () => [
     ...BASE,
-    { d: KNIGHT.back, shift: 3 },
-    { d: KNIGHT.head, shift: 9 },
-    { d: KNIGHT.mane, shift: 6 },
+    { d: KNIGHT.head, shift: 7 },
+    { d: KNIGHT.mane, shift: 4.5 },
   ],
   Q: () => {
     const balls = [[18, 22.5], [34, 13], [50, 8.5], [66, 13], [82, 22.5]];
@@ -152,12 +140,10 @@ const PIECES = {
 // Detail strokes drawn over the parts (slit, eye, nostril, mouth).
 const DETAILS = {
   B: (c) => `<path d="M61.5 22.5Q53 28.5 48.5 39.5" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
-  N: (c, glint) =>
-    `<path d="${KNIGHT.ear}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
-    `<path d="${KNIGHT.cheek}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
-    `<path d="${KNIGHT.eye}" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
-    `<circle cx="${KNIGHT.glint[0]}" cy="${KNIGHT.glint[1]}" r="1.2" fill="${glint}"/>` +
-    `<path d="${KNIGHT.nostril}" fill="${c}"/>`,
+  N: (c) =>
+    // one teardrop eye pointing towards the muzzle and a small nostril
+    `<path d="${tear(KNIGHT.eye[0], KNIGHT.eye[1], 2.5, -1, 0.55)}" fill="${c}"/>` +
+    `<circle cx="${KNIGHT.nostril[0]}" cy="${KNIGHT.nostril[1]}" r="1.4" fill="${c}"/>`,
 };
 
 function head(extra = '') {
@@ -178,7 +164,7 @@ function svgShaded(color, kind) {
         `<use href="#${pid}" fill="none"/>`,
     );
   });
-  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.glint) : '';
+  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail) : '';
   return (
     head() +
     `<defs>${defs.join('')}</defs>` +
@@ -189,7 +175,7 @@ function svgShaded(color, kind) {
 function svgFlat(color, kind) {
   const pal = FLAT[color];
   const parts = PIECES[kind]().map((part) => `<path d="${part.d}"/>`);
-  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.glint) : '';
+  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail) : '';
   return head() + `<g fill="${pal.fill}" stroke="${pal.line}" stroke-width="${STROKE}" stroke-linejoin="round">${parts.join('')}</g>${detail}</svg>\n`;
 }
 
@@ -197,7 +183,7 @@ function svgOutline(color, kind) {
   const pal = OUTLINE[color];
   const parts = PIECES[kind]();
   const open = head() + `<g fill="${pal.fill}" stroke="${pal.line}" stroke-width="${STROKE_BOLD}" stroke-linejoin="round">`;
-  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail, pal.glint) : '';
+  const detail = DETAILS[kind] ? DETAILS[kind](pal.detail) : '';
   if (!pal.inner) return open + parts.map((part) => `<path d="${part.d}"/>`).join('') + `</g>${detail}</svg>\n`;
   // Dark pieces: after each part, redraw its edge as a thin light line where
   // it lies over the parts behind it (clip = union of the earlier parts).
