@@ -22,11 +22,11 @@ export interface Persona {
   title: string;
   /** One or two sentences shown in the bot picker. */
   bio: string;
-  /** The bot's picture (drawn by a human illustrator), or null: the UI then shows a placeholder. */
+  /** The bot's picture, or null: the UI then shows a placeholder. */
   avatar: AvatarImage | null;
   /** chess only: the picture for the evil mood, or null to use `avatar` with a red tint. */
   avatarEvil: AvatarImage | null;
-  /** Who drew the picture(s); empty when there is no credit yet. */
+  /** Credit for the picture(s); empty when there is no credit yet. */
   credits: string;
   /** Accent colour for the chat bubble and picker card. */
   color: string;

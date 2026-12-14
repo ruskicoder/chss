@@ -9,7 +9,7 @@ This note is for whoever wires `src/persona` into `src/ui/app.ts`. The module is
 | `bots/bots.json` | **The cast.** Every bot's id, name, title, bio, style, rating, accent colour, picture file and credits, in card order (first = default), and its behaviour fields (talk rate, moods, full strength after a blunder, forcing moves, repertoire, info text and tag). Edited by hand; see "Changing the bots" in `README.md`. |
 | `bots/lines/<id>.txt` | **What each bot says**: one phrase per line under `[section]` headers, mood and extra sections included. Every file explains its format at the top. |
 | `bots/repertoire/` | Opening repertoires, one `moves -> reply` line per position (chess's is `chess.txt`). |
-| `bots/avatars/` | The original pictures, drawn by human illustrators. Not shipped: the build makes the sizes. |
+| `bots/avatars/` | The pictures. Not shipped: the build makes the sizes. |
 | `scripts/bots-config.mts` | `parseBots` / `checkBots`: reads and checks `bots.json`, behaviour fields included, throwing `BotConfigError` with one plain sentence per problem (entry and field). |
 | `scripts/bot-lines.mts` | `parseLines`: reads and checks a lines file (section names, moods, placeholders, required sections), naming the line of each problem. |
 | `scripts/bot-repertoire.mts` | `parseRepertoire`: reads a repertoire file and checks every move with chess.js, naming the line of each problem. |
@@ -179,7 +179,6 @@ Use the same `avatarView(persona, c.mood)` in the bot's player row so the two fa
 
 ## Tone
 
-- Bot pictures are drawn by human illustrators, never AI-generated, and credited in `bots.json` (`credits`). No photos, traced likenesses or existing characters.
 - Lines are friendly and PG. Teasing the move is fine ("you left that hanging"); insulting the person is not. chess is unsettling, but its menace is aimed at the king on the board: the execution metaphor is about the game, there are no threats of real harm, and no slurs.
 - No em dashes in lines or docs.
 - `test/persona.test.ts` catches em dashes. When adding lines, run `npx vitest run test/persona.test.ts` and keep at least 6 usable lines per case (8 for brilliant and blunder).

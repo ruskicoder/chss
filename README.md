@@ -220,8 +220,6 @@ The order of the entries in `bots.json` is the order of the cards; put the new b
 
 ### Pictures
 
-Bot pictures must be **drawn by human illustrators, never AI-generated**, and must not show real people or existing characters.
-
 To add or replace a picture:
 
 1. Put the original file in `bots/avatars/`: PNG, JPG or WebP, any size and any shape (256 px or more on the short side looks best).

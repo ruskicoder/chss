@@ -65,7 +65,7 @@ Bot characters: the personas (`bots/bots.json`) and their lines (`bots/lines/`) 
 
 ## Bot pictures
 
-Bot pictures are drawn by human illustrators, never AI-generated, and show no real person or existing character. Each bot's illustrator is credited in the `credits` field of its entry in `bots/bots.json`, and the app shows those credits in Settings > About ("Bot pictures: ..."). The originals are in `bots/avatars/`; the build ships only resized copies of them.
+Bot picture credits are in the `credits` field of each bot in `bots/bots.json`, and the app shows those credits in Settings > About ("Bot pictures: ..."). The originals are in `bots/avatars/`; the build ships only resized copies of them.
 
 No pictures have been added yet, so there are no credits: every bot shows a placeholder (its initial on its accent colour). The earlier AI-made SVG avatars have been removed. When a picture is added, its licence terms, if they are not GPL-3.0, are listed here next to the illustrator's name.
 
