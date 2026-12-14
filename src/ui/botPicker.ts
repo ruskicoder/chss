@@ -1,5 +1,6 @@
 // Bot picker: a radio group of persona cards (avatar, name, title, rating, style).
 import '../persona/persona.css';
+import { avatarView } from '../persona/avatar';
 import { STYLE_LABEL, ratingLabel } from '../persona/personas';
 import type { Persona } from '../persona/types';
 
@@ -9,13 +10,13 @@ let uid = 0;
 export interface AvatarControls {
   /** The user chose an image file for this persona. */
   onPick(p: Persona, file: File): void;
-  /** Back to the persona's own art. */
+  /** Back to the bot's own picture (or placeholder). */
   onReset(p: Persona): void;
 }
 
 export interface BotPicker {
   setSelected(id: string): void;
-  /** Shows the user's picture (static markup) on a card, or the default art when null. */
+  /** Shows the user's picture (static markup) on a card, or the bot's own picture or placeholder when null. */
   setAvatar(id: string, html: string | null): void;
 }
 
@@ -49,7 +50,7 @@ export function mountBotPicker(
       '<span class="pc-card-av" aria-hidden="true"></span>' +
       '<span class="pc-card-txt"><span class="pc-card-name"></span><span class="pc-card-title"></span>' +
       '<span class="pc-card-meta"><span class="pc-r"></span><span class="pc-s"></span></span></span>';
-    (b.querySelector('.pc-card-av') as HTMLElement).innerHTML = p.avatarSvg; // Static markup from src/persona/avatars.ts.
+    (b.querySelector('.pc-card-av') as HTMLElement).innerHTML = avatarView(p).html; // Static markup: the bot's picture or its placeholder.
     (b.querySelector('.pc-card-name') as HTMLElement).textContent = p.name;
     (b.querySelector('.pc-card-title') as HTMLElement).textContent = p.title;
     const r = ratingLabel(p);
@@ -144,7 +145,7 @@ export function mountBotPicker(
       const i = personas.findIndex((p) => p.id === id);
       if (i < 0) return;
       const av = cards[i].querySelector('.pc-card-av') as HTMLElement;
-      av.innerHTML = html ?? personas[i].avatarSvg; // Static markup: our SVG, or an <img> of a local blob URL.
+      av.innerHTML = html ?? avatarView(personas[i]).html; // Static markup: the bot's picture or placeholder, or an <img> of a local blob URL.
       av.classList.toggle('pc-card-av-own', !!html);
       const reset = cards[i].parentElement?.querySelector<HTMLElement>('.pc-own-reset');
       if (reset) reset.hidden = !html;

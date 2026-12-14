@@ -7,6 +7,14 @@ export type MoveQuality =
 
 export type BotStyleId = 'human' | 'balanced' | 'speed' | 'god';
 
+/** One bot picture, made by the build in several square sizes from bots/avatars/. */
+export interface AvatarImage {
+  /** URL of the 128 px WebP. */
+  src: string;
+  /** Every size, for the img srcset attribute ("<url> 64w, <url> 128w, <url> 256w"). */
+  srcset: string;
+}
+
 export interface Persona {
   id: string;
   name: string;
@@ -14,8 +22,12 @@ export interface Persona {
   title: string;
   /** One or two sentences shown in the bot picker. */
   bio: string;
-  /** Inline SVG markup of original avatar art. */
-  avatarSvg: string;
+  /** The bot's picture (drawn by a human illustrator), or null: the UI then shows a placeholder. */
+  avatar: AvatarImage | null;
+  /** chess only: the picture for the evil mood, or null to use `avatar` with a red tint. */
+  avatarEvil: AvatarImage | null;
+  /** Who drew the picture(s); empty when there is no credit yet. */
+  credits: string;
   /** Accent colour for the chat bubble and picker card. */
   color: string;
   style: BotStyleId;

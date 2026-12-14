@@ -13,7 +13,7 @@ import { BotController, HumanUnavailableError, MAIA_STYLES, type Fallback } from
 import { BAD_LABELS, Coach, feedbackText, LABEL_NAME, labelCounts, winChance } from '../game/coach';
 import { bookKey, nullMoveFen } from '../game/fen';
 import { GameStore, parseUci, type Label, type MoveRecord } from '../game/store';
-import { CHESS_ID, chessAvatar, createCommentator, personaById, PERSONAS, type CommentEvent, type Persona, type PersonaCommentator } from '../persona';
+import { avatarView, CHESS_ID, createCommentator, creditsLine, personaById, PERSONAS, type CommentEvent, type Persona, type PersonaCommentator } from '../persona';
 import { clampRating, loadSettings, RATING_MAX, RATING_MIN, saveSettings, type BotStyle, type HelpToggles, type Mode, type PieceSet } from '../settings';
 import { Board } from './board';
 import { AvatarStore, checkImageFile, resizeImage } from './avatarStore';
@@ -172,18 +172,23 @@ export function startApp(): AppHandle {
   const avatarStore = new AvatarStore();
   const ownAvatar = new Map<string, string>();
   const ownImg = (url: string) => `<img class="own-av" src="${esc(url)}" alt="" draggable="false">`;
-  /** The persona with the user's picture, or chess's face for its current mood (uneasy uses the calm face). */
-  const face = (): Persona => {
+  /**
+   * The bot's avatar now: the user's picture if they chose one, else its own picture or placeholder.
+   * For chess it follows the mood: evil uses the evil picture when bots.json has one, otherwise the
+   * calm one with a red tint and glow (the same as for the user's picture). Uneasy uses the calm face.
+   */
+  const face = (): { html: string; tint: boolean } => {
+    const mood = isChess() ? commentator.mood : 'calm';
     const own = ownAvatar.get(persona.id);
-    if (own) return { ...persona, avatarSvg: ownImg(own) };
-    return isChess() ? { ...persona, avatarSvg: chessAvatar(commentator.mood) } : persona;
+    if (own) return { html: ownImg(own), tint: mood === 'evil' };
+    return avatarView(persona, mood);
   };
 
   function say(ev: CommentEvent): void {
     if (settings.mode !== 'bot') return;
     const line = commentator.comment(ev);
     if (isChess() && commentator.userBlundered) chessFull = true;
-    if (line) chat.say(line, face());
+    if (line) chat.say(line, persona, face().html);
     renderPlayers();
   }
 
@@ -804,22 +809,23 @@ export function startApp(): AppHandle {
                 : fb === 'limited'
                   ? `${settings.rating} · Stockfish limited`
                   : `${settings.rating} · ${settings.style[0].toUpperCase()}${settings.style.slice(1)}`;
-        const svg = face().avatarSvg;
-        if (av.dataset.svg !== svg) {
-          av.innerHTML = svg; // Static markup from src/persona/avatars.ts.
-          av.dataset.svg = svg;
+        const f = face();
+        if (av.dataset.html !== f.html) {
+          av.innerHTML = f.html; // Static markup: the bot's picture or placeholder, or an <img> of a local blob URL.
+          av.dataset.html = f.html;
         }
         av.dataset.mood = isChess() ? commentator.mood : '';
         av.classList.toggle('av-own', ownAvatar.has(persona.id));
+        av.classList.toggle('av-tint', f.tint);
         nm.innerHTML = `${esc(persona.name)} <span class="rt">(${esc(detail)})</span>`;
       } else if (isYou) {
-        delete av.dataset.svg;
-        av.classList.remove('av-own');
+        delete av.dataset.html;
+        av.classList.remove('av-own', 'av-tint');
         av.textContent = 'Y';
         nm.innerHTML = `You <span class="rt">(${cname})</span>`;
       } else {
-        delete av.dataset.svg;
-        av.classList.remove('av-own');
+        delete av.dataset.html;
+        av.classList.remove('av-own', 'av-tint');
         av.textContent = cname[0];
         nm.textContent = cname;
       }
@@ -1457,6 +1463,10 @@ export function startApp(): AppHandle {
     botPicker.setAvatar(id, url ? ownImg(url) : null);
     renderPlayers();
   }
+
+  const credits = creditsLine(PERSONAS);
+  $('botCredits').textContent = credits;
+  $('botCredits').hidden = !credits;
 
   avatarStore
     .all()

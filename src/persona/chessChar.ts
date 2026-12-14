@@ -2,10 +2,8 @@
 // Starts deadpan and teacherly, grows uneasy as the game drags on or when the user plays well,
 // and turns evil when it is losing badly, when it blunders, and for the rest of the game after
 // the user's first blunder ("one blunder and the player is gone").
-import { CHESS_CALM_SVG, CHESS_EVIL_SVG } from './avatars';
+// Its pictures (calm, and optionally evil) come from bots/bots.json; see avatarView() in avatar.ts.
 import type { MoveQuality } from './types';
-
-export { CHESS_CALM_SVG, CHESS_EVIL_SVG };
 
 export const CHESS_ID = 'chess';
 
@@ -42,11 +40,6 @@ export function chessMood(
   if (botWinChance < UNEASY_BELOW || moveNumber >= UNEASY_FROM_MOVE) return 'uneasy';
   if (lastUserQuality === 'brilliant' || lastUserQuality === 'great') return 'uneasy';
   return 'calm';
-}
-
-/** The avatar markup for a mood: the evil face for 'evil', the calm one otherwise. */
-export function chessAvatar(mood: ChessMood): string {
-  return mood === 'evil' ? CHESS_EVIL_SVG : CHESS_CALM_SVG;
 }
 
 /** True for a quiet move: no capture, check, mate, promotion or castling. */

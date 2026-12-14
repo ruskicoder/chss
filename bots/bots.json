@@ -1,0 +1,91 @@
+[
+  {
+    "id": "chess",
+    "name": "chess",
+    "title": "Every game is an execution.",
+    "bio": "A ruthless, unblinking bot that treats every game like a public execution. Sharp gambits, rook sacrifices and a mating net over a clean endgame, every time, and it never takes a draw.",
+    "style": "human",
+    "rating": 1800,
+    "color": "#a9c23f",
+    "avatar": "",
+    "avatarEvil": "",
+    "credits": ""
+  },
+  {
+    "id": "coach-rally",
+    "name": "Coach Rally",
+    "title": "Hype coach",
+    "bio": "Loud, loving and allergic to hanging pieces. Cheers every good move and panics at every blunder, all in the name of teaching.",
+    "style": "human",
+    "rating": 1200,
+    "color": "#f08a24",
+    "avatar": "",
+    "credits": ""
+  },
+  {
+    "id": "flick",
+    "name": "Flick",
+    "title": "Blitz specialist",
+    "bio": "Moves before you finish blinking. Casual, a bit smug, and secretly impressed when you find something good.",
+    "style": "speed",
+    "rating": 2500,
+    "color": "#3fc1e8",
+    "avatar": "",
+    "credits": ""
+  },
+  {
+    "id": "captain-confetti",
+    "name": "Captain Confetti",
+    "title": "Challenge host",
+    "bio": "Every game is a stunt and every good move wins an imaginary prize. Bring your best, the confetti cannons are loaded.",
+    "style": "balanced",
+    "rating": 900,
+    "color": "#f06bb4",
+    "avatar": "",
+    "credits": ""
+  },
+  {
+    "id": "old-bertram",
+    "name": "Old Bertram",
+    "title": "Club veteran",
+    "bio": "Fifty years at the local club and still grumbling about modern openings. Underneath the tweed, a soft heart.",
+    "style": "human",
+    "rating": 1700,
+    "color": "#c9a273",
+    "avatar": "",
+    "credits": ""
+  },
+  {
+    "id": "sensei-juniper",
+    "name": "Sensei Juniper",
+    "title": "Calm teacher",
+    "bio": "Patient and kind. Explains the idea behind each move and praises good play without fuss.",
+    "style": "balanced",
+    "rating": 1500,
+    "color": "#a593e0",
+    "avatar": "",
+    "credits": ""
+  },
+  {
+    "id": "park-bench-pat",
+    "name": "Park Bench Pat",
+    "title": "Park hustler",
+    "bio": "Twenty years on the same bench, a pigeon audience and endless cheeky banter. Never mean, always grinning.",
+    "style": "human",
+    "rating": 1900,
+    "color": "#e6b422",
+    "avatar": "",
+    "credits": ""
+  },
+  {
+    "id": "the-machine",
+    "name": "The Machine",
+    "title": "Engine",
+    "bio": "Full strength, zero small talk. Speaks in short status lines and calculates everything, including its greetings.",
+    "style": "god",
+    "rating": 2600,
+    "color": "#8fa3b5",
+    "avatar": "",
+    "credits": ""
+  }
+]

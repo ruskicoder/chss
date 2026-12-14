@@ -11,4 +11,5 @@ export const personaModule: PersonaModule = {
 export type * from './types';
 export { createCommentator, type PersonaCommentator } from './commentator';
 export { DEFAULT_PERSONA_ID, PERSONAS, STYLE_LABEL, personaById, ratingLabel } from './personas';
-export { CHESS_CALM_SVG, CHESS_EVIL_SVG, CHESS_ID, CHESS_PLAY_NOTES, chessAvatar, chessMood, isQuietSan, type ChessMood } from './chessChar';
+export { CHESS_ID, CHESS_PLAY_NOTES, chessMood, isQuietSan, type ChessMood } from './chessChar';
+export { avatarView, creditsLine, imageHtml, initialOf, placeholderHtml, type AvatarView } from './avatar';
