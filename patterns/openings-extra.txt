@@ -1,0 +1,57 @@
+# Extra opening names, traps, aliases and spellings for CHSS's "Name patterns" option.
+# The opening book (public/openings.json, from lichess-org/chess-openings) already names
+# thousands of openings, gambits and some traps; this file adds what it lacks.
+#
+# One entry per line, three parts separated by "|":   kind | name | moves
+# Lines starting with # are comments. Empty lines are ignored.
+#
+#   opening  names the position after the moves, if the book does not name it already.
+#   trap     names positions of a trap line. Put * before the move from which the trap's
+#            name is shown; without *, only the final position is named.
+#   alias    shows a book name (written exactly as in the book) under another name:
+#            alias | <book name> | <name to show>
+#   spell    replaces a word in every name that is shown:  spell | <word> | <replacement>
+#
+# Moves are in SAN, with or without move numbers: "1.e4 e5 2.Nf3" or "e4 e5 Nf3".
+# "+" must really be check and "#" really mate; the build replays every line and says
+# which line and move is wrong. A name belongs to the position, so other move orders
+# that reach it (transpositions) get it too.
+
+# British spelling, as in the rest of CHSS.
+spell | Defense | Defence
+# "Sicilian Defense: Najdorf Variation" is shown as "Sicilian Defence, Najdorf Variation".
+spell | : | ,
+
+# The book calls it "Barnes Opening: Fool's Mate"; the mate is better known by its own name.
+alias | Barnes Opening: Fool's Mate | Fool's Mate
+
+# Fool's Mate, the other move orders.
+trap | Fool's Mate | 1.f3 e6 2.g4 Qh4#
+trap | Fool's Mate | 1.f4 e5 2.g4 Qh4#
+trap | Fool's Mate | 1.f4 e6 2.g4 Qh4#
+trap | Fool's Mate | 1.g4 e5 2.f3 Qh4#
+trap | Fool's Mate | 1.g4 e6 2.f3 Qh4#
+trap | Fool's Mate | 1.g4 e5 2.f4 Qh4#
+trap | Fool's Mate | 1.g4 e6 2.f4 Qh4#
+
+# Scholar's Mate: both move orders end in the same position.
+trap | Scholar's Mate | 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.*Qxf7#
+trap | Scholar's Mate | 1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.*Qxf7#
+
+# Légal's Mate: the queen is given up for mate.
+trap | Légal's Mate | 1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6 5.*Nxe5 Bxd1 6.Bxf7+ Ke7 7.Nd5#
+
+# Blackburne Shilling Gambit: the trap after 4.Nxe5.
+trap | Blackburne Shilling Trap | 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.*Nxe5 Qg5 5.Nxf7 Qxg2 6.Rf1 Qxe4+ 7.Be2 Nf3#
+
+# Budapest Gambit: Kieninger Trap.
+trap | Kieninger Trap | 1.d4 Nf6 2.c4 e5 3.dxe5 Ng4 4.Nf3 Nc6 5.Bf4 Bb4+ 6.Nbd2 Qe7 7.a3 *Ngxe5 8.axb4 Nd3#
+
+# Queen's Gambit Declined: Elephant Trap.
+trap | Elephant Trap | 1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Nbd7 5.cxd5 exd5 6.*Nxd5 Nxd5 7.Bxd8 Bb4+ 8.Qd2 Bxd2+ 9.Kxd2 Kxd8
+
+# Englund Gambit: the queen trap on the long diagonal.
+trap | Englund Gambit Trap | 1.d4 e5 2.dxe5 Nc6 3.Nf3 Qe7 4.Bf4 Qb4+ 5.Bd2 Qxb2 6.*Bc3 Bb4 7.Qd2 Bxc3 8.Qxc3 Qc1#
+
+# Stafford Gambit: the trap after 6.Bg5.
+trap | Stafford Gambit Trap | 1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6 4.Nxc6 dxc6 5.d3 Bc5 6.Bg5 *Nxe4 7.Bxd8 Bxf2+ 8.Ke2 Bg4#

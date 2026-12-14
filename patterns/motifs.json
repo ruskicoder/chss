@@ -1,0 +1,32 @@
+{
+  "_note": "Names of the patterns CHSS detects. See README.md, 'Name patterns'. Earlier entries win when a move has more than maxNames names. on: true or false. name: shown in brackets and on tags. phrase: used in sentences such as 'Best was Nd5, a fork'. minValue: least piece value of a target, in pawns (pawn 1, knight and bishop 3, rook 5, queen 9). minGain: material the engine line must win, in pawns. maxPlies: how many half-moves down the engine line a mate may come and still be named.",
+  "maxNames": 2,
+  "motifs": {
+    "smotheredMate": { "on": true, "name": "smothered mate", "phrase": "a smothered mate", "maxPlies": 7 },
+    "backRankMate": { "on": true, "name": "back-rank mate", "phrase": "a back-rank mate", "maxPlies": 7 },
+    "anastasiaMate": { "on": true, "name": "Anastasia's mate", "phrase": "Anastasia's mate", "maxPlies": 7 },
+    "arabianMate": { "on": true, "name": "Arabian mate", "phrase": "an Arabian mate", "maxPlies": 7 },
+    "bodenMate": { "on": true, "name": "Boden's mate", "phrase": "Boden's mate", "maxPlies": 7 },
+    "doubleBishopMate": { "on": true, "name": "double bishop mate", "phrase": "a double bishop mate", "maxPlies": 7 },
+    "dovetailMate": { "on": true, "name": "dovetail mate", "phrase": "a dovetail mate", "maxPlies": 7 },
+    "epauletteMate": { "on": true, "name": "epaulette mate", "phrase": "an epaulette mate", "maxPlies": 7 },
+    "doubleCheck": { "on": true, "name": "double check", "phrase": "a double check" },
+    "greekGift": { "on": true, "name": "Greek gift", "phrase": "the Greek gift sacrifice" },
+    "queenSacrifice": { "on": true, "name": "queen sacrifice", "phrase": "a queen sacrifice", "minGain": 4 },
+    "exchangeSacrifice": { "on": true, "name": "exchange sacrifice", "phrase": "an exchange sacrifice" },
+    "fork": { "on": true, "name": "fork", "phrase": "a fork", "minValue": 3, "minGain": 2 },
+    "skewer": { "on": true, "name": "skewer", "phrase": "a skewer", "minValue": 3, "minGain": 2 },
+    "pin": { "on": true, "name": "pin", "phrase": "a pin", "minValue": 3, "minGain": 2 },
+    "discoveredAttack": { "on": true, "name": "discovered attack", "phrase": "a discovered attack", "minValue": 3, "minGain": 2 },
+    "discoveredCheck": { "on": true, "name": "discovered check", "phrase": "a discovered check" },
+    "removingDefender": { "on": true, "name": "removing the defender", "phrase": "removing the defender", "minValue": 3, "minGain": 2 },
+    "backRankThreat": { "on": true, "name": "back-rank weakness", "phrase": "a back-rank mate threat" },
+    "lucena": { "on": true, "name": "Lucena position", "phrase": "the Lucena position" },
+    "philidor": { "on": true, "name": "Philidor position", "phrase": "the Philidor position" },
+    "opposition": { "on": true, "name": "opposition", "phrase": "taking the opposition" },
+    "enPassant": { "on": true, "name": "en passant", "phrase": "an en passant capture" },
+    "underPromotion": { "on": true, "name": "underpromotion", "phrase": "an underpromotion" },
+    "promotion": { "on": false, "name": "promotion", "phrase": "a promotion" },
+    "castling": { "on": false, "name": "castling", "phrase": "castling" }
+  }
+}
