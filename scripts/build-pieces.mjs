@@ -62,6 +62,44 @@ const BASE = [
   { d: 'M29 75H71Q73.5 75 74 77.5L74.5 80.5H25.5L26 77.5Q26.5 75 29 75Z', shift: 8 },
 ];
 
+// Scalloped edge through the points, each lock bulging outward from (cx, cy).
+function scallop(pts, push, cx = 50, cy = 46) {
+  let d = '';
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    const len = Math.hypot(mx - cx, my - cy);
+    d += `Q${r1(mx + ((mx - cx) / len) * push)} ${r1(my + ((my - cy) / len) * push)} ${x1} ${y1}`;
+  }
+  return d;
+}
+
+// Knight: a Staunton horse head facing left. The crest from the near ear down
+// the back of the neck is six rounded mane locks.
+const CREST = scallop([[48, 11], [61.5, 14], [71.5, 22.5], [77, 34.5], [79, 48], [78, 62], [74, 75.5]], 3);
+const KNIGHT = {
+  // far ear, behind the head
+  back: 'M45 13L51.5 4L55 14Z',
+  head:
+    'M27.5 75.5C23.5 69 23.5 62 28.5 57.5' + // full chest over the base
+    'C31.5 55 36 53 39 49.5' + // front of the neck up to the throat notch
+    'C37 52.5 31 53.5 26 52' + // round jowl
+    'C22 51 18.5 50 15.5 49.5C12 49 10.5 47 10.5 45' + // under the jaw to the chin
+    'L16.5 43.5L10.5 41' + // open mouth
+    'C10 38 11 35 13.5 33' + // blunt muzzle
+    'C19 29 26 23.5 32 18.5C34.5 16.5 37 14.5 39.5 13' + // nose bridge and forehead
+    'L42.5 3.5L48 11' + // near ear
+    CREST +
+    'Z',
+  // mane band: the crest locks and a smooth inner edge
+  mane: 'M48 11' + CREST + 'H65C68 66 69.5 56 68.5 46C67.5 33 61 22 50 15.5Z',
+  ear: 'M43 7.5L45.5 11.5', // inner line of the near ear
+  eye: 'M24.5 26.5Q29 21.5 34.5 23Q31 28.5 24.5 26.5Z',
+  glint: [30.3, 24.4], // catchlight on white, pupil on black
+  nostril: 'M13.3 35.7Q16.1 33.3 18.1 36.3Q17.3 39.1 14.3 38.7Z',
+  cheek: 'M34 34Q42.5 40 38.5 48.5', // back edge of the cheek, ending in the throat notch
+};
+
 const PIECES = {
   P: () => [
     ...BASE,
@@ -84,21 +122,9 @@ const PIECES = {
   ],
   N: () => [
     ...BASE,
-    {
-      // A Staunton horse head facing left: ear, nose bridge, rounded muzzle
-      // with the mouth notch, jaw curving back to the throat, arched neck.
-      d:
-        'M29.5 75.5C27.5 67 31 60.5 38 55.5' + // chest and front of the neck up to the throat
-        'C33 54.5 26.5 55.5 21.5 55.5' + // underside of the jaw
-        'C17 55.5 13.5 53 13.5 49.5L18 48.5L13.8 47' + // chin, mouth notch, lips
-        'C13.5 43.5 14.5 40.5 17.5 37.5' + // muzzle
-        'C23.5 31.5 30.5 24.5 37.5 18' + // nose bridge
-        'C40 15.5 42.5 13 44 11L47.5 3.5L53.5 11.5' + // forehead, ear tip, back of the ear
-        'C67 15 78 28.5 78 45.5' + // crest
-        'C78 58 76 68 72.5 75.5Z', // back of the neck
-      shift: 9,
-    },
-    { d: 'M53.5 11.5C67 15 78 28.5 78 45.5C78 58 76 68 72.5 75.5H64C66.5 66 67 55 66 45.5C64.5 31.5 59.5 21 50 13.5Z', shift: 6, mane: true },
+    { d: KNIGHT.back, shift: 3 },
+    { d: KNIGHT.head, shift: 9 },
+    { d: KNIGHT.mane, shift: 6 },
   ],
   Q: () => {
     const balls = [[18, 22.5], [34, 13], [50, 8.5], [66, 13], [82, 22.5]];
@@ -127,10 +153,11 @@ const PIECES = {
 const DETAILS = {
   B: (c) => `<path d="M61.5 22.5Q53 28.5 48.5 39.5" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
   N: (c, glint) =>
-    `<path d="M47.6 8.5L50.2 12.6" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
-    `<path d="M30.5 30Q35.5 25 41 26.5Q37.5 32 30.5 30Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
-    `<circle cx="36.6" cy="28" r="1.2" fill="${glint}"/>` +
-    `<path d="M17.8 42.2Q20.6 39.8 22.6 42.8Q21.8 45.6 18.8 45.2Z" fill="${c}"/>`,
+    `<path d="${KNIGHT.ear}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="${KNIGHT.cheek}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="${KNIGHT.eye}" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
+    `<circle cx="${KNIGHT.glint[0]}" cy="${KNIGHT.glint[1]}" r="1.2" fill="${glint}"/>` +
+    `<path d="${KNIGHT.nostril}" fill="${c}"/>`,
 };
 
 function head(extra = '') {

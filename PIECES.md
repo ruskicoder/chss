@@ -28,7 +28,7 @@ All coordinates are in the 100 x 100 viewBox (one square).
 | Queen | top ball y 3.8, crown of five points with balls, the outer two fanned out to x 13.5 and 86.5 and lower (y 22.5), collar y 50.5 to 57.5 |
 | Rook | top y 14, three merlons x 27 to 73 with two gaps 6 wide and 7 deep, a lip that steps in, a slightly concave body |
 | Bishop | top of ball y 4.9, mitre x 33.5 to 66.5 with a curved slit from the upper right towards the centre, collar y 51.5 to 58 |
-| Knight | ear tip y 3.5, x 13.5 to 78 (muzzle to crest), faces left: one ear, a straight nose bridge to a rounded muzzle with a mouth notch, the jaw curving back to the throat, an arched neck with a mane band along the back, almond eye, nostril |
+| Knight | ear tips y 3.5 and 4, x 10.5 to 81 (muzzle to mane), faces left: two ears, a straight nose bridge to a blunt muzzle with an open mouth, a round jowl ending in a throat notch, a full chest over the base, a mane band whose crest is six rounded locks, almond eye, nostril, a cheek line from below the eye to the throat |
 | Pawn | top y 20, round head x 38.5 to 61.5, collar y 44 to 51 |
 
 Every piece uses the same base, so the base height and width are the same across the set. Heights: pawn 69.5 units, rook 75.5, bishop 84.6, knight 86, queen 85.7, king 86.5.
