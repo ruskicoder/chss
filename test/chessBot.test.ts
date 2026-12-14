@@ -2,8 +2,21 @@ import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import type { EngineQueue, SearchRequest } from '../src/engine/stockfish';
 import type { Line } from '../src/engine/uci';
-import { BotController, CHESS_MARGIN, CHESS_MARGIN_FULL, chessBookMove, chessPick, scoreChessCandidates } from '../src/game/bot';
+import { BotController, forcingPick, repertoireMove, scoreForcingCandidates, type ForcingPickOptions } from '../src/game/bot';
 import { bookKey } from '../src/game/fen';
+import { profileOf } from '../src/persona/personas';
+import type { BotProfile } from '../src/persona/profile';
+
+// chess's own numbers and repertoire, from bots/bots.json and bots/repertoire/chess.txt.
+const chess = profileOf('chess');
+const rules = chess.forcing!;
+const CHESS_MARGIN = rules.margin;
+const CHESS_MARGIN_FULL = rules.marginAfterBlunder;
+const chessBookMove = (fen: string) => repertoireMove(chess.repertoire, fen);
+const withRules = (o: Omit<ForcingPickOptions, 'rules'>): ForcingPickOptions => ({ rules, ...o });
+const chessPick = (fen: string, lines: Line[], o: Omit<ForcingPickOptions, 'rules'>) => forcingPick(fen, lines, withRules(o));
+const scoreChessCandidates = (fen: string, lines: Line[], o: Omit<ForcingPickOptions, 'rules'>) => scoreForcingCandidates(fen, lines, withRules(o));
+const own = (full: boolean) => ({ full, seen: new Set<string>(), style: 'human' as const, rating: 1800, fallback: null });
 
 const line = (multipv: number, uci: string, cp: number, rest: string[] = []): Line => ({ multipv, depth: 12, cp, pv: [uci, ...rest] });
 const fenAfter = (sans: string) => {
@@ -49,14 +62,17 @@ describe('chess repertoire', () => {
     } as unknown as EngineQueue;
     const bot = new BotController(sf, null);
     const fen = fenAfter('e4');
-    expect((await bot.chessMove(fen, { full: false, seen: new Set() })).uci).toBe('e7e5');
+    expect((await bot.ownMove(fen, chess, own(false))).uci).toBe('e7e5');
     expect(calls).toHaveLength(0);
-    expect((await bot.chessMove(fen, { full: true, seen: new Set() })).uci).toBe('d7d5');
+    expect((await bot.ownMove(fen, chess, own(true))).uci).toBe('d7d5');
     expect(calls[0]).toMatchObject({ go: 'go movetime 1500', multiPv: 5 });
+    // Out of the repertoire: depth 12, the 5 best lines.
+    await bot.ownMove(fenAfter('c4'), { ...chess, forcing: { ...rules, thinkMs: [0, 0] } }, own(false));
+    expect(calls[1]).toMatchObject({ go: 'go depth 12', multiPv: 5 });
   });
 });
 
-describe('chess move scorer', () => {
+describe('forcing-move scorer, with chess\'s numbers', () => {
   // Italian Game after 3...Nc6: Bxf7+ gives a bishop for a pawn with check.
   const italian = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3';
   const italianLines = [line(1, 'b1c3', 30), line(2, 'd2d3', 25), line(3, 'c4f7', -50, ['e8f7', 'f3g5'])];
@@ -123,5 +139,37 @@ describe('chess move scorer', () => {
     // Not winning: the trade is not penalised and Stockfish's first choice stands.
     const level = [line(1, 'c3d5', 0, ['e6d5']), line(2, 'a4e4', -50)];
     expect(scoreChessCandidates(fen, level, { margin: CHESS_MARGIN })[0].reasons).not.toContain('simplifying trade -2');
+  });
+});
+
+describe('forcing rules from config', () => {
+  const italian = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3';
+  const italianLines = [line(1, 'b1c3', 30), line(2, 'd2d3', 25), line(3, 'c4f7', -50, ['e8f7', 'f3g5'])];
+
+  it('uses the weights from bots.json: a weight of 0 drops the reason, a negative one punishes it', () => {
+    const calm = { ...rules, weights: { ...rules.weights, check: 0, capture: -5, sacrifice: 0 } };
+    const bxf7 = scoreForcingCandidates(italian, italianLines, { margin: CHESS_MARGIN, rules: calm }).find((c) => c.uci === 'c4f7')!;
+    expect(bxf7.reasons).toEqual(['capture -5']);
+    expect(forcingPick(italian, italianLines, { margin: CHESS_MARGIN, rules: calm })).toBe('b1c3');
+  });
+
+  it('a bot with a repertoire but no forcing rules plays its book, then its usual style', async () => {
+    const calls: SearchRequest[] = [];
+    const sf = {
+      search: async (_k: string, req: SearchRequest) => {
+        calls.push(req);
+        return { best: 'g1f3', lines: [line(1, 'g1f3', 20)] };
+      },
+    } as unknown as EngineQueue;
+    const bot = new BotController(sf, null);
+    const play: Pick<BotProfile, 'forcing' | 'repertoire'> = { forcing: null, repertoire: [[[], 'd4']] };
+    const speed = { full: false, seen: new Set<string>(), style: 'god' as const, rating: 1500, fallback: null };
+    expect((await bot.ownMove(fenAfter(''), play, speed)).uci).toBe('d2d4');
+    expect(calls).toHaveLength(0);
+    expect((await bot.ownMove(fenAfter('d4 d5'), play, speed)).uci).toBe('g1f3');
+    expect(calls[0]).toMatchObject({ go: 'go movetime 1500', multiPv: 1 });
+    // At full strength: no book, the God search.
+    expect((await bot.ownMove(fenAfter(''), play, { ...speed, style: 'human', full: true })).uci).toBe('g1f3');
+    expect(calls[1]).toMatchObject({ go: 'go movetime 1500', multiPv: 1 });
   });
 });

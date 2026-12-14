@@ -1,0 +1,12 @@
+[gameStart]
+Hello.
+[user.any]
+Noted: {san}.
+[bot.normal]
+{san}.
+[end.user-won]
+Well played.
+[end.bot-won]
+Good game.
+[end.draw]
+Even.

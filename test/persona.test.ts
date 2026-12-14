@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { avatarView } from '../src/persona/avatar';
-import { chessMood, isQuietSan } from '../src/persona/chessChar';
+import { PLACEHOLDERS } from '../scripts/bot-lines.mts';
 import { createCommentator as createWithMood, fillLine, isMandatory, route } from '../src/persona/commentator';
 import { personaModule } from '../src/persona/index';
-import { CHESS_EVIL_LINES, CHESS_EXTRAS, CHESS_UNEASY_LINES, LINES, MOOD_LINES, PLACEHOLDERS, type MoodBank, type PhraseBank } from '../src/persona/lines';
-import { DEFAULT_PERSONA_ID, ratingLabel } from '../src/persona/personas';
+import { isQuietSan, moodOf } from '../src/persona/mood';
+import { DEFAULT_PERSONA_ID, profileOf, ratingLabel } from '../src/persona/personas';
+import type { LineBank } from '../src/persona/profile';
 import type { CommentEvent, CommentEventKind, MoveQuality, Persona } from '../src/persona/types';
 
 const { personas, createCommentator } = personaModule;
@@ -12,15 +13,11 @@ const QUALITIES: MoveQuality[] = ['book', 'brilliant', 'great', 'best', 'excelle
 const KINDS: CommentEventKind[] = ['game-start', 'move', 'capture', 'check', 'castle', 'promotion', 'eval-swing', 'game-end', 'undo', 'idle'];
 const full = { san: 'Nf3', opening: 'Italian Game', reason: 'checkmate', winBefore: 50, winAfter: 55 };
 
-/** Every template string in a bank, with its path. */
-function allLines(b: PhraseBank | MoodBank, prefix = ''): [string, string][] {
-  const out: [string, string][] = [];
-  for (const [k, v] of Object.entries(b)) {
-    if (Array.isArray(v)) for (const s of v) out.push([`${prefix}${k}`, s]);
-    else if (v && typeof v === 'object') out.push(...allLines(v as PhraseBank, `${prefix}${k}.`));
-  }
-  return out;
+/** Every template string in a bank, with its section name. */
+function allLines(b: LineBank): [string, string][] {
+  return Object.entries(b).flatMap(([k, v]) => v.map((t): [string, string] => [k, t]));
 }
+const base = (id: string) => profileOf(id).lines.base;
 
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -110,34 +107,18 @@ describe('personas', () => {
 });
 
 describe('lines', () => {
-  it('every persona has a bank', () => {
-    for (const p of personas) expect(LINES[p.id]).toBeDefined();
+  it('every persona has a lines file', () => {
+    for (const p of personas) expect(Object.keys(base(p.id)).length, p.id).toBeGreaterThan(0);
   });
 
-  it('every persona has at least 6 lines for every common case, more for brilliant and blunder', () => {
+  it('every persona has at least 6 lines for every section, more for brilliant and blunder', () => {
+    const sections = ['gameStart', 'bot.normal', 'bot.strong', 'bot.bad', 'capture', 'check', 'castle', 'promotion', 'swing.up', 'swing.down',
+      'end.user-won', 'end.bot-won', 'end.draw', 'undo', 'idle', ...[...QUALITIES, 'any'].map((q) => `user.${q}`)];
     for (const p of personas) {
-      const b = LINES[p.id];
-      const sizes: Record<string, number> = {
-        gameStart: b.gameStart.length,
-        'bot.normal': b.bot.normal.length,
-        'bot.strong': b.bot.strong.length,
-        'bot.bad': b.bot.bad.length,
-        capture: b.capture.length,
-        check: b.check.length,
-        castle: b.castle.length,
-        promotion: b.promotion.length,
-        'swing.up': b.swing.up.length,
-        'swing.down': b.swing.down.length,
-        'end.user-won': b.end['user-won'].length,
-        'end.bot-won': b.end['bot-won'].length,
-        'end.draw': b.end.draw.length,
-        undo: b.undo.length,
-        idle: b.idle.length,
-      };
-      for (const q of [...QUALITIES, 'any' as const]) sizes[`user.${q}`] = b.user[q].length;
-      for (const [k, n] of Object.entries(sizes)) expect(n, `${p.id} ${k}`).toBeGreaterThanOrEqual(6);
-      expect(b.user.brilliant.length, `${p.id} brilliant`).toBeGreaterThanOrEqual(8);
-      expect(b.user.blunder.length, `${p.id} blunder`).toBeGreaterThanOrEqual(8);
+      const b = base(p.id);
+      for (const k of sections) expect(b[k]?.length ?? 0, `${p.id} ${k}`).toBeGreaterThanOrEqual(6);
+      expect(b['user.brilliant'].length, `${p.id} brilliant`).toBeGreaterThanOrEqual(8);
+      expect(b['user.blunder'].length, `${p.id} blunder`).toBeGreaterThanOrEqual(8);
     }
   });
 
@@ -148,7 +129,7 @@ describe('lines', () => {
           const qs: (MoveQuality | undefined)[] = [undefined, ...QUALITIES];
           for (const quality of qs) {
             const ev: CommentEvent = { kind, by, quality, moveNumber: 5, result: 'draw', ...full, winAfter: 10 };
-            const pools = route(ev).map((acc) => acc(LINES[p.id]) ?? []);
+            const pools = route(ev).map((k) => base(p.id)[k] ?? []);
             const usable = pools[0].map((t) => fillLine(t, ev)).filter((x) => x !== null);
             expect(usable.length, `${p.id} ${kind} ${by} ${quality}`).toBeGreaterThanOrEqual(6);
           }
@@ -160,7 +141,7 @@ describe('lines', () => {
   it('keeps 6 usable lines per bank even when optional data is missing', () => {
     const bare: CommentEvent = { kind: 'move', by: 'user', moveNumber: 3, san: 'e4' };
     for (const p of personas) {
-      const lines = allLines(LINES[p.id]);
+      const lines = allLines(base(p.id));
       const byPath = new Map<string, number>();
       for (const [path, t] of lines) if (fillLine(t, bare) !== null) byPath.set(path, (byPath.get(path) ?? 0) + 1);
       for (const [path] of lines) {
@@ -172,7 +153,7 @@ describe('lines', () => {
 
   it('uses only known placeholders, no em dashes and no real people', () => {
     const banned = /gotham|levy|rozman|hikaru|nakamura|mrbeast|mr\.? ?beast|magnus|carlsen|botez|naroditsky|chessbrah|eric rosen|\bchat\b/i;
-    const banks: (PhraseBank | MoodBank)[] = [...Object.values(LINES), ...Object.values(MOOD_LINES).flatMap((m) => Object.values(m)), CHESS_EXTRAS as unknown as MoodBank];
+    const banks = personas.flatMap((p) => Object.values(profileOf(p.id).lines));
     for (const b of banks) {
       for (const [path, t] of allLines(b)) {
         for (const m of t.matchAll(/\{(\w+)\}/g)) expect(PLACEHOLDERS, `${path}: ${t}`).toContain(m[1]);
@@ -185,7 +166,7 @@ describe('lines', () => {
 
   it('fills placeholders', () => {
     const ev: CommentEvent = { kind: 'move', by: 'user', moveNumber: 12, ...full };
-    for (const b of [...Object.values(LINES), CHESS_EVIL_LINES, CHESS_UNEASY_LINES, CHESS_EXTRAS as unknown as MoodBank]) {
+    for (const b of personas.flatMap((p) => Object.values(profileOf(p.id).lines))) {
       for (const [, t] of allLines(b)) {
         const s = fillLine(t, ev);
         expect(s).not.toBeNull();
@@ -298,10 +279,14 @@ describe('commentator', () => {
   });
 });
 
-describe('chess, the protagonist', () => {
+describe('chess, the protagonist (moods, extras and every-move talk, all from bots/)', () => {
   const chess = personas.find((p) => p.id === 'chess') as Persona;
-  const extras = Object.values(CHESS_EXTRAS).flat();
-  const evilTemplates = [...allLines(CHESS_EVIL_LINES).map(([, t]) => t), ...extras];
+  const { lines, moods } = profileOf('chess');
+  const X = lines.extra;
+  const rules = moods!;
+  const chessMood = (n: number, w: number, q?: MoveQuality, b?: boolean) => moodOf(rules, n, w, q, b);
+  const extras = Object.values(X).flat();
+  const evilTemplates = [...allLines(lines.evil).map(([, t]) => t), ...extras];
   const fromAny = (templates: string[], line: string, ev: CommentEvent) => templates.some((t) => fillLine(t, ev) === line);
   const mv = (o: Partial<CommentEvent>): CommentEvent => ({ kind: 'move', by: 'user', moveNumber: 1, ...o });
 
@@ -332,8 +317,8 @@ describe('chess, the protagonist', () => {
     }
   });
 
-  it('has framing banks of at least 10 lines, and at least 6 signature lines', () => {
-    const { signature, ...rest } = CHESS_EXTRAS;
+  it('has extra sections of at least 10 lines, and at least 6 first-blunder lines', () => {
+    const { 'first-blunder': signature, ...rest } = X;
     expect(signature.length).toBeGreaterThanOrEqual(6);
     for (const [k, v] of Object.entries(rest)) expect(v.length, k).toBeGreaterThanOrEqual(10);
     for (const l of ['There it is.', 'Now you are mine.', 'I told you I was watching.']) expect(signature).toContain(l);
@@ -343,17 +328,17 @@ describe('chess, the protagonist', () => {
   });
 
   it('has lines for every event kind in every mood', () => {
-    const plans: [string, (PhraseBank | MoodBank)[]][] = [
-      ['calm', [LINES.chess]],
-      ['uneasy', [CHESS_UNEASY_LINES, LINES.chess]],
-      ['evil', [CHESS_EVIL_LINES]],
+    const plans: [string, LineBank[]][] = [
+      ['calm', [lines.base]],
+      ['uneasy', [lines.uneasy, lines.base]],
+      ['evil', [lines.evil]],
     ];
     for (const [mood, banks] of plans) {
       for (const kind of KINDS) {
         for (const by of ['user', 'bot'] as const) {
           for (const quality of [undefined, ...QUALITIES]) {
             const ev: CommentEvent = { kind, by, quality, moveNumber: 5, result: 'user-won', ...full, winAfter: 10 };
-            const first = route(ev).flatMap((acc) => banks.map((b) => acc(b))).find((p) => p?.length) ?? [];
+            const first = route(ev).flatMap((k) => banks.map((b) => b[k])).find((p) => p?.length) ?? [];
             const usable = first.filter((t) => fillLine(t, ev) !== null);
             expect(usable.length, `${mood} ${kind} ${by} ${quality}`).toBeGreaterThanOrEqual(6);
           }
@@ -379,16 +364,16 @@ describe('chess, the protagonist', () => {
     }
   });
 
-  it('uses its framing banks: passive, hesitation, sacrifices, rook sacrifices, mating nets, execution, refusing draws', () => {
+  it('uses its extra sections: passive, hesitation, sacrifices, rook sacrifices, mating nets, winning, draws', () => {
     const cases: [CommentEvent, string[]][] = [
-      [mv({ san: 'h3', quality: 'good' }), CHESS_EXTRAS.passive],
-      [{ kind: 'idle', by: 'user', moveNumber: 2 }, CHESS_EXTRAS.hesitation],
-      [mv({ by: 'bot', san: 'Nxf7', kind: 'capture', quality: 'brilliant', moveNumber: 3 }), CHESS_EXTRAS.sacrifice],
-      [mv({ by: 'bot', san: 'Rxh7', kind: 'capture', quality: 'brilliant', moveNumber: 4 }), CHESS_EXTRAS.rookSacrifice],
-      [mv({ by: 'bot', san: 'Qh5+', kind: 'check', quality: 'best', moveNumber: 5 }), CHESS_EXTRAS.mate],
-      [mv({ by: 'bot', san: 'Re1', quality: 'best', winAfter: 80, moveNumber: 6 }), CHESS_EXTRAS.execution],
-      [{ kind: 'game-end', by: 'bot', result: 'draw', reason: 'stalemate', moveNumber: 7 }, CHESS_EXTRAS.refuseDraw],
-      [{ kind: 'game-end', by: 'bot', result: 'bot-won', reason: 'checkmate', moveNumber: 7 }, CHESS_EXTRAS.execution],
+      [mv({ san: 'h3', quality: 'good' }), X.passive],
+      [{ kind: 'idle', by: 'user', moveNumber: 2 }, X.hesitation],
+      [mv({ by: 'bot', san: 'Nxf7', kind: 'capture', quality: 'brilliant', moveNumber: 3 }), X.sacrifice],
+      [mv({ by: 'bot', san: 'Rxh7', kind: 'capture', quality: 'brilliant', moveNumber: 4 }), X['rook-sacrifice']],
+      [mv({ by: 'bot', san: 'Qh5+', kind: 'check', quality: 'best', moveNumber: 5 }), X.mate],
+      [mv({ by: 'bot', san: 'Re1', quality: 'best', winAfter: 80, moveNumber: 6 }), X.winning],
+      [{ kind: 'game-end', by: 'bot', result: 'draw', reason: 'stalemate', moveNumber: 7 }, X.draw],
+      [{ kind: 'game-end', by: 'bot', result: 'bot-won', reason: 'checkmate', moveNumber: 7 }, X.winning],
     ];
     for (const [ev, pool] of cases) {
       const c = createWithMood(chess, 1);
@@ -407,7 +392,7 @@ describe('chess, the protagonist', () => {
       expect(c.userBlundered).toBe(false);
       const b = mv({ san: 'Qh5', quality: 'blunder', moveNumber: 2, winBefore: 52, winAfter: 20 });
       const sig = c.comment(b)!;
-      expect(CHESS_EXTRAS.signature).toContain(sig);
+      expect(X['first-blunder']).toContain(sig);
       expect(c.mood).toBe('evil');
       expect(c.userBlundered).toBe(true);
       // Everything after that: good play, a bot blunder, a swing back, undo, a second blunder, even a user win.
@@ -428,13 +413,13 @@ describe('chess, the protagonist', () => {
         const line = c.comment(ev);
         expect(c.mood, `${ev.kind} ${ev.san}`).toBe('evil');
         expect(line).not.toBeNull();
-        expect(CHESS_EXTRAS.signature, 'signature only once').not.toContain(line);
+        expect(X['first-blunder'], 'signature only once').not.toContain(line);
         expect(fromAny(evilTemplates, line!, ev), `${seed} not evil: ${line}`).toBe(true);
       }
       c.comment({ kind: 'game-start', by: 'bot', moveNumber: 0 });
       expect(c.mood).toBe('calm');
       expect(c.userBlundered).toBe(false);
-      expect(CHESS_EXTRAS.signature).toContain(c.comment(mv({ san: 'g4', quality: 'blunder', moveNumber: 1, winBefore: 50, winAfter: 25 })));
+      expect(X['first-blunder']).toContain(c.comment(mv({ san: 'g4', quality: 'blunder', moveNumber: 1, winBefore: 50, winAfter: 25 })));
     }
   });
 
@@ -450,10 +435,11 @@ describe('chess, the protagonist', () => {
     expect(c.userBlundered).toBe(false);
   });
 
-  it('other personas have no moods and never track blunders', () => {
+  it('other personas have no moods, but the player\'s blunder is still known', () => {
     const other = createWithMood(personas[1], 9);
     other.comment(mv({ san: 'Qxb7', quality: 'blunder' }));
     expect(other.mood).toBe('calm');
-    expect(other.userBlundered).toBe(false);
+    expect(other.userBlundered).toBe(true);
+    expect(profileOf(personas[1].id).fullStrengthAfterBlunder).toBe(false);
   });
 });

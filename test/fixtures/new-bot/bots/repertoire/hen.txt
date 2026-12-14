@@ -1,0 +1,4 @@
+# Harbor Hen opens 1.d4 and meets 1.e4 with 1...d5.
+-> d4
+1. d4 d5 -> c4
+e4 -> d5

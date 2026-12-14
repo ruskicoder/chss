@@ -13,7 +13,7 @@ import { BotController, HumanUnavailableError, MAIA_STYLES, type Fallback } from
 import { BAD_LABELS, Coach, feedbackText, LABEL_NAME, labelCounts, winChance } from '../game/coach';
 import { bookKey, nullMoveFen } from '../game/fen';
 import { GameStore, parseUci, type Label, type MoveRecord } from '../game/store';
-import { avatarView, CHESS_ID, createCommentator, creditsLine, personaById, PERSONAS, type CommentEvent, type Persona, type PersonaCommentator } from '../persona';
+import { avatarView, createCommentator, creditsLine, personaById, PERSONAS, profileOf, type BotProfile, type CommentEvent, type Persona, type PersonaCommentator } from '../persona';
 import { clampRating, loadSettings, RATING_MAX, RATING_MIN, saveSettings, type BotStyle, type HelpToggles, type Mode, type PieceSet } from '../settings';
 import { Board } from './board';
 import { AvatarStore, checkImageFile, resizeImage } from './avatarStore';
@@ -82,14 +82,12 @@ function managedHuman(create: () => HumanEngine): HumanEngine {
 
 const RESUME_KEY = 'chss.resume.v1';
 
-/** How long chess waits for the coach to judge the player's move before it replies. */
+/** How long a bot with fullStrengthAfterBlunder waits for the coach to judge the player's move before it replies. */
 const LABEL_WAIT_MS = 4000;
-/** The player has been thinking this long: chess mocks the hesitation, once per turn. */
+/** The player has been thinking this long: the bot says an [idle] line, once per turn. */
 const IDLE_MS = 30_000;
 /** If the last move of a finished game is never labelled, the game-end line still comes. */
 const END_WAIT_MS = 4000;
-
-const CHESS_INFO = 'Gambits and forcing moves: always the most violent move within a pawn of the best. One blunder and it plays at full strength until the game ends.';
 
 export interface AppHandle {
   /** True if reloading now would not interrupt the editor, a promotion choice or a model download. */
@@ -149,15 +147,17 @@ export function startApp(): AppHandle {
   // Persona and commentary ----------------------------------------------------
 
   let persona: Persona = personaById(settings.persona) ?? PERSONAS[0];
+  /** The bot's behaviour and lines, from bots/. */
+  let profile: BotProfile = profileOf(persona.id);
   let commentator: PersonaCommentator = createCommentator(persona);
   /** Moves the commentator has seen, in order. */
   const commented = new WeakSet<MoveRecord>();
   let endSent = false;
   let endTimer: ReturnType<typeof setTimeout> | undefined;
   let idle: { key: string; timer: ReturnType<typeof setTimeout> } | null = null;
-  /** chess: the player blundered this game, so it plays full strength until the game ends (kept through undo). */
-  let chessFull = false;
-  /** chess is waiting for the label of the player's last move. */
+  /** The player blundered this game and the bot has fullStrengthAfterBlunder: full strength until the game ends (kept through undo). */
+  let fullStrength = false;
+  /** The bot is waiting for the label of the player's last move (fullStrengthAfterBlunder). */
   let labelWait: { fen: string; until: number; timer: ReturnType<typeof setTimeout> } | null = null;
 
   const chatHost = document.createElement('div');
@@ -165,20 +165,23 @@ export function startApp(): AppHandle {
   const chat = mountChatBubble(chatHost);
   chat.setMuted(!settings.commentary);
 
-  const isChess = () => persona.id === CHESS_ID;
-  /** chess picks its own moves in its native style, and always once the player has blundered. */
-  const chessPlays = () => settings.mode === 'bot' && isChess() && (settings.style === persona.style || chessFull);
+  /** The bot plays its own way (repertoire, forcing moves, info text) in its own style, and always at full strength. */
+  const ownWay = () => settings.mode === 'bot' && (settings.style === persona.style || fullStrength);
+  /** The bot picks its moves itself rather than by the plain style. */
+  const ownMoves = () => ownWay() && (fullStrength || !!profile.forcing || profile.repertoire.length > 0);
+  /** The Play tab text: the bot's own info while it plays its own way, else the style's. */
+  const styleInfo = () => (ownWay() && profile.info ? profile.info : STYLE_INFO[settings.style](settings.rating));
   /** Pictures the user chose for personas (object URLs of resized images kept in IndexedDB). */
   const avatarStore = new AvatarStore();
   const ownAvatar = new Map<string, string>();
   const ownImg = (url: string) => `<img class="own-av" src="${esc(url)}" alt="" draggable="false">`;
   /**
    * The bot's avatar now: the user's picture if they chose one, else its own picture or placeholder.
-   * For chess it follows the mood: evil uses the evil picture when bots.json has one, otherwise the
-   * calm one with a red tint and glow (the same as for the user's picture). Uneasy uses the calm face.
+   * For a bot with moods it follows the mood: evil uses the evil picture when bots.json has one, otherwise
+   * the calm one with a red tint and glow (the same as for the user's picture). Uneasy uses the calm face.
    */
   const face = (): { html: string; tint: boolean } => {
-    const mood = isChess() ? commentator.mood : 'calm';
+    const mood = commentator.mood;
     const own = ownAvatar.get(persona.id);
     if (own) return { html: ownImg(own), tint: mood === 'evil' };
     return avatarView(persona, mood);
@@ -187,7 +190,7 @@ export function startApp(): AppHandle {
   function say(ev: CommentEvent): void {
     if (settings.mode !== 'bot') return;
     const line = commentator.comment(ev);
-    if (isChess() && commentator.userBlundered) chessFull = true;
+    if (profile.fullStrengthAfterBlunder && commentator.userBlundered) fullStrength = true;
     if (line) chat.say(line, persona, face().html);
     renderPlayers();
   }
@@ -274,9 +277,9 @@ export function startApp(): AppHandle {
     labelWait = null;
   }
 
-  /** A new game: chess forgets the last blunder. Call before the store resets. */
+  /** A new game: the bot forgets the last blunder. Call before the store resets. */
   function resetGameState(): void {
-    chessFull = false;
+    fullStrength = false;
     stopLabelWait();
     endSent = false;
     clearTimeout(endTimer);
@@ -291,6 +294,7 @@ export function startApp(): AppHandle {
 
   function selectPersona(p: Persona): void {
     persona = p;
+    profile = profileOf(p.id);
     settings.style = p.style;
     if (p.style !== 'god') settings.rating = clampRating(p.rating);
     settings.persona = p.id;
@@ -493,9 +497,10 @@ export function startApp(): AppHandle {
       return;
     }
     if (thinking && botFen === fen) return;
-    // chess replies once the coach has judged the player's move: one blunder and it plays full strength.
-    if (isChess() && !chessFull && store.moves.some((m) => m.color === store.userColor && m.label === 'blunder' && !m.provisional)) chessFull = true;
-    if (isChess() && !chessFull) {
+    // A bot with fullStrengthAfterBlunder replies once the coach has judged the player's move: one blunder and it plays full strength.
+    const watchBlunders = profile.fullStrengthAfterBlunder;
+    if (watchBlunders && !fullStrength && store.moves.some((m) => m.color === store.userColor && m.label === 'blunder' && !m.provisional)) fullStrength = true;
+    if (watchBlunders && !fullStrength) {
       const last = store.moves[store.moves.length - 1];
       if (last && last.color === store.userColor && (!last.label || last.provisional)) {
         if (labelWait?.fen !== fen) {
@@ -515,8 +520,8 @@ export function startApp(): AppHandle {
     botFen = fen;
     renderPlayers();
     const seen = new Set([bookKey(store.startFen), ...store.moves.map((m) => bookKey(m.fenAfter))]);
-    const job = chessPlays()
-      ? bot.chessMove(fen, { full: chessFull, seen }, ctrl.signal)
+    const job = ownMoves()
+      ? bot.ownMove(fen, profile, { full: fullStrength, seen, style: settings.style, rating: settings.rating, fallback: effectiveFallback() }, ctrl.signal)
       : bot.move(fen, settings.style, settings.rating, effectiveFallback(), ctrl.signal);
     job
       .then((m) => {
@@ -800,10 +805,10 @@ export function startApp(): AppHandle {
       if (isBot) {
         const fb = effectiveFallback();
         const detail =
-          isChess() && chessFull
+          fullStrength
             ? 'full strength'
-            : chessPlays()
-              ? `${settings.rating} · Gambits`
+            : ownWay() && profile.tag
+              ? `${settings.style === 'god' ? 'max' : settings.rating} · ${profile.tag}`
               : settings.style === 'god' || fb === 'god'
                 ? 'God · Stockfish'
                 : fb === 'limited'
@@ -814,7 +819,7 @@ export function startApp(): AppHandle {
           av.innerHTML = f.html; // Static markup: the bot's picture or placeholder, or an <img> of a local blob URL.
           av.dataset.html = f.html;
         }
-        av.dataset.mood = isChess() ? commentator.mood : '';
+        av.dataset.mood = profile.moods ? commentator.mood : '';
         av.classList.toggle('av-own', ownAvatar.has(persona.id));
         av.classList.toggle('av-tint', f.tint);
         nm.innerHTML = `${esc(persona.name)} <span class="rt">(${esc(detail)})</span>`;
@@ -846,7 +851,7 @@ export function startApp(): AppHandle {
     setPressed('[data-color]', 'data-color', settings.userColor);
     setPressed('[data-style]', 'data-style', settings.style);
     $('botControls').hidden = settings.mode !== 'bot';
-    $('styleInfo').textContent = chessPlays() ? CHESS_INFO : STYLE_INFO[settings.style](settings.rating);
+    $('styleInfo').textContent = styleInfo();
     const range = $<HTMLInputElement>('ratingRangeInput');
     const num = $<HTMLInputElement>('ratingNum');
     range.disabled = num.disabled = settings.style === 'god';
@@ -1080,7 +1085,7 @@ export function startApp(): AppHandle {
   range.addEventListener('input', () => {
     settings.rating = clampRating(range.value);
     num.value = String(settings.rating);
-    $('styleInfo').textContent = chessPlays() ? CHESS_INFO : STYLE_INFO[settings.style](settings.rating);
+    $('styleInfo').textContent = styleInfo();
   });
   range.addEventListener('change', () => {
     save();

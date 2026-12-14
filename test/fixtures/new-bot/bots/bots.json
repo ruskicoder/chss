@@ -1,0 +1,32 @@
+[
+  {
+    "id": "harbor-hen",
+    "name": "Harbor Hen",
+    "title": "Test fixture",
+    "bio": "A bot that exists only in this test fixture, added with config, a lines file and a repertoire, and no code.",
+    "style": "balanced",
+    "rating": 1400,
+    "color": "#7fd1c7",
+    "avatar": "",
+    "avatarEvil": "",
+    "credits": "",
+    "talk": "1 in 2",
+    "moods": { "evilAt": 20 },
+    "fullStrengthAfterBlunder": true,
+    "forcing": true,
+    "repertoire": "hen.txt",
+    "info": "Queen's pawn, then forcing moves.",
+    "tag": "Forcing",
+    "extraLines": { "winningAt": 25 }
+  },
+  {
+    "id": "quiet-quill",
+    "name": "Quiet Quill",
+    "title": "Test fixture",
+    "bio": "A second fixture bot with only the required sections and every behaviour field left at its default.",
+    "style": "speed",
+    "rating": 900,
+    "color": "#e0c36a",
+    "avatar": ""
+  }
+]

@@ -44,7 +44,7 @@ export interface Settings {
   pieces: PieceSet;
 }
 
-/** New visitors meet chess: its style and rating are the defaults. */
+/** New visitors meet the first bot in bots/bots.json: its style and rating are the defaults. */
 const DEFAULT_PERSONA = personaById(DEFAULT_PERSONA_ID) ?? PERSONAS[0];
 
 export const DEFAULTS: Settings = {

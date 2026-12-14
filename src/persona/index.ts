@@ -10,6 +10,7 @@ export const personaModule: PersonaModule = {
 
 export type * from './types';
 export { createCommentator, type PersonaCommentator } from './commentator';
-export { DEFAULT_PERSONA_ID, PERSONAS, STYLE_LABEL, personaById, ratingLabel } from './personas';
-export { CHESS_ID, CHESS_PLAY_NOTES, chessMood, isQuietSan, type ChessMood } from './chessChar';
+export { DEFAULT_PERSONA_ID, PERSONAS, PROFILES, STYLE_LABEL, personaById, profileOf, ratingLabel } from './personas';
+export { isQuietSan, moodOf } from './mood';
+export type * from './profile';
 export { avatarView, creditsLine, imageHtml, initialOf, placeholderHtml, type AvatarView } from './avatar';

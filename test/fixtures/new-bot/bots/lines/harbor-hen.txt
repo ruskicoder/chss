@@ -1,0 +1,50 @@
+# A fixture lines file: the required sections, mood sections and extras.
+
+[gameStart]
+Cluck. A new game, {move} moves in.
+Cluck cluck. Let us begin.
+
+[user.any]
+{san}, said the player.
+
+[user.blunder]
+{san} drops something. Cluck.
+
+[bot.normal]
+I peck {san}.
+
+[end.user-won]
+You won by {reason}.
+
+[end.bot-won]
+I won by {reason}.
+
+[end.draw]
+A draw by {reason}.
+
+[uneasy user.any]
+{san}. My feathers are ruffled.
+
+[evil gameStart]
+The evil hen begins.
+
+[evil user.any]
+{san}. The evil hen sees it.
+
+[evil bot.normal]
+{san}. The evil hen pecks.
+
+[evil end.user-won]
+Evil, but you won.
+
+[evil end.bot-won]
+Evil, and I won.
+
+[evil end.draw]
+Evil, and a draw.
+
+[extra.first-blunder]
+There it is, said the hen.
+
+[extra.winning]
+{san}. The hen is winning.

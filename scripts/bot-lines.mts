@@ -91,11 +91,12 @@ export function parseLines(text: string, opts: LinesCheckOptions = {}): BotLines
   const out: BotLines = { base: {}, uneasy: {}, evil: {}, extra: {} };
   const problems: string[] = [];
   const started = new Map<string, number>();
-  let current: { bank: LineBank; key: string; label: string; line: number } | null = null;
+  /** The section being read. After a bad header, a throwaway one, so its phrases are still checked. */
+  let current: { bank: LineBank; key: string; label: string; line: number; ok: boolean } | null = null;
   let strayReported = false;
 
   const close = () => {
-    if (current && current.bank[current.key].length === 0)
+    if (current?.ok && current.bank[current.key].length === 0)
       problems.push(`line ${current.line}: section [${current.label}] is empty. Write at least one phrase under it, or remove the header.`);
   };
 
@@ -106,7 +107,7 @@ export function parseLines(text: string, opts: LinesCheckOptions = {}): BotLines
     if (!line || line.startsWith('#')) return;
     if (line.startsWith('[')) {
       close();
-      current = null;
+      current = { bank: { x: [] }, key: 'x', label: line, line: n, ok: false };
       if (!line.endsWith(']')) {
         problems.push(`line ${n}: "${line}" starts with [ but does not end with ]. A section name goes in [ ] on a line of its own, like [gameStart].`);
         return;
@@ -149,7 +150,7 @@ export function parseLines(text: string, opts: LinesCheckOptions = {}): BotLines
       }
       started.set(label, n);
       bank[key] = [];
-      current = { bank, key, label, line: n };
+      current = { bank, key, label, line: n, ok: true };
       return;
     }
     // A phrase.
