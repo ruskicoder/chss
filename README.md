@@ -31,7 +31,7 @@ The human model (Maia-3, 45.7 MB, plus a 14.8 MB runtime, or about 3.8 MB if the
 
 Everything about the bots that a person may change lives in one folder, `bots/` at the repository root: plain files, edited by hand. No code needs to change, not even to add a bot.
 
-- `bots/bots.json`: the one config file for all bots: who they are and how they behave.
+- `bots/bots.json`: the one config file for all bots: who they are and how they behave. The first entry is the default opponent.
 - `bots/lines/<id>.txt`: what each bot says, one file per bot.
 - `bots/repertoire/`: opening repertoires (optional).
 - `bots/avatars/`: one original picture per bot (optional).
@@ -187,7 +187,7 @@ A draw. I do not accept draws.
   | `[extra.winning]` | the player's chance to win is at or below `extraLines.winningAt` after the bot's move, and when the bot wins |
   | `[extra.draw]` | the game is drawn |
 
-The build checks every lines file and stops, naming the file and the line, for an unknown section or mood, an unknown placeholder, a stray `{` or `}`, a section with no phrases or used twice, a phrase above the first section, a mood section in a bot without moods, and a missing required section. Lines must stay friendly and PG, and must not name or imitate real people; `npm test` checks the phrases for a short list of real names and for em dashes.
+The build checks every lines file and stops, naming the file and the line, for an unknown section or mood, an unknown placeholder, a stray `{` or `}`, a section with no phrases or used twice, a phrase above the first section, a mood section in a bot without moods, and a missing required section. Lines must stay friendly and PG; `npm test` checks that the phrases use only known placeholders and no em or en dashes.
 
 ### Repertoire files
 

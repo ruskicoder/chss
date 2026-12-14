@@ -1,9 +1,17 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
+import { loadBots } from '../scripts/vite-bots-plugin.mts';
 import { Book, type BookData } from '../src/game/book';
 import { START_FEN } from '../src/game/fen';
+import { PERSONAS } from '../src/persona/personas';
 import { clampRating, RATING_DEFAULT, RATING_MAX, RATING_MIN, sanitize } from '../src/settings';
+
+/** The first entry of the real bots/bots.json, whoever it is: the default opponent. */
+const FIRST_BOT = loadBots(join(__dirname, '..', 'bots'))[0];
+/** Ids the validator refuses, so no bot can ever have them. */
+const NOT_BOT_IDS = ['Not A Bot', 'no bot!', '', '-'];
 
 describe('opening book', () => {
   const data = JSON.parse(readFileSync(new URL('../public/openings.json', import.meta.url), 'utf8')) as BookData;
@@ -54,24 +62,30 @@ describe('rating clamp', () => {
   it('sanitizes stored settings', () => {
     const s = sanitize({ rating: 9999, style: 'bogus', multiPv: 9, theme: 'blue', help: { bot: { hint: true } } });
     expect(s.rating).toBe(2600);
-    expect(s.style).toBe('human');
+    expect(s.style).toBe(FIRST_BOT.style);
     expect(s.multiPv).toBe(3);
     expect(s.theme).toBe('blue');
     expect(s.help.bot).toEqual({ hint: true, threat: false, humanArrow: false });
     expect(s.help.manual).toEqual({ hint: true, threat: true, humanArrow: true });
   });
 
-  it('starts new visitors with chess: human style at 1800, commentary on, the CHSS modern pieces', () => {
+  it('starts new visitors with the first bot in bots.json: its style and rating, commentary on, the CHSS modern pieces', () => {
     const s = sanitize({});
-    expect(s.persona).toBe('chess');
-    expect(s.style).toBe('human');
-    expect(s.rating).toBe(1800);
+    expect(s.persona).toBe(FIRST_BOT.id);
+    expect(s.style).toBe(FIRST_BOT.style);
+    expect(s.rating).toBe(FIRST_BOT.rating);
     expect(s.commentary).toBe(true);
     expect(s.pieces).toBe('chss-modern');
   });
 
-  it('keeps known personas and piece sets, and drops unknown ones', () => {
-    expect(sanitize({ persona: 'old-bertram', pieces: 'cburnett', commentary: false })).toMatchObject({ persona: 'old-bertram', pieces: 'cburnett', commentary: false });
-    expect(sanitize({ persona: 'coach-vex', pieces: 'merida', commentary: 'no' })).toMatchObject({ persona: 'chess', pieces: 'chss-modern', commentary: true });
+  it('keeps every known persona and piece set, and drops unknown ones for the first bot', () => {
+    for (const p of PERSONAS) expect(sanitize({ persona: p.id }).persona, p.id).toBe(p.id);
+    const last = PERSONAS[PERSONAS.length - 1].id;
+    expect(sanitize({ persona: last, pieces: 'cburnett', commentary: false })).toMatchObject({ persona: last, pieces: 'cburnett', commentary: false });
+    for (const id of NOT_BOT_IDS) {
+      expect(PERSONAS.some((p) => p.id === id)).toBe(false);
+      expect(sanitize({ persona: id, pieces: 'merida', commentary: 'no' })).toMatchObject({ persona: FIRST_BOT.id, pieces: 'chss-modern', commentary: true });
+    }
+    expect(sanitize({ persona: 42 }).persona).toBe(FIRST_BOT.id);
   });
 });

@@ -14,7 +14,7 @@ import type { EngineQueue, SearchRequest } from '../src/engine/stockfish';
 import { BotController, repertoireMove } from '../src/game/bot';
 import { createCommentator } from '../src/persona/commentator';
 import type { Persona } from '../src/persona/types';
-import { minimalLines } from './bots-config.test';
+import { minimalLines } from './fixtures/lines';
 
 /** The problems a parser lists, or [] when the text is valid. */
 function problemsOf(run: () => unknown): string[] {

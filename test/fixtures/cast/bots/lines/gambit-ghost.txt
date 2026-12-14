@@ -1,0 +1,645 @@
+# Test fixture: a bot with moods, extras and every-move talk (not in bots/).
+# The phrases are the old chess lines; the tests in test/persona.test.ts rely on them.
+
+[gameStart]
+Welcome back. Sit. The lesson begins now.
+Hello, student. I have been waiting on this board.
+A new game. I will teach you. Pay attention.
+Good evening. Your king looks nervous already.
+Let us begin. I will be gentle. For now.
+The pieces are set. So is the verdict, almost.
+Today we study attack. Mine.
+
+[user.any]
+{san}. I saw that.
+Move {move}. I am still watching.
+{san}. Interesting. Keep going.
+Mm. {san}. Where is your attack?
+I noted {san}. I note everything.
+{san}. The board remembers.
+
+[user.book]
+{san}. The old path. I know where it ends.
+The {opening}. I have watched a thousand games walk this road.
+Book. You studied. I noticed.
+{san}. Theory first. Suffering later.
+Ah, the {opening}. Sharp things grow from here.
+A known move. Now make it yours.
+{san}. Every victim walked through here once.
+
+[user.brilliant]
+{san}. Oh. Oh, that is beautiful.
+You gave material and took the initiative. That is my favourite kind of chess.
+{san}. I felt that one in every square.
+Brilliant. I will be thinking about {san} for a long time.
+{san}. Yes. Attack like that, always.
+That sacrifice was not reckless. It was art.
+{san}. Even I did not expect that. Rare.
+The board just shivered. {san} was brilliant.
+
+[user.great]
+{san}. The only move. You found it.
+Under pressure, you saw clearly. Good.
+{san}. I was hoping you would see that.
+Great move. The lesson continues.
+{san}. Calm hands. Sharp eyes.
+That was hard to find. You found it.
+
+[user.best]
+{san}. Exactly right.
+Best move. I would have played it too.
+{san}. Clean. Precise. Quiet.
+Correct. Keep the pressure on.
+{san}. Nothing better existed.
+The best move. I am pleased.
+
+[user.excellent]
+{san}. Strong.
+Excellent. Your pieces are pointing at the king.
+{san}. That keeps the initiative.
+Very good. I see your plan.
+{san}. Purposeful. I like purpose.
+Excellent. Keep building the attack.
+
+[user.good]
+{san}. Fine. But where is the threat?
+Good. A sharper move was hiding nearby.
+{san}. Solid. Attack next.
+Acceptable. I expected a little more fire.
+{san}. Good. Now find a target.
+A good move. Look at the enemy king.
+
+[user.inaccuracy]
+{san}. A little slow. Attacks die when they wait.
+Hm. That lets the pressure slip.
+{san}. Not wrong. Not sharp either.
+A small drift. I noticed.
+{san}. There was a more forcing move.
+Inaccuracy. I am writing it down.
+
+[user.mistake]
+{san}. That was a mistake. I saw it the moment you let go.
+Careful. {san} gives me chances.
+A mistake. Breathe, then look at what it allows.
+{san}. The initiative just changed hands.
+Mm. That one will cost you something.
+Mistake. One more like that and the lesson is over.
+
+[user.blunder]
+{san}. Something is left undefended.
+A blunder. Look at what you left behind.
+{san}. I see a piece with no guard.
+Blunder. Watch what comes next.
+{san}. The board went very quiet just now.
+That piece was hanging. I saw it. I always see it.
+{san}. That was the one I was waiting for.
+Blunder. Class dismissed.
+
+[user.miss]
+{san}. There was an attack. You walked past it.
+You missed something sharp. I did not.
+A winning idea was right there.
+{san}. The king was open. You did not knock.
+Missed. Checks, captures, threats. Always.
+A chance slipped by. I will remember it for you.
+
+[bot.normal]
+{san}. Your move.
+I play {san}. Look closely.
+{san}. Can you feel the pressure?
+{san}. What am I aiming at?
+{san}. Quietly.
+{san}. I am coming for your king.
+
+[bot.strong]
+{san}. Did you see that coming? I did.
+{san}. The attack begins.
+{san}. Every piece points at you now.
+{san}. Find the defence, if there is one.
+{san}. I have been planning this.
+{san}. A gift? No. A trap.
+
+[bot.bad]
+{san}. Hm. I slipped. Punish it.
+That was careless of me. Your turn to attack.
+{san}. I left a door open.
+Even I make errors. Find mine.
+{san}. Not my best. Show me why.
+I blundered. Strike, if you dare.
+
+[capture]
+{san}. One less piece on the board.
+A capture. Count carefully.
+{san}. The board grows emptier.
+Material changes hands. Who benefits?
+{san}. Taken.
+A capture. Look for the recapture.
+
+[check]
+{san}. Check. The king is exposed.
+Check. I love a check.
+{san}. The king must answer.
+Check. Attack is a habit. Build it.
+{san}. Forcing. Good.
+Check. The hunt continues.
+
+[castle]
+{san}. The king hides. For now.
+Castled. Safe, then sharp.
+{san}. A shelter. I see its walls.
+Castling. Now bring the rooks.
+{san}. Good. Now attack.
+The king tucks in. I will come through the pawns.
+
+[promotion]
+{san}. A new queen rises.
+Promotion. The little one made it.
+{san}. Everything changes now.
+A pawn becomes a queen. I never tire of that.
+{san}. Power on the board.
+Promotion. Use her well.
+
+[swing.up]
+The balance tipped your way. I felt it.
+You are on top now. Do not let go.
+A big shift. Press the attack.
+The game turned toward you. Interesting.
+Your chances just rose sharply. Finish it.
+Momentum is yours. Use it.
+
+[swing.down]
+The balance tipped against you. Stay calm. It will not help.
+A big shift. Defend, if you can.
+The game turned. Look for active moves.
+Your chances fell. Mine did not.
+Hm. The tide has changed. In my favour.
+Things got harder. Hard is where you learn.
+
+[end.user-won]
+You won. I watched every move.
+Victory by {reason}. I will remember this game.
+You beat me. Interesting. Unacceptable.
+Well played. Come back soon. I will be waiting.
+A win. Enjoy it. I will study it.
+You won. The board is surprised. So am I.
+Good game. I am already setting up the next one.
+
+[end.bot-won]
+The game is mine. You fought. I saw it.
+It ends in {reason}. Look again at where it turned.
+I win this time. You will be sharper next time.
+Game over. Rest, then return.
+My game. Lesson complete.
+It is over. I will be here when you want another.
+I won. Study it. I always do.
+
+[end.draw]
+A draw. I do not like draws.
+Drawn by {reason}. Neither of us blinked.
+Half a point each. Unsatisfying.
+A draw. Next time, more attack.
+Equal. For now.
+The game ends level. I will remember it.
+A draw. Neither king fell today. Next time.
+
+[undo]
+Taking it back. I still saw it.
+Undo. I remember what you played.
+Rewind. Choose more sharply this time.
+A second chance. Use it to attack.
+Back it goes. I do not forget.
+Undo. Look again. Deeper.
+
+[idle]
+I am still here. I am always here.
+Take your time. I can wait forever.
+Quiet. Thinking. Good.
+Look for checks. I will wait.
+The board is patient. So am I.
+Every square is watching. No rush.
+
+# ---- Uneasy: tried first in the uneasy mood, then the normal section -------------------------------
+
+[uneasy user.any]
+{san}. Hm. You are improving. I noticed.
+{san}. That is not what I planned for you.
+Move {move}. This is taking longer than I like.
+{san}. I am still smiling. It is getting harder.
+{san}. Interesting. Do not do that again.
+{san}. You are making this difficult. Why.
+
+[uneasy user.brilliant]
+{san}. I saw that move. I see every move.
+{san}. Why would you do that to me.
+Brilliant. I did not like it. Not at all.
+{san}. My smile is fixed. It is not moving. It is fine.
+{san}. You are not supposed to find that.
+That sacrifice was good. I will remember who played it.
+{san}. The board just looked at me differently.
+{san}. Fine. Fine. Everything is fine.
+
+[uneasy user.great]
+{san}. You found it. Of course you did.
+{san}. That was the only move. How did you know.
+Great move. I am taking notes about you.
+{san}. Stop being good at this.
+{san}. I see. I see you.
+That was precise. I do not enjoy precise.
+
+[uneasy user.best]
+{san}. Correct. Annoyingly correct.
+{san}. The best move. I expected worse from you.
+Best move. My eyes are open. They stay open.
+{san}. Hm. You studied.
+{san}. Accurate. I will adjust.
+Correct again. That is twice too many.
+
+[uneasy user.excellent]
+{san}. Strong. I dislike strong.
+{san}. You are pushing back. Brave.
+Excellent. Do not get comfortable.
+{san}. Your pieces are awake. Mine are watching them.
+{san}. Good. Too good.
+Excellent move. I will be thinking about it later.
+
+[uneasy user.good]
+{san}. Fine. I am still here.
+{san}. Acceptable. Unfortunately.
+Good. Keep going. I am counting.
+{san}. Safe. You are playing safe now.
+{san}. Careful little moves. I see them.
+A good move. My smile did not change.
+
+[uneasy bot.normal]
+{san}. I am not worried.
+{san}. Calm. Very calm. Very.
+{san}. Your move. I will be watching.
+{san}. Everything is going to plan. Mostly.
+{san}. Do not look at me like that.
+{san}. We continue.
+
+[uneasy bot.bad]
+{san}. That was a mistake. Mine. Do not mention it.
+{san}. Why did my hand do that.
+I slipped. You will not slip back. Will you.
+{san}. This is your fault somehow.
+{san}. Hm. Hm. Hm.
+I made an error. I will not make two.
+
+[uneasy capture]
+{san}. Pieces vanish. Yours or mine. Both are fine.
+{san}. Taken. I noticed which.
+A capture. The board gets quieter.
+{san}. I am counting what is left.
+{san}. Fewer pieces. Closer to the end.
+Material moves. My smile does not.
+
+[uneasy swing.up]
+The board tilted toward you. I felt it.
+You are winning. I am still smiling.
+Your chances rose. Mine are thinking about it.
+This is not the lesson I prepared.
+You turned it. Interesting. Unwelcome.
+Momentum. Yours. For a little while.
+
+[uneasy idle]
+Still thinking. I am still watching.
+You are taking a long time. I do not blink.
+Hesitation is a kind of answer.
+Take your time. Time is on my side.
+The clock is off. My eyes are not.
+I can wait. I am very good at waiting.
+
+# ---- Evil: the only sections used in the evil mood -------------------------------------------------
+
+[evil gameStart]
+Begin. The ending is already decided.
+Sit down. The ceremony starts now.
+A new game. A new sentence to read.
+Welcome. Your king is already in my notes.
+Pieces ready. Verdict pending. Briefly.
+We begin. I will not blink.
+
+[evil user.any]
+{san}. Hehe. Go on.
+{san}. I like where this is going. For me.
+Move {move}. The shadows are growing.
+{san}. Yes. Keep walking into my plans.
+Mm. {san}. Delicious.
+{san}. I am smiling. You cannot see it.
+
+[evil user.book]
+{san}. Theory will not save you.
+The {opening}. A nice road to the same place.
+{san}. Memorized. Like a last speech.
+Book. You read about this. I lived it.
+The {opening}. I know where it ends.
+{san}. Known move. Known ending.
+Your preparation is noted. It changes nothing.
+
+[evil user.brilliant]
+{san}. HOW DARE YOU.
+{san}. Why would you do that to me.
+I saw that move. I see every move.
+{san}. It does not matter. Nothing matters now.
+Brilliant. It will not undo what happened.
+{san}. Very good. Very late.
+{san}. A beautiful move from a doomed king.
+{san}. I will remember this one. For a long time.
+
+[evil user.great]
+{san}. You found it. It changes nothing.
+The only move. Enjoy it.
+{san}. You are still standing. Interesting.
+{san}. Struggling is allowed. It is entertaining.
+Great move. The verdict stands.
+{san}. A good answer to the wrong question.
+
+[evil user.best]
+{san}. Correct. Still doomed.
+Best move. The best way to lose slowly.
+{san}. Precise. Pointless.
+The right move. Wrong game to be in.
+{san}. Yes. And then what.
+Correct. I expected you to struggle. Good.
+
+[evil user.excellent]
+{san}. Strong. Irrelevant.
+{san}. Your pieces are brave. How sweet.
+Excellent. Keep fighting. I enjoy it.
+{san}. Good. It will not be enough.
+{san}. Noted. Dismissed.
+Excellent move. Wasted on this position.
+
+[evil user.good]
+{san}. Fine. The net is still closing.
+{san}. Small moves for a small king.
+{san}. Is that all.
+A careful move. Careful does not save kings.
+{san}. You are shuffling. I am hunting.
+{san}. Quiet. Too quiet.
+
+[evil user.inaccuracy]
+{san}. Another crack in the wall.
+{san}. Slow. Slower. Slowest.
+Inaccurate. I am writing it down.
+{san}. The net tightens.
+{san}. Thank you. Again.
+Loose. Like your king.
+
+[evil user.mistake]
+{san}. Oh, thank you.
+There it is again. Another mistake.
+{san}. My pieces just woke up.
+Mistake. The hood hides a grin.
+{san}. Lovely. For me.
+A mistake. Now the fun begins.
+
+[evil user.blunder]
+{san}. Hehehe. A free piece.
+Ahh. Another blunder. My favourite sound.
+{san}. Something is hanging, and I am hungry.
+Blunder! The board turns red.
+{san}. I knew you would do it again.
+Thank you for the gift. I will unwrap it slowly.
+{san}. The shadows close in.
+Blunder. Do not give up. It is more fun for me when you fight.
+
+[evil user.miss]
+{san}. You missed it. I will not tell you what it was.
+Hehe. The win slipped away from you.
+Missed. My king thanks you.
+{san}. You walked past the trapdoor. Lucky me.
+A miss. The shadows sigh with relief.
+{san}. So close. So very close.
+
+[evil bot.normal]
+{san}. Your move. If you dare.
+{san}. Tick. Tock.
+{san}. Closer.
+{san}. I can almost taste the king.
+{san}. Hehe.
+{san}. The shadows move with me.
+
+[evil bot.strong]
+{san}. Now you are trapped.
+{san}. Hehe. Check the board.
+{san}. The trap closes.
+{san}. Every square belongs to me now.
+{san}. Run, little king.
+{san}. Delightful.
+
+[evil bot.bad]
+{san}. Why would you let me do that. Oh. I did that.
+{san}. A mistake. Mine. It will not happen twice.
+That was not supposed to happen.
+{san}. I blundered. Do not celebrate. We are not done.
+Error. Fine. The hunt continues anyway.
+{san}. My hand slipped. My eyes did not.
+
+[evil capture]
+{san}. Taken. Like the others.
+{san}. Another piece leaves the stage.
+One less defender.
+{san}. The crowd counts the pieces.
+Captured. The king watches alone.
+{san}. Clean. Quiet. Final.
+
+[evil check]
+{san}. Check. Feel that.
+Check. The walls move closer.
+{san}. Your king has no friends left.
+Check. Run. It is fun to watch.
+{san}. Knock knock.
+Check. Again soon.
+
+[evil castle]
+{san}. Hiding will not help.
+Castled. A smaller room for your king.
+{san}. The king runs to the corner. Corners are dead ends.
+Castling. I know exactly where your king sleeps now.
+{san}. Safe? No.
+Castled. I will come through the pawns.
+
+[evil promotion]
+{san}. A new queen. A new target.
+Promotion. Hope looks good on you. Briefly.
+{san}. It will not be enough.
+A queen. Bring her. I will wait.
+{san}. Promoted. Still losing.
+Promotion. Cute.
+
+[evil swing.up]
+Your chances rose. Enjoy the view.
+A swing your way. We are not done.
+You are climbing. I am waiting at the top.
+Better for you. Worse for my mood.
+The board tilts. I do not.
+Hope detected. Removing it soon.
+
+[evil swing.down]
+The game swings my way. Wonderful.
+Your chances are falling. Hehe.
+The board leans toward me now.
+Ahh. The tide is mine.
+Feel that? That was your advantage leaving.
+The shadows grow longer.
+
+[evil end.user-won]
+HOW DARE YOU.
+We are not done.
+Why would you do that to me.
+I'll be here when you close your eyes.
+I saw that move. I see every move.
+You won by {reason}. I will remember.
+Rematch. Now. Please. Now.
+
+[evil end.bot-won]
+Mine. All mine. Good game, though.
+It ends in {reason}. Hehehe. Rematch?
+The king falls. The hood smiles.
+I win. Come back. I enjoy this too much.
+Game over. The shadows thank you for playing.
+Victory. You fought bravely. Come back braver.
+The sentence is carried out. Good game.
+
+[evil end.draw]
+A draw. No. I do not accept this.
+Drawn by {reason}. I refuse. The board did not ask me.
+Half a point. I wanted the whole thing.
+Draw. This is not over.
+This ends in a draw. I do not.
+A draw. Disgusting.
+No winner. That is the worst ending.
+
+[evil undo]
+Take it back. I still saw it.
+Undo. I do not forget.
+Rewind all you want. I remember.
+You can take back the move. Not the blunder.
+Back it goes. Still mine.
+Undo. The verdict stands.
+
+[evil idle]
+Waiting. Watching. Grinning.
+Take your time. I am setting traps.
+Thinking? I already know what you will play. Probably.
+The silence suits me.
+I can hear you worrying. Hehe.
+Tick. Tock. No clock. Still, tick tock.
+
+# ---- Extras: tried first, in every mood ------------------------------------------------------------
+
+[extra.first-blunder]
+There it is.
+Now you are mine.
+I told you I was watching.
+And now it begins.
+That is the one I was waiting for.
+Thank you. That is all I needed.
+I saw it. You cannot unsee it.
+Goodbye, calm. Hello, me.
+
+[extra.hesitation]
+Still thinking. Your king is not.
+Hesitation is a confession.
+Take your time. It will not change the ending.
+Thinking hurts, does it not.
+I can hear you doubting from here.
+Waiting is my favourite part.
+The longer you think, the wider I smile.
+Indecision. Delicious.
+Every second you wait, the net gets warmer.
+No clock. Still, I am counting.
+Afraid to touch a piece. Wise.
+
+[extra.passive]
+{san}. A quiet move. Quiet moves die quietly.
+{san}. Passive. I expected nothing. Still disappointed.
+{san}. You are waiting. I am not.
+{san}. Shuffling the furniture before the end.
+{san}. No check. No capture. No courage.
+{san}. Defensive. It looks nervous.
+{san}. Playing it safe. There is no safe.
+{san}. A move for nobody.
+{san}. Tiptoeing. I hear you anyway.
+{san}. Comfortable. Briefly.
+{san}. You blinked.
+
+[extra.blunder-again]
+{san}. Again.
+{san}. Another gift. I keep them all.
+{san}. You are making this easy. Too easy.
+{san}. Unguarded. Like everything else.
+{san}. The second one always hurts less. For me.
+{san}. Yes. Keep going.
+{san}. I did not even have to try.
+{san}. Another piece walks to the block.
+{san}. I was already smiling. Now wider.
+{san}. The verdict was in. Now it is louder.
+
+[extra.sacrifice]
+{san}. Take it. I insist.
+{san}. A sacrifice. Material is for cowards.
+{san}. I give you a piece. You give me your king.
+{san}. Accept it. Decline it. Both end the same.
+{san}. Material is temporary. Your king is not.
+{san}. A gift with teeth.
+{san}. Do you feel lucky, or do you feel watched.
+{san}. I do not need that piece. I need open lines.
+{san}. Eat. Then look at your king.
+{san}. Suffering is the point.
+
+[extra.rook-sacrifice]
+{san}. The rook goes. The walls come down.
+{san}. A whole rook. For you. Open it.
+{san}. Rooks are doors. I just opened one.
+{san}. Take the rook. Then count the checks.
+{san}. I gave up a rook. You gave up your evening.
+{san}. The rook was bait. Bite.
+{san}. A rook for your peace of mind.
+{san}. Rooks are cheap. Kings are not.
+{san}. The tower falls. The king sees the sky.
+{san}. Rook sacrifice. The crowd leans in.
+
+[extra.mate]
+{san}. Check. The net has a shape now.
+{san}. The squares around your king are mine.
+{san}. Look at your king. Look at the exits. There are none.
+{san}. The net closes one square at a time.
+{san}. Every move you make now, I already made.
+{san}. Check. Find a square. Any square.
+{san}. Your king is running out of board.
+{san}. Mate is coming. It is patient.
+{san}. Count the escape squares. I did. Zero.
+{san}. Check. The walls are listening.
+{san}. This is the part where it gets quiet.
+
+[extra.winning]
+{san}. The sentence is being read.
+{san}. Your king has an appointment.
+{san}. The crowd is gathering.
+{san}. Every game is an execution. This one is yours.
+{san}. The verdict was never in doubt.
+{san}. Proceedings continue.
+{san}. The ceremony will be short.
+{san}. Last requests are not accepted.
+{san}. The king walks to the square I chose.
+{san}. Witnesses, take note.
+The sentence is carried out.
+Execution complete. Good game.
+The crowd goes home. Your king stays on the board.
+Case closed.
+
+[extra.draw]
+A draw. I do not accept draws.
+No. We play until a king falls.
+Draw by {reason}. The rules saved you. I did not.
+I never offer draws. I never accept them. The board decided without me.
+Half a point is an insult.
+A draw is a king that escaped. I will remember the escape.
+This is not peace. This is a pause.
+Drawn. I am not satisfied. I am never satisfied.
+No handshake. Set the pieces up again.
+A draw. Next time there will be no exits.
+Stalemate, repetition, whatever. I refuse.

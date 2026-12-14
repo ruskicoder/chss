@@ -5,10 +5,13 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BotConfigError, checkBots, contrastRatio, parseBots, PANEL_BG } from '../scripts/bots-config.mts';
-import { AVATAR_SIZES, avatarWebp, botsPlugin, loadBots, VIRTUAL_ID } from '../scripts/vite-bots-plugin.mts';
+import { parseRepertoire } from '../scripts/bot-repertoire.mts';
+import { AVATAR_SIZES, avatarWebp, botsPlugin, loadBotFiles, loadBots, VIRTUAL_ID } from '../scripts/vite-bots-plugin.mts';
 import { avatarView, creditsLine, imageHtml, initialOf, placeholderHtml } from '../src/persona/avatar';
 import { DEFAULT_PERSONA_ID, PERSONAS } from '../src/persona/personas';
 import type { Persona } from '../src/persona/types';
+import { castPersona } from './fixtures/cast';
+import { minimalLines } from './fixtures/lines';
 
 const ROOT = join(__dirname, '..');
 const BOTS_DIR = join(ROOT, 'bots');
@@ -26,12 +29,6 @@ const entry = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-/** The smallest valid lines file: one phrase in each required section (and its evil version for a bot with moods). */
-export function minimalLines(moods: boolean): string {
-  const req = ['gameStart', 'user.any', 'bot.normal', 'end.user-won', 'end.bot-won', 'end.draw'];
-  return [...req, ...(moods ? req.map((s) => `evil ${s}`) : [])].map((s) => `[${s}]\nA phrase for ${s}.\n`).join('\n');
-}
-
 /** The problems listed for invalid data, or [] when it is valid. */
 function problems(data: unknown, opts: Parameters<typeof checkBots>[1] = {}): string[] {
   try {
@@ -43,29 +40,49 @@ function problems(data: unknown, opts: Parameters<typeof checkBots>[1] = {}): st
   }
 }
 
+// Rules that hold whatever bots are in bots/: none of these tests names a bot or pins its content.
 describe('bots/bots.json, the real file', () => {
   const bots = loadBots(BOTS_DIR);
 
-  it('is valid and gives the app its bots in file order', () => {
+  it('loads and validates, with every lines file and repertoire, and has at least one bot', () => {
+    expect(() => loadBotFiles(BOTS_DIR)).not.toThrow();
+    expect(bots.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('gives the app its bots in file order', () => {
     expect(bots.map((b) => b.id)).toEqual(PERSONAS.map((p) => p.id));
-    expect(DEFAULT_PERSONA_ID).toBe(bots[0].id);
     for (const [i, b] of bots.entries()) {
       const p = PERSONAS[i];
       expect([p.name, p.title, p.bio, p.style, p.rating, p.color, p.credits]).toEqual([b.name, b.title, b.bio, b.style, b.rating, b.color, b.credits]);
     }
   });
 
-  it('keeps chess first, so it stays the default opponent', () => {
-    expect(bots[0].id).toBe('chess');
+  it('makes the first entry the default opponent', () => {
+    const raw = JSON.parse(readFileSync(join(BOTS_DIR, 'bots.json'), 'utf8')) as { id: string }[];
+    expect(DEFAULT_PERSONA_ID).toBe(raw[0].id);
+    expect(PERSONAS[0].id).toBe(raw[0].id);
+  });
+
+  it('has a different id for every bot', () => {
+    expect(new Set(bots.map((b) => b.id)).size).toBe(bots.length);
   });
 
   it('has a lines file for every id', () => {
     for (const b of bots) expect(existsSync(join(BOTS_DIR, 'lines', `${b.id}.txt`)), b.id).toBe(true);
   });
 
-  it('has a credits field for every bot', () => {
-    const raw = JSON.parse(readFileSync(join(BOTS_DIR, 'bots.json'), 'utf8')) as Record<string, unknown>[];
-    for (const e of raw) expect(typeof e.credits).toBe('string');
+  it('has every repertoire file it names, and each one parses', () => {
+    const { profiles } = loadBotFiles(BOTS_DIR);
+    for (const [i, b] of bots.entries()) {
+      if (!b.repertoire) {
+        expect(profiles[i].repertoire, b.id).toEqual([]);
+        continue;
+      }
+      const file = join(BOTS_DIR, 'repertoire', b.repertoire);
+      expect(existsSync(file), file).toBe(true);
+      const parsed = parseRepertoire(readFileSync(file, 'utf8'), `bots/repertoire/${b.repertoire}`);
+      expect(profiles[i].repertoire, b.id).toEqual(parsed);
+    }
   });
 });
 
@@ -183,7 +200,8 @@ describe('bots.json validation', () => {
 describe('placeholder and picture markup', () => {
   const img = { src: '/chss/assets/bots/x-128-ab.webp', srcset: '/chss/assets/bots/x-64-cd.webp 64w, /chss/assets/bots/x-128-ab.webp 128w' };
   const evil = { src: '/chss/assets/bots/x-evil-128-ef.webp', srcset: '/chss/assets/bots/x-evil-128-ef.webp 128w' };
-  const bot = (over: Partial<Persona> = {}): Persona => ({ ...PERSONAS[0], avatar: null, avatarEvil: null, credits: '', ...over });
+  // A fixture bot (test/fixtures/cast), named "Gambit Ghost": its placeholder is "G".
+  const bot = (over: Partial<Persona> = {}): Persona => ({ ...castPersona('gambit-ghost'), avatar: null, avatarEvil: null, credits: '', ...over });
 
   it('shows the initial, upper case and escaped, with no illustration', () => {
     expect(initialOf('chess')).toBe('C');
@@ -203,13 +221,14 @@ describe('placeholder and picture markup', () => {
     expect(avatarView(bot({ avatar: img, avatarEvil: evil }), 'evil')).toEqual({ html: imageHtml(evil), tint: false });
     expect(avatarView(bot({ avatar: img, avatarEvil: evil }), 'uneasy')).toEqual({ html: imageHtml(img), tint: false });
     expect(avatarView(bot({ avatar: img }), 'evil')).toEqual({ html: imageHtml(img), tint: true });
-    expect(avatarView(bot(), 'evil')).toEqual({ html: '<span class="pc-ph">C</span>', tint: true });
+    expect(avatarView(bot(), 'evil')).toEqual({ html: '<span class="pc-ph">G</span>', tint: true });
+    expect(avatarView(bot(), 'calm')).toEqual({ html: '<span class="pc-ph">G</span>', tint: false });
   });
 
   it('credits line lists only bots with credits', () => {
     expect(creditsLine([bot(), bot({ name: 'Flick' })])).toBe('');
     expect(creditsLine([bot({ credits: 'A. Artist' }), bot({ name: 'Flick' }), bot({ name: 'Pat', credits: ' B. Painter ' })])).toBe(
-      'Bot pictures: chess by A. Artist; Pat by B. Painter.',
+      'Bot pictures: Gambit Ghost by A. Artist; Pat by B. Painter.',
     );
   });
 });

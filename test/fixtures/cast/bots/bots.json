@@ -1,0 +1,53 @@
+[
+  {
+    "id": "gambit-ghost",
+    "name": "Gambit Ghost",
+    "title": "Test fixture",
+    "bio": "A fixture bot with moods, extra sections, every-move talk, forcing moves and a repertoire. It exists only in the tests.",
+    "style": "human",
+    "rating": 1800,
+    "color": "#a9c23f",
+    "avatar": "",
+    "avatarEvil": "",
+    "credits": "",
+    "talk": "every move",
+    "moods": { "evilAt": 15, "uneasyBelow": 40, "uneasyFromMove": 25 },
+    "fullStrengthAfterBlunder": true,
+    "forcing": {
+      "margin": 1.0,
+      "marginAfterBlunder": 0.3,
+      "winningFrom": 2.0,
+      "notLosingFrom": -0.5,
+      "depth": 12,
+      "lines": 5,
+      "think": [0.6, 1.8],
+      "weights": {
+        "check": 3,
+        "capture": 2,
+        "sacrifice": 3,
+        "rookSacrifice": 4,
+        "kingZone": 1,
+        "pawnStorm": 1,
+        "quietRetreat": -2,
+        "simplifyingTrade": -2,
+        "closerToKing": 1
+      }
+    },
+    "repertoire": "gambit-ghost.txt",
+    "info": "Gambits and forcing moves.",
+    "tag": "Gambits",
+    "extraLines": { "mateAt": 10, "winningAt": 30 }
+  },
+  {
+    "id": "steady-sam",
+    "name": "Steady Sam",
+    "title": "Test fixture",
+    "bio": "A fixture bot that talks 1 in 3 times and has no moods, no forcing moves and no repertoire. It exists only in the tests.",
+    "style": "human",
+    "rating": 1200,
+    "color": "#f08a24",
+    "avatar": "",
+    "credits": "",
+    "talk": "1 in 3"
+  }
+]

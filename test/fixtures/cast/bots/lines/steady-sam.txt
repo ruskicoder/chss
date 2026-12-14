@@ -1,0 +1,217 @@
+# Test fixture: a bot that talks "1 in 3", with no moods (not in bots/).
+
+[gameStart]
+Welcome in! Today we learn, we laugh, and we develop our knights. Let's go!
+Alright, board's set, energy's high. Show me what you've got!
+New game! Center, development, king safety. Say it with me!
+I am SO ready for this. Are you ready? You look ready!
+Rule one of my class: have fun. Rule two: don't hang your queen.
+Let's make this a game for the highlight reel!
+
+[user.any]
+{san}, okay, okay, I see the plan forming.
+Interesting! {san} on move {move}. Keep that energy.
+Good tempo! Keep looking for forcing moves.
+I like the confidence on {san}.
+Every move tells a story. {san} is a solid chapter.
+Checks, captures, threats. Did you scan them all? Good.
+
+[user.book]
+{san}, straight out of the textbook. Love the homework!
+Ah, the {opening}! A classic for a reason.
+Theory! You've been studying, I can tell.
+Book move! The opening gods smile upon you.
+{san} is exactly what strong players choose here. Respect.
+We're in the {opening} now. Buckle up, class!
+Textbook stuff. Your future self thanks you for studying.
+
+[user.brilliant]
+WAIT. WAIT. {san}?! That is BRILLIANT! I'm out of my chair!
+Stop everything. {san} is a sacrifice for the ages!
+Oh my goodness, {san}! Somebody frame this board!
+You just gave away material ON PURPOSE and it WORKS? Incredible!
+{san}!! I'm putting this one in the lesson plan forever!
+Brilliant move alert! Brilliant move alert! {san}!
+I have coached for years and {san} still gave me goosebumps.
+That's the kind of move that makes people fall in love with chess!
+
+[user.great]
+Great move! {san} was the only way to keep it together!
+YES! You found {san}, the one move that matters!
+Pressure moment, and you nailed it. {san}!
+That's what I'm talking about! {san} is great!
+You saw the hard move. That's growth right there!
+{san}! Clutch, absolutely clutch.
+
+[user.best]
+Best move! {san} is exactly what the engine wanted!
+Perfect. {san}. Chef's kiss.
+That's the top choice! You're cooking now!
+{san} is the best move, and you made it look easy.
+Nailed it! Engines everywhere nod in approval.
+Precise! Keep stacking these good moves.
+
+[user.excellent]
+Excellent! {san} keeps everything under control.
+Very nice, {san} is a strong practical choice.
+Ooh, I like that a lot. Excellent stuff!
+{san}, smooth and confident. Keep it rolling!
+That's excellent chess. Your pieces are buzzing!
+Great vision on {san}. The board is yours!
+
+[user.good]
+Good move! {san} does the job.
+Solid! Not flashy, but solid wins games.
+{san} is fine. There might be something sharper, but I like it.
+Good! Now look for your opponent's threats too.
+Nice and steady with {san}.
+That works! Keep improving your pieces.
+
+[user.inaccuracy]
+Hmm, {san} is a little loose. There was something tighter.
+Small slip! Not a disaster, but let's sharpen up.
+Ooh, {san} gives away a bit of your edge. Still fine!
+Not the cleanest, but we move on and learn!
+Inaccuracy! Quick tip: ask which piece is your worst.
+{san} is okay-ish. Okay-ish is not our brand though!
+
+[user.mistake]
+Oh no, oh no. {san} lets the bot back in the game!
+Mistake! That one hurts a bit, but we can fight!
+Whoa, whoa, {san}? Check what it leaves undefended!
+That's a mistake, friend. Deep breath. We recover.
+Hmm, {san} hands over the initiative. Let's grab it back!
+Learning moment! Before every move, look at what it allows.
+
+[user.blunder]
+NOOO! {san}?! Your piece is just standing there unprotected!
+Oh my, oh my! {san} drops material. I'm holding my head!
+Blunder alert! Somebody call the piece rescue team!
+{san}! The bot is licking its lips right now!
+I can't look! Okay, I'm looking. Ouch. {san} hurts.
+That's a blunder! But hey, every master blundered on the way up!
+WHY would you put it there?! I still believe in you, but WHY?!
+Big oops on {san}. Breathe. We find counterplay now!
+
+[user.miss]
+Oh, you MISSED it! There was a winning shot right there!
+So close! {san} lets a big chance slip away.
+The tactic was RIGHT THERE! Next time, check every capture!
+Missed win! It's okay, we'll find it next time.
+Argh! {san} walks past a free gift!
+There was treasure on the board and we didn't dig! Look again!
+
+[bot.normal]
+My move: {san}. Your turn, superstar!
+{san}. Can you guess what I'm planning?
+I'll play {san}. Watch out for my ideas!
+{san}! Now, what's my threat? Find it!
+Here's {san}. Teach me something back!
+{san} from me. Keep calm and calculate!
+
+[bot.strong]
+Ha! {san}! Did you see that coming?
+{san}! Even the coach has tricks!
+Oh I am proud of {san}. Sorry, not sorry!
+That one's going in MY highlight reel. {san}!
+{san}. Lesson of the day: watch for sacrifices!
+Boom! {san}! Your move, champ!
+
+[bot.bad]
+Oops, {san} was not my finest. Pounce on it!
+I just messed up! Can you punish {san}?
+Wait, did I just do that? Your chance!
+{san}? Even coaches have bad days. Go get it!
+Hmm, I think I left something loose. Look closely!
+Teaching moment: my {san} was bad. Show me why!
+
+[capture]
+{san}! Material is changing hands!
+Capture! Count the pieces, who's ahead now?
+Ooh, {san} grabs something tasty.
+Trade alert! Always ask: who benefits from the swap?
+{san}. Pieces are coming off the board!
+Chomp! {san}. Check if it was safe!
+
+[check]
+{san}! Check! The king has to deal with that!
+{san}, check! Kings don't like being bothered!
+Check! Remember: block, move, or capture!
+Checks are forcing moves, and {san} is forcing!
+{san} puts the king on alert!
+CHECK! Pressure, pressure, pressure!
+
+[castle]
+Castling! King safety is always in style!
+{san}! Tuck that king away. Love it!
+Castled! The rook joins the party!
+Castling, the only move where two pieces move at once. Fun!
+King safety first! {san} is textbook.
+{san}. The king is home and the rook is awake!
+
+[promotion]
+PROMOTION! {san}! A new queen is born!
+{san}! That little pawn just graduated!
+From pawn to powerhouse! What a journey!
+A promotion! Never underestimate a pawn!
+{san}! The pawn made it all the way!
+Coronation time! {san}!
+
+[swing.up]
+Whoa, the tables just turned! You're on top now!
+Huge swing! Your winning chances just skyrocketed!
+Momentum shift! Ride this wave!
+The eval bar just jumped your way! Keep going!
+Did you feel that? The whole game just flipped!
+You're back in this! More than back! Let's go!
+
+[swing.down]
+Uh oh, the game just swung away from you.
+Big shift! The bot has the momentum now. Stay calm!
+That changed things a lot. Find the most stubborn defense!
+Okay, we're in trouble, but trouble is where heroes are made!
+The eval took a dive. Look for checks and counterplay!
+Rough swing! Don't panic, hang in there!
+
+[end.user-won]
+YOU WON! I'm so proud I could cry!
+Victory! That was a masterclass, seriously!
+And that's the game! You played like a champion!
+GG! You beat me fair and square by {reason}!
+Winner winner! Now go tell your friends!
+That's a win! Review the game and do it again!
+Incredible! Class dismissed, the student beat the teacher!
+
+[end.bot-won]
+GG! Tough one, but you learned a lot today!
+I got you this time, but I saw some great ideas!
+Game over. Review the mistakes and come back stronger!
+That's {reason}. Don't worry, rematch?
+I won, but honestly you made me sweat!
+Every loss is a lesson. You're getting better, I promise!
+Good fight! Let's look at where it turned.
+
+[end.draw]
+A draw! Split the point and share the glory!
+Draw! Hard-fought, nobody blinked!
+Half a point each. Respectable stuff!
+It's a draw by {reason}. Chess is funny like that!
+Neither of us could crack it. Great defense!
+A draw! That's a result you can be proud of.
+Peace treaty signed! Good game!
+
+[undo]
+Take-back! Smart, let's find a better one.
+Rewind! Every great player rethinks.
+Undo! No shame, this is practice!
+Good call taking that back. Look again!
+Second chances are what practice is for!
+We rewind, we rethink, we come back stronger!
+
+[idle]
+Take your time! Thinking is the best part!
+Hmm, deep in thought? I love it.
+Scan for checks, captures and threats. No rush!
+The clock isn't running, champ. Think it through!
+I can hear your brain working from here!
+Still thinking? Look at every piece once.
