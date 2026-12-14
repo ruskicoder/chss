@@ -62,42 +62,71 @@ const BASE = [
   { d: 'M29 75H71Q73.5 75 74 77.5L74.5 80.5H25.5L26 77.5Q26.5 75 29 75Z', shift: 8 },
 ];
 
-// Scalloped edge through the points, each lock bulging outward from (cx, cy).
-function scallop(pts, push, cx = 50, cy = 46) {
-  let d = '';
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-    const len = Math.hypot(mx - cx, my - cy);
-    d += `Q${r1(mx + ((mx - cx) / len) * push)} ${r1(my + ((my - cy) / len) * push)} ${x1} ${y1}`;
+// A smooth closed path through anchor points (Catmull-Rom turned into cubic
+// Beziers). A point is [x, y], or [x, y, 'c'] for a corner where the outline
+// turns sharply (ear tips, mouth, throat, lock tips).
+function spline(pts) {
+  const n = pts.length;
+  const P = (i) => pts[(i + n) % n];
+  const corner = (i) => P(i)[2] === 'c';
+  let d = `M${r1(pts[0][0])} ${r1(pts[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    const c1 = corner(i) ? [p1[0] + (p2[0] - p1[0]) / 3, p1[1] + (p2[1] - p1[1]) / 3] : [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = corner(i + 1) ? [p2[0] - (p2[0] - p1[0]) / 3, p2[1] - (p2[1] - p1[1]) / 3] : [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += `C${r1(c1[0])} ${r1(c1[1])} ${r1(c2[0])} ${r1(c2[1])} ${r1(p2[0])} ${r1(p2[1])}`;
   }
-  return d;
+  return d + 'Z';
+}
+const C = (x, y) => [x, y, 'c'];
+
+// Swept-back mane locks along the back of the neck, through anchors from the
+// poll down. Each lock swells out from a notch, ends in a tip that trails
+// downstream (backwards and down) and tucks into the next notch.
+function locks(anchors, depths, sweep, belly) {
+  const out = [];
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const [ax, ay] = anchors[i], [bx, by] = anchors[i + 1];
+    const tx = bx - ax, ty = by - ay, len = Math.hypot(tx, ty);
+    const ux = tx / len, uy = ty / len, nx = uy, ny = -ux; // outward normal
+    const dp = depths[i];
+    out.push(C(ax, ay));
+    out.push([ax + tx * 0.42 + nx * dp * belly, ay + ty * 0.42 + ny * dp * belly]);
+    out.push(C(bx + ux * sweep + nx * dp, by + uy * sweep + ny * dp));
+    out.push([bx + ux * sweep * 0.25 + nx * dp * 0.35, by + uy * sweep * 0.25 + ny * dp * 0.35]);
+  }
+  const [lx, ly] = anchors[anchors.length - 1];
+  out.push(C(lx, ly));
+  return out;
 }
 
-// Knight: a Staunton horse head facing left. The crest from the near ear down
-// the back of the neck is six rounded mane locks.
-const CREST = scallop([[48, 11], [61.5, 14], [71.5, 22.5], [77, 34.5], [79, 48], [78, 62], [74, 75.5]], 3);
+// Knight: a light horse head facing left, after the leader's drawing. The line
+// of action runs from the middle of the base ring up the neck, leaning forward,
+// to the ear tips; the head is angled down and forward with a long tapered
+// muzzle. The throat is cut in under the jaw so the head reads as lifted, and
+// the chest narrows into the ring. The back of the neck is one long convex
+// curve carrying a slim mane of five swept-back locks that tapers into the ring.
+const LOCKS = locks([[51, 13], [59, 18.5], [64.2, 28.5], [66.4, 41], [66.2, 54], [64.4, 65.5]], [3.4, 4.2, 4, 3.2, 2.2], 3.4, 0.8);
 const KNIGHT = {
   // far ear, behind the head
-  back: 'M45 13L51.5 4L55 14Z',
-  head:
-    'M27.5 75.5C23.5 69 23.5 62 28.5 57.5' + // full chest over the base
-    'C31.5 55 36 53 39 49.5' + // front of the neck up to the throat notch
-    'C37 52.5 31 53.5 26 52' + // round jowl
-    'C22 51 18.5 50 15.5 49.5C12 49 10.5 47 10.5 45' + // under the jaw to the chin
-    'L16.5 43.5L10.5 41' + // open mouth
-    'C10 38 11 35 13.5 33' + // blunt muzzle
-    'C19 29 26 23.5 32 18.5C34.5 16.5 37 14.5 39.5 13' + // nose bridge and forehead
-    'L42.5 3.5L48 11' + // near ear
-    CREST +
-    'Z',
-  // mane band: the crest locks and a smooth inner edge
-  mane: 'M48 11' + CREST + 'H65C68 66 69.5 56 68.5 46C67.5 33 61 22 50 15.5Z',
-  ear: 'M43 7.5L45.5 11.5', // inner line of the near ear
-  eye: 'M24.5 26.5Q29 21.5 34.5 23Q31 28.5 24.5 26.5Z',
-  glint: [30.3, 24.4], // catchlight on white, pupil on black
-  nostril: 'M13.3 35.7Q16.1 33.3 18.1 36.3Q17.3 39.1 14.3 38.7Z',
-  cheek: 'M34 34Q42.5 40 38.5 48.5', // back edge of the cheek, ending in the throat notch
+  back: spline([C(47, 15), [49.5, 9], C(51.5, 5), [54.5, 10], C(55.5, 15.5)]),
+  head: spline([
+    C(44.5, 4), [48.5, 9], // near ear, back edge
+    ...LOCKS, [63.2, 70], C(62.4, 75), // crest down to the ring
+    C(41.6, 75), [40.2, 70.4], [39.4, 64], [40.6, 57.6], [42.8, 51.2], // chest and front of the neck
+    C(44.4, 45), [41.6, 46.8], [36, 47.2], // throat notch, jowl
+    [28, 45.8], [20.5, 45.2], [16.6, 44.8], [14, 43.4], C(17.6, 41.6), // under the jaw to the chin, mouth
+    [13.2, 40.4], [12.3, 37], [13.8, 33.4], // muzzle
+    [21.5, 27], [29.5, 20], [36.2, 14.8], C(40, 12.2), [41.6, 7.6], // nose bridge, forehead, near ear
+  ]),
+  // mane: the locks and a smooth inner edge that follows the crest
+  mane: spline([...LOCKS, [63.2, 70], C(62.4, 75), C(58.6, 75), [59.2, 66], [60.6, 54.5], [60.8, 42], [59, 30.5], [55.4, 22]]),
+  ear: 'M42.2 8.5L44.3 12.2', // inner line of the near ear
+  cheek: 'M36.5 28.5Q43.5 34 40.6 42.5', // back edge of the cheek, down to the jowl
+  mouth: 'M17.8 41.6L22 41.3',
+  eye: 'M29.5 24.2Q33 19.8 37.2 21.6Q34.2 25.6 29.5 24.2Z',
+  glint: [34.2, 22.4], // catchlight on white, pupil on black
+  nostril: 'M14.6 35.4Q16.8 33.6 18.6 35.8Q17.8 38 15.4 37.6Z',
 };
 
 const PIECES = {
@@ -122,9 +151,9 @@ const PIECES = {
   ],
   N: () => [
     ...BASE,
-    { d: KNIGHT.back, shift: 3 },
-    { d: KNIGHT.head, shift: 9 },
-    { d: KNIGHT.mane, shift: 6 },
+    { d: KNIGHT.back, shift: 2.5 },
+    { d: KNIGHT.head, shift: 7 },
+    { d: KNIGHT.mane, shift: 4.5 },
   ],
   Q: () => {
     const balls = [[18, 22.5], [34, 13], [50, 8.5], [66, 13], [82, 22.5]];
@@ -149,14 +178,15 @@ const PIECES = {
   ],
 };
 
-// Detail strokes drawn over the parts (slit, eye, nostril, mouth).
+// Detail strokes drawn over the parts (slit; inner ear, cheek, mouth, eye, nostril).
 const DETAILS = {
   B: (c) => `<path d="M61.5 22.5Q53 28.5 48.5 39.5" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
   N: (c, glint) =>
     `<path d="${KNIGHT.ear}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
     `<path d="${KNIGHT.cheek}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
-    `<path d="${KNIGHT.eye}" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/>` +
-    `<circle cx="${KNIGHT.glint[0]}" cy="${KNIGHT.glint[1]}" r="1.2" fill="${glint}"/>` +
+    `<path d="${KNIGHT.mouth}" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<path d="${KNIGHT.eye}" fill="${c}" stroke="${c}" stroke-width="0.8" stroke-linejoin="round"/>` +
+    `<circle cx="${KNIGHT.glint[0]}" cy="${KNIGHT.glint[1]}" r="1" fill="${glint}"/>` +
     `<path d="${KNIGHT.nostril}" fill="${c}"/>`,
 };
 
