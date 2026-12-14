@@ -15,7 +15,7 @@ CHSS includes or downloads the following works. Each keeps its own licence.
 | cburnett piece set (Colin M.L. Burnett), as shipped in chessground | Piece style "cburnett" | GPL-2.0-or-later | https://github.com/lichess-org/chessground |
 | fake-indexeddb (Jeremy Scheff) | Tests only (dev dependency, not shipped) | Apache-2.0 | https://github.com/dumbmatter/fakeIndexedDB |
 | sharp 0.35.6 (Lovell Fuller and contributors), with its prebuilt libvips binaries (`@img/sharp-libvips-*`, John Cupitt and contributors) | Build only: crops and resizes the bot pictures (dev dependency, not shipped; only the WebP files it writes are) | Apache-2.0 (sharp), LGPL-3.0-or-later (libvips); both compatible with GPL-3.0 | https://github.com/lovell/sharp, https://github.com/libvips/libvips |
-| lichess-org/chess-openings | Opening book, `openings.json` | CC0-1.0 | https://github.com/lichess-org/chess-openings |
+| lichess-org/chess-openings | Opening book, `openings.json`; also the opening, defence, gambit and trap names shown by *Name patterns* | CC0-1.0 | https://github.com/lichess-org/chess-openings |
 
 ## Piece styles
 
@@ -58,6 +58,19 @@ The sounds are real recordings of wooden chess pieces from Freesound, every one 
 | `tick` (history steps, undo) | a soft touch | 366065 at 5.58 s |
 
 Recordings considered and left out: the lichess sound sets (the default set is listed by lila as not free; others are AGPL or non-commercial), and repositories whose recordings had no traceable origin.
+
+## Pattern names
+
+*Name patterns* uses no third-party code or text. Its sources (details and the research behind the choice in `PATTERNS.md`):
+
+| Part | Source | Licence |
+|---|---|---|
+| Opening, defence, gambit, variation and most trap names | lichess-org/chess-openings, through `openings.json` (above) | CC0-1.0 |
+| Extra trap lines and names, aliases and spellings, `patterns/openings-extra.txt` | Written for CHSS. Trap names and move sequences are facts; each line is replayed and checked by the build. No text was copied from any list of traps. | GPL-3.0 (this repository) |
+| Names of the tactical and mate patterns, `patterns/motifs.json` | Standard chess terms. The set to cover was compared with the lichess puzzle theme list (lichess-org/lila, AGPL-3.0): only the names, which are facts, were used; no code or description text was taken from lila or from lichess-puzzler (AGPL-3.0). | GPL-3.0 (this repository) |
+| Detectors, `src/patterns/` | Written for CHSS from the standard definitions | GPL-3.0 (this repository) |
+
+Sources considered and not used: Scid's ECO file (GPL-2.0-or-later, compatible, but nothing beyond the lichess names), eco.json (MIT for the repository, but its data merges sources whose terms are not MIT, such as Wikipedia, CC BY-SA), chess-tactics on npm (GPL-3.0-or-later, compatible, but too early a version and without data-driven names), and the lichess puzzle database (CC0, not needed).
 
 ## Other original work
 

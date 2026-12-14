@@ -13,11 +13,13 @@ export type Mode = 'bot' | 'manual';
 /** A piece style id from src/ui/pieceSets.ts. */
 export type PieceSet = string;
 
-/** Arrow toggles. They are kept per mode: off by default in Bot mode, on in Manual mode. */
+/** Help toggles. They are kept per mode: off by default in Bot mode, on in Manual mode. */
 export interface HelpToggles {
   hint: boolean;
   threat: boolean;
   humanArrow: boolean;
+  /** Name patterns: openings, traps, tactics and endgames, from the library in patterns/. */
+  names: boolean;
 }
 
 export interface Settings {
@@ -54,8 +56,8 @@ export const DEFAULTS: Settings = {
   mode: 'bot',
   userColor: 'white',
   help: {
-    bot: { hint: false, threat: false, humanArrow: false },
-    manual: { hint: true, threat: true, humanArrow: true },
+    bot: { hint: false, threat: false, humanArrow: false, names: false },
+    manual: { hint: true, threat: true, humanArrow: true, names: true },
   },
   dots: true,
   labels: true,
@@ -93,7 +95,12 @@ export function sanitize(raw: unknown): Settings {
   const toggles = (mode: Mode): HelpToggles => {
     const h = help[mode] ?? {};
     const d = DEFAULTS.help[mode];
-    return { hint: bool(h.hint, d.hint), threat: bool(h.threat, d.threat), humanArrow: bool(h.humanArrow, d.humanArrow) };
+    return {
+      hint: bool(h.hint, d.hint),
+      threat: bool(h.threat, d.threat),
+      humanArrow: bool(h.humanArrow, d.humanArrow),
+      names: bool(h.names, d.names),
+    };
   };
   const mpv = Math.round(Number(r.multiPv));
   return {

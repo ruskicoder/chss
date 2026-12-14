@@ -10,9 +10,11 @@ import { EngineQueue } from '../engine/stockfish';
 import { formatScore, toWhite, type Line, type Uci } from '../engine/uci';
 import { loadBook, type Book } from '../game/book';
 import { BotController, HumanUnavailableError, MAIA_STYLES, type Fallback } from '../game/bot';
-import { BAD_LABELS, Coach, feedbackText, LABEL_NAME, labelCounts, winChance } from '../game/coach';
+import { BAD_LABELS, Coach, feedbackText, LABEL_NAME, labelCounts, winChance, type FeedbackNames } from '../game/coach';
 import { bookKey, nullMoveFen } from '../game/fen';
 import { GameStore, parseUci, type Label, type MoveRecord } from '../game/store';
+import { Namer, type Named } from '../patterns/namer';
+import { patternTagSvg } from '../patterns/tag';
 import { avatarView, CHESS_ID, createCommentator, creditsLine, personaById, PERSONAS, type CommentEvent, type Persona, type PersonaCommentator } from '../persona';
 import { clampRating, loadSettings, RATING_MAX, RATING_MIN, saveSettings, type BotStyle, type HelpToggles, type Mode, type PieceSet } from '../settings';
 import { Board } from './board';
@@ -114,6 +116,14 @@ export function startApp(): AppHandle {
     engine.search('label', { fen, go: `go depth ${depth}`, multiPv }).then(() => coachUpdate()),
   );
   engine.onLines = (fen, lines) => coach.record(fen, lines);
+  /** Name patterns: loaded on first use, computed in idle time; draws again when names arrive. */
+  const namer = new Namer();
+  namer.onChange = () => {
+    renderFeedback();
+    renderAnalysis();
+    renderShapes();
+  };
+  if (import.meta.env.DEV) Object.assign(globalThis, { __chssNamer: namer });
 
   const board = new Board($('board'));
   board.alwaysQueen = settings.alwaysQueen;
@@ -454,6 +464,7 @@ export function startApp(): AppHandle {
       .then((b) => {
         book = b;
         coach.book = b;
+        namer.setBook(b);
         // Labels made before the book arrived are recomputed.
         for (const m of store.moves) {
           m.label = undefined;
@@ -637,6 +648,11 @@ export function startApp(): AppHandle {
       if (h.hint && mine && stable.position === fen) {
         // Weakest first, so rank 1 is drawn on top; threat and human arrows come after.
         for (const a of [...stable.arrows].reverse()) out.push(...arrow(a.uci, rankBrush(a.rank)));
+        const top = stable.arrows.find((a) => a.rank === 1);
+        const n = names();
+        const line = top && analysis?.fen === fen ? analysis.lines.find((l) => l.pv[0] === top.uci) : undefined;
+        const tag = n && line ? nameList(nameOf(n, fen, line.pv[0], line.pv.slice(1), true))[0] : undefined;
+        if (tag) out.push({ orig: line!.pv[0].slice(2, 4) as Key, customSvg: { html: patternTagSvg(tag) } });
       }
       if (h.threat && threat?.fen === fen) out.push(...arrow(threat.uci, 'threat'));
       if (h.humanArrow && mine && humanTop?.fen === fen) out.push(...arrow(humanTop.uci, 'human'));
@@ -737,6 +753,32 @@ export function startApp(): AppHandle {
     ($('navLast') as HTMLButtonElement).disabled = store.atEnd;
   }
 
+  /** The namer while the Name patterns option is on in this mode, else null. */
+  function names(): Namer | null {
+    namer.enabled = help().names;
+    return namer.enabled ? namer : null;
+  }
+
+  /** Names of a move from `fen`, with the engine line after it. */
+  const nameOf = (n: Namer, fen: string, uci: Uci, pv: Uci[], sound: boolean) => n.move({ fen, uci, pv, sound });
+  const nameList = (nm: Named | undefined) => (nm ? [...nm.motifs.map((m) => m.name), ...(nm.opening ? [nm.opening.name] : [])] : []);
+
+  /** The names the feedback shows for a move, or undefined when the option is off. */
+  function feedbackNames(rec: MoveRecord): FeedbackNames | undefined {
+    const n = names();
+    if (!n) return undefined;
+    const lineAfter = coach.evals.get(bookKey(rec.fenAfter))?.lines[0]?.pv ?? [];
+    const out: FeedbackNames = { played: nameOf(n, rec.fenBefore, rec.uci, lineAfter, !!rec.label && !BAD_LABELS.includes(rec.label)) };
+    const best = rec.bestBefore;
+    if (best && best.uci !== rec.uci) {
+      const line = coach.evals.get(bookKey(rec.fenBefore))?.lines.find((l) => l.pv[0] === best.uci)?.pv.slice(1) ?? [];
+      out.best = nameOf(n, rec.fenBefore, best.uci, line, true);
+    }
+    const prev = n.opening(rec.fenBefore);
+    if (prev && !n.opening(rec.fenAfter)) out.leftBook = prev.name;
+    return out;
+  }
+
   function renderFeedback(): void {
     const rec = store.current;
     const badge = $('fbBadge');
@@ -748,7 +790,7 @@ export function startApp(): AppHandle {
       $('fbDetail').textContent = 'Make a move on the board or type one below.';
       return;
     }
-    const t = feedbackText(rec);
+    const t = feedbackText(rec, feedbackNames(rec));
     badge.innerHTML = rec.label ? badgeHTML(rec.label, 26, rec.provisional) : '';
     $('fbTitle').textContent = t.title;
     let detail = t.detail;
@@ -904,6 +946,20 @@ export function startApp(): AppHandle {
     renderPlayers();
   }
 
+  /** The Analysis tab's opening line with names on: the name, or the last one and "out of book", and endgame patterns. */
+  function analysisOpening(n: Namer, fen: string): string {
+    const parts: string[] = [];
+    const cur = n.opening(fen);
+    if (cur) parts.push(`${cur.eco ? cur.eco + ' ' : ''}${cur.name}`);
+    else {
+      const fens = [store.startFen, ...store.moves.slice(0, store.cursor + 1).map((m) => m.fenAfter)];
+      const last = fens.reverse().map((f) => n.opening(f)).find((o) => o);
+      if (last) parts.push(`${last.name}: out of book`);
+    }
+    parts.push(...(n.position(fen)?.motifs.map((m) => m.name) ?? []));
+    return parts.join(' · ');
+  }
+
   function renderAnalysis(): void {
     if (tab !== 'analysis') return;
     const res = store.result();
@@ -911,6 +967,8 @@ export function startApp(): AppHandle {
     $<HTMLInputElement>('anFen').value = fen;
     const op = [...store.moves.slice(0, store.cursor + 1)].reverse().find((m) => m.opening)?.opening ?? book?.lookup(fen);
     $('anOpening').textContent = op ? `${op.eco} ${op.name}` : '';
+    const n = names();
+    if (n) $('anOpening').textContent = analysisOpening(n, fen);
     const linesEl = $('anLines');
     if (res.over) {
       $('anEval').textContent = res.result === '1/2-1/2' ? '½-½' : res.result;
@@ -963,7 +1021,9 @@ export function startApp(): AppHandle {
         const rk = rank
           ? `<span class="rk rk${rank}" title="Arrow rank ${rank}" aria-label="Arrow rank ${rank}">${rank}</span>`
           : '<span class="rk rk0" aria-hidden="true"></span>';
-        return `<div class="ln">${rk}<span class="sc ${good ? 'w' : 'b'}">${formatScore(s)}</span><span class="pv">${html}</span></div>`;
+        const tags = n ? nameList(nameOf(n, fen, l.pv[0], l.pv.slice(1), true)) : [];
+        const tag = tags.length ? `<span class="ptag">${esc(tags.join(', '))}</span>` : '';
+        return `<div class="ln">${rk}<span class="sc ${good ? 'w' : 'b'}">${formatScore(s)}</span><span class="pv">${html}</span>${tag}</div>`;
       })
       .join('');
   }
@@ -1131,6 +1191,10 @@ export function startApp(): AppHandle {
       save();
       if (key === 'threat') requestThreat();
       if (key === 'hint' && analysisMultiPv() !== analysisPv) restartAnalysis();
+      if (key === 'names') {
+        renderFeedback();
+        renderAnalysis();
+      }
       if (key === 'humanArrow' && h.humanArrow) {
         if (human.status() === 'ready') requestHuman();
         else if (human.status() === 'idle') loadHuman();

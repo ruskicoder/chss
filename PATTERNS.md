@@ -49,15 +49,16 @@ Both files are in `patterns/` at the repository root. No TypeScript needs to cha
 ```
 # kind    | name                   | moves (or the replacement for alias and spell)
 spell     | Defense                | Defence
+spell     | :                      | ,
 alias     | Barnes Opening: Fool's Mate | Fool's Mate
-opening   | Englund Gambit Complex | 1.d4 e5
+opening   | My Opening Name        | 1.e4 e5 2.Nf3 Nc6 3.a3
 trap      | Légal's Mate           | 1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6 5.*Nxe5 Bxd1 6.Bxf7+ Ke7 7.Nd5#
 ```
 
 - `opening`: names the position after the moves, if the book does not name it already (the book's precise name always wins; the build then prints a note).
 - `trap`: names positions in a trap line. Without `*` only the final position is named; with `*` before a move, every position from that move to the end is named. A trap name is shown before the book name.
 - `alias`: shows a book name under another name (the book name must exist; the build says so if not).
-- `spell`: replaces a word in every shown name, for example the lichess spelling *Defense* with *Defence*.
+- `spell`: replaces a word in every shown name, for example the lichess spelling *Defense* with *Defence* (whole words only), or a sign such as `:` (CHSS shows "Sicilian Defence, Najdorf Variation").
 
 Moves are SAN with or without move numbers. The build replays every line with chess.js, so transpositions need no extra entry: the name belongs to the position, not the move order.
 
@@ -85,7 +86,7 @@ Moves are SAN with or without move numbers. The build replays every line with ch
 
 ```
 patterns/openings-extra.txt has a problem. Fix it and build again:
-  - line 14: move 7 "Nd5#" is marked as mate, but it is not checkmate.
+  - line 14: move 7.Nd5# is marked as mate, but it is not checkmate.
 patterns/motifs.json has 2 problems. Fix them and build again:
   - line 9 ("fork"): "minGain" must be a number from 1 to 9, got 0.
   - line 31: unknown detector "forkk". Known detectors: smotheredMate, backRankMate, ...
@@ -93,7 +94,7 @@ patterns/motifs.json has 2 problems. Fix them and build again:
 
 ### 2.3 Runtime
 
-- `src/patterns/` holds the detectors (`board.ts`, `detect.ts`), the opening naming (`names.ts`) and the lazy entry (`runtime.ts`). The data files are compiled into a virtual module (`virtual:chss-patterns`) that only `runtime.ts` imports, so data and detectors are one separate chunk, loaded with a dynamic `import()` the first time a name is needed and never while the option is off. The service worker precaches it like every other app file, so it works offline.
+- `src/patterns/` holds the detectors (`board.ts`, `detect.ts`), the opening naming (`names.ts`) and the lazy entry (`library.ts`). The data files are compiled into a virtual module (`virtual:chss-patterns`) that only `library.ts` imports, so data and detectors are one separate chunk, loaded with a dynamic `import()` the first time a name is needed and never while the option is off. The service worker precaches it like every other app file, so it works offline.
 - The opening book (`openings.json`, already loaded for the Book label) is reused; it is not loaded twice.
 - `src/patterns/namer.ts` (in the main bundle, small) caches results per position, move and the first plies of the engine line, and computes missing names in idle time (`requestIdleCallback`, falling back to a timer) in small batches. Moves, the board, the engine and the labels never wait for it; names appear a moment later.
 - Precedence: trap name, then the book's precise name, then an extra opening name; then motifs in `motifs.json` order, up to `maxNames`.
@@ -146,3 +147,16 @@ Left out because a clear, checkable rule could not be written (or verified) for 
 - **Analysis tab**: the opening line shows the name, or "<name>: out of book"; each engine line shows the names of its first move after the score.
 - **Board**: a small tag at the end of the rank-1 hint arrow, when the hint arrows are on.
 - Option off: no names, no detection, no extra download.
+
+### 2.6 Measurements
+
+Measured on the build of this change (Vite 8, `npm run build`) against main at 96b0e1b:
+
+| What | Before | After | Added |
+|---|---|---|---|
+| Main script (`assets/index-*.js`) | 225,995 B (79.0 kB gzip) | 230,134 B (80.6 kB gzip) | +4,139 B (+1.6 kB gzip): the namer, the arrow tag, the feedback wording and the switch |
+| Pattern chunk (`assets/library-*.js`, data and detectors) | — | 18.0 kB (5.8 kB gzip) | loaded only when the option is on |
+| CSS and `index.html` | | | +395 B |
+| Everything the service worker precaches on the first visit | 3,452,694 B | 3,475,250 B | +22,556 B (about 7.5 kB over the wire with gzip) |
+
+Detection time (`test/patterns-timing.test.ts`, Node, 500 moves from pseudo-random games with 8-ply lines): 1.6 ms per move on average, 3.1 ms at the 95th percentile, 5.5 ms at most. In the dev server (Chromium, 108 moves and positions named while playing a French Defence): 2.9 ms on average, 7.7 ms at most, all in idle time; the chunk loaded in about 30 ms. The time from a typed move to the next frame was the same with the option on and off (median 17 to 19 ms), with no long tasks either way.

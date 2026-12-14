@@ -228,6 +228,9 @@ select option { background: #262421; }
 .lines .pv button:hover { background: rgba(255, 255, 255, .12); }
 .lines .pv .no { opacity: .6; padding: 2px 0 2px 3px; }
 .lines .empty { opacity: .7; padding: 6px 0; }
+/* Name patterns: the names of a line's first move, and the tag on the rank-1 hint arrow. */
+.lines .ptag { flex: none; margin-left: auto; align-self: center; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 700; white-space: nowrap; background: rgba(255, 255, 255, .12); max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+.cg-wrap .cg-custom-svgs svg { overflow: visible; }
 .fenrow { display: flex; gap: 6px; }
 .fenrow input { flex: 1; min-width: 0; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
 

@@ -19,6 +19,7 @@ Licence: GPL-3.0 (see `LICENSE`). Third-party licences: see `NOTICE.md`.
 - **Moving.** Drag or click pieces, or type a move in SAN (`Nf3`, `exd5`, `O-O`, `e8=Q`) or UCI (`g1f3`) in the *Type a move* box. Right-drag draws your own arrows and circles; a left click clears them.
 - **History.** One row under the board. Click a move, use the buttons, or the Left, Right, Home and End keys. In Manual mode, playing from an earlier position replaces the later moves. *Undo* in Bot mode takes back the bot's move and yours.
 - **Feedback.** Every move gets a label after Stockfish has checked it (a faded badge means it is still checking). For inaccuracies, mistakes, blunders and misses the message names the better move, and *Show best move* displays it on the board.
+- **Name patterns.** A switch under *Help while playing*, kept per mode like the arrows: on by default in Manual mode, off in Bot mode. It names what is going on: the opening, defence, gambit, variation or trap a move reaches, and tactical and endgame patterns when they are clear (fork, pin, skewer, discovered attack or check, double check, removing the defender, back-rank weakness, smothered, back-rank, Anastasia's, Arabian, Boden's, double bishop, dovetail and epaulette mates, the Greek gift, exchange and queen sacrifices, the Lucena and Philidor positions, the opposition, en passant and underpromotion). The names appear in the feedback ("Nf7+ is the best move (fork).", "Best was Nd5, a fork, +1.20.", "Best was c4 (Queen's Gambit), +0.30."), beside each engine line in the Analysis tab, and as a small tag on the best-move arrow. After the game leaves the book, the Analysis tab keeps the last opening name ("Sicilian Defence, Najdorf Variation: out of book"). A tactic is only named when Stockfish's line shows it working; when in doubt nothing is shown. With the switch off nothing is named and nothing extra is downloaded. The names, wording and thresholds come from the files in `patterns/` (see [Changing the pattern names](#changing-the-pattern-names)); `PATTERNS.md` has the rules of each detector and the research behind them.
 - **Analysis tab.** Evaluation, depth, opening name and the top engine lines (1 to 5, set in Settings). The numbers 1 to 3 beside the lines match the best-move arrows. Click a move in a line to preview the position after it.
 - **Setup tab.** Board editor: place pieces from the palette, drag pieces off to remove them, set side to move, castling and en passant, or paste a FEN. *Done* starts a game from the position; illegal positions are refused with the reason.
 - **Settings tab.** Green or blue board, piece style (a visual picker with a king, queen, knight and pawn of each style on your board colours: CHSS modern (the default), CHSS classic, CHSS Flat, CHSS Outline, cburnett, Chessnut, Fantasy, Spatial, Celtic, Firi and Shapes; the style is used on the board, in the promotion picker and in the Setup palette), legal move dots, labels on the board, evaluation bar, always promote to queen, bot commentary, sounds and volume, number of engine lines. Settings are kept in your browser. The speaker button in the header mutes and unmutes sounds.
@@ -88,6 +89,54 @@ The build crops the centre square and makes 64, 128 and 256 px WebP files (for n
 
 *Use your own image* on a card still overrides a bot's picture, on that device only.
 
+## Changing the pattern names
+
+Everything a person may change about *Name patterns* lives in `patterns/` at the repository root, in two plain files. No code needs to change. After a change, run `npm run build` (or save while `npm run dev` runs: the page reloads). If something is wrong, the build stops and says which file, which line and what, for example:
+
+```
+patterns/openings-extra.txt has a problem. Fix it and build again:
+  - line 41: move 7.Nd5# is marked as mate, but it is not checkmate.
+```
+
+### patterns/openings-extra.txt
+
+Extra opening names, traps, aliases and spellings, one per line, three parts separated by `|`. Lines starting with `#` are comments.
+
+```
+spell   | Defense | Defence
+alias   | Barnes Opening: Fool's Mate | Fool's Mate
+opening | My Opening Name | 1.e4 e5 2.Nf3 Nc6 3.a3
+trap    | Légal's Mate | 1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6 5.*Nxe5 Bxd1 6.Bxf7+ Ke7 7.Nd5#
+```
+
+| Kind | What it does |
+| --- | --- |
+| `opening` | Names the position after the moves. If the opening book (`public/openings.json`) already names that position, the book's name is kept and the build prints a note. |
+| `trap` | Names the positions of a trap line. Put `*` before the move from which the name is shown (the move that sets or springs the trap); without `*`, only the final position is named. A trap name is shown before the book's name. |
+| `alias` | Shows a book name under another name. Write the book name exactly as in `public/openings.json`. |
+| `spell` | Replaces a word (or a sign, such as `:`) in every name shown. CHSS uses it for the British *Defence* and to show "Sicilian Defence, Najdorf Variation" instead of "Sicilian Defense: Najdorf Variation". Rules apply in file order. |
+
+Moves are SAN (`Nf3`, `exd5`, `O-O`, `e8=Q`), with or without move numbers. `+` must really be check and `#` really mate. Names belong to positions, so other move orders that reach the same position get the name too. Names may be up to 80 characters.
+
+### patterns/motifs.json
+
+One entry per detector, in priority order: when a move has more names than `maxNames` (1 to 4), the earlier entries win.
+
+```json
+"fork": { "on": true, "name": "fork", "phrase": "a fork", "minValue": 3, "minGain": 2 }
+```
+
+| Field | Allowed values |
+| --- | --- |
+| `on` | `true` or `false` (no quotes). A detector that is off never runs. *promotion* and *castling* are off by default. |
+| `name` | text up to 40 characters; shown in brackets after a move, beside engine lines and on the arrow tag |
+| `phrase` | text up to 60 characters; used in sentences, as in "Best was Nd5, a fork, +1.20." |
+| `minValue` | the least value a target piece must have, in pawns (pawn 1, knight and bishop 3, rook 5, queen 9); 1 to 9 |
+| `minGain` | the material, in pawns, Stockfish's line must win for the motif to be named (for *queenSacrifice*: how far down the mover must be); 1 to 9 |
+| `maxPlies` | for mates: how many half-moves down Stockfish's line the mate may come and still be named for the first move; 1 to 15 |
+
+Each detector has exactly the thresholds listed in its entry; the build says which field is missing, unknown or out of range. Every detector must have an entry; keys starting with `_` are notes and are ignored. The detectors themselves are code (`src/patterns/detect.ts`); a new detector needs a developer, then an entry here.
+
 ## Development
 
 Requires Node.js 22.
@@ -116,7 +165,7 @@ npm run smoke
 npm run smoke:maia
 ```
 
-The bot pictures in `bots/avatars/` are resized at build time with `sharp` (a dev dependency). `npm run dev` and `npm run build` first copy the Stockfish files from the `stockfish` npm package into `public/engine/` (they are not committed). `npm run smoke` runs Stockfish in Node on a few positions, and `npm run smoke:maia` runs the Maia-3 model in Node (Node 22.18 or later). The Maia model (`public/maia3/`) and its ONNX runtime (`public/ort/`, copied by `npm run vendor:ort`) are committed; see `MAIA-INTEGRATION.md` for how the engine is wired. `npm run openings` rebuilds `public/openings.json` from lichess-org/chess-openings; it needs network access, and the result is committed so normal builds do not.
+The bot pictures in `bots/avatars/` are resized at build time with `sharp` (a dev dependency). `npm run dev` and `npm run build` first copy the Stockfish files from the `stockfish` npm package into `public/engine/` (they are not committed). `npm run smoke` runs Stockfish in Node on a few positions, and `npm run smoke:maia` runs the Maia-3 model in Node (Node 22.18 or later). The Maia model (`public/maia3/`) and its ONNX runtime (`public/ort/`, copied by `npm run vendor:ort`) are committed; see `MAIA-INTEGRATION.md` for how the engine is wired. `npm run openings` rebuilds `public/openings.json` from lichess-org/chess-openings; it needs network access, and the result is committed so normal builds do not. The pattern library in `patterns/` is checked and compiled by `scripts/vite-patterns-plugin.mts` into a separate chunk (about 18 KB, 6 KB gzipped) that the app loads only when *Name patterns* is on.
 
 The build is written to `dist/` for the path `/chss/` (set by `base` in `vite.config.mts`). To serve it at another path, change `base` and rebuild.
 
@@ -196,4 +245,4 @@ The site needs no backend, but it serves about 63 MB of files in total, most of 
 
 ## Offline use
 
-A service worker caches the app, Stockfish and the opening book on the first visit. The human model's runtime is cached after its first download, never before, and the model itself is kept in the browser's IndexedDB storage (not a second time in the cache). If the browser refuses to store the model (for example in private mode), it works for that visit and the app says so. After that the site works with no network on the same device and browser. A new deploy replaces the cached app files on the next visit.
+A service worker caches the app, Stockfish, the opening book and the pattern names on the first visit. The human model's runtime is cached after its first download, never before, and the model itself is kept in the browser's IndexedDB storage (not a second time in the cache). If the browser refuses to store the model (for example in private mode), it works for that visit and the app says so. After that the site works with no network on the same device and browser. A new deploy replaces the cached app files on the next visit.

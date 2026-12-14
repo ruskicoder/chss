@@ -57,8 +57,8 @@ describe('rating clamp', () => {
     expect(s.style).toBe('human');
     expect(s.multiPv).toBe(3);
     expect(s.theme).toBe('blue');
-    expect(s.help.bot).toEqual({ hint: true, threat: false, humanArrow: false });
-    expect(s.help.manual).toEqual({ hint: true, threat: true, humanArrow: true });
+    expect(s.help.bot).toEqual({ hint: true, threat: false, humanArrow: false, names: false });
+    expect(s.help.manual).toEqual({ hint: true, threat: true, humanArrow: true, names: true });
   });
 
   it('starts new visitors with chess: human style at 1800, commentary on, the CHSS modern pieces', () => {

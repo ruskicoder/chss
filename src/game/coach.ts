@@ -266,16 +266,44 @@ const PHRASE: Record<Label, string> = {
 
 export const BAD_LABELS: Label[] = ['inaccuracy', 'mistake', 'blunder', 'miss'];
 
-/** Feedback text for a labelled move, e.g. "Qh5 is a blunder." and "Best was Nc3, +0.30." */
-export function feedbackText(rec: MoveRecord): { title: string; detail: string } {
+/** Names of one move for the feedback (from the Name patterns option, src/patterns). */
+export interface NameParts {
+  opening?: { name: string; eco?: string };
+  motifs: { name: string; phrase: string }[];
+}
+
+/** What the Name patterns option adds to the feedback. Leave it out when the option is off. */
+export interface FeedbackNames {
+  /** The move played. */
+  played?: NameParts;
+  /** The better move, named for inaccuracies, mistakes, blunders and misses. */
+  best?: NameParts;
+  /** The last opening name, when this move is the first to leave the book. */
+  leftBook?: string;
+}
+
+/**
+ * Feedback text for a labelled move, e.g. "Qh5 is a blunder." and "Best was Nc3, +0.30.".
+ * With names: "Nf7+ is the best move (fork).", "Best was Nd5, a fork, +1.20." and
+ * "Best was d4 (Queen's Gambit), +0.30.".
+ */
+export function feedbackText(rec: MoveRecord, names?: FeedbackNames): { title: string; detail: string } {
   if (!rec.label) return { title: `${rec.san} played`, detail: 'Analysing…' };
-  const title = `${rec.san} is ${PHRASE[rec.label]}.`;
+  const played = names?.played;
+  const own = [...(played?.opening && rec.label !== 'book' ? [played.opening.name] : []), ...(played?.motifs ?? []).map((m) => m.name)];
+  const title = `${rec.san} is ${PHRASE[rec.label]}${own.length ? ` (${own.join(', ')})` : ''}.`;
   let detail = '';
-  if (rec.label === 'book') detail = rec.opening ? `${rec.opening.name} (${rec.opening.eco}).` : 'A known opening move.';
-  else if (BAD_LABELS.includes(rec.label) && rec.bestBefore) {
-    detail = `Best was ${rec.bestBefore.san}, ${formatScore(rec.bestBefore)}.`;
+  if (rec.label === 'book') {
+    const op = played?.opening ?? rec.opening;
+    detail = op ? `${op.name}${op.eco ? ` (${op.eco})` : ''}.` : 'A known opening move.';
+  } else if (BAD_LABELS.includes(rec.label) && rec.bestBefore) {
+    const best = names?.best;
+    const opening = best?.opening ? ` (${best.opening.name})` : '';
+    const motifs = best?.motifs.length ? `, ${best.motifs.map((m) => m.phrase).join(' and ')}` : '';
+    detail = `Best was ${rec.bestBefore.san}${opening}${motifs}, ${formatScore(rec.bestBefore)}.`;
     if (rec.label === 'miss') detail = `The opponent's last move could be punished. ${detail}`;
   } else if (rec.evalAfter && rec.evalAfter.mate !== 0) detail = `Evaluation ${formatScore(rec.evalAfter)}.`;
+  if (names?.leftBook) detail = `${detail} ${names.leftBook}: out of book.`.trim();
   return { title, detail };
 }
 
