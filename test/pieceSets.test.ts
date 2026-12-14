@@ -6,19 +6,22 @@ import { DEFAULT_PIECE_SET, PIECE_SETS, pieceClass, pieceSetCss } from '../src/u
 const FILES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
 
 describe('piece styles', () => {
-  it('offers CHSS first (the default), its Flat and Outline styles, cburnett and the extra sets', () => {
-    expect(DEFAULT_PIECE_SET).toBe('chss');
-    expect(PIECE_SETS[0].id).toBe('chss');
-    expect(PIECE_SETS.map((s) => s.id)).toEqual(['chss', 'chss-flat', 'chss-outline', 'cburnett', 'chessnut', 'fantasy', 'spatial', 'celtic', 'firi', 'shapes']);
+  it('offers CHSS modern first (the default), CHSS classic and its Flat and Outline styles, cburnett and the extra sets', () => {
+    expect(DEFAULT_PIECE_SET).toBe('chss-modern');
+    expect(PIECE_SETS[0]).toMatchObject({ id: 'chss-modern', name: 'CHSS modern (default)', dir: 'chss-modern' });
+    expect(PIECE_SETS[1]).toMatchObject({ id: 'chss-classic', name: 'CHSS classic', dir: 'chss' });
+    expect(PIECE_SETS.map((s) => s.id)).toEqual(['chss-modern', 'chss-classic', 'chss-flat', 'chss-outline', 'cburnett', 'chessnut', 'fantasy', 'spatial', 'celtic', 'firi', 'shapes']);
     expect(new Set(PIECE_SETS.map((s) => s.id)).size).toBe(PIECE_SETS.length);
   });
 
-  it('remembers a known style and falls back to CHSS for anything else', () => {
+  it('remembers a known style and falls back to CHSS modern for anything else', () => {
     for (const s of PIECE_SETS) expect(sanitize({ pieces: s.id }).pieces).toBe(s.id);
-    expect(sanitize({}).pieces).toBe('chss');
-    expect(sanitize({ pieces: 'merida' }).pieces).toBe('chss');
-    expect(sanitize({ pieces: 'mpchess' }).pieces).toBe('chss');
-    expect(sanitize({ pieces: 42 }).pieces).toBe('chss');
+    expect(sanitize({}).pieces).toBe('chss-modern');
+    expect(sanitize({ pieces: 'merida' }).pieces).toBe('chss-modern');
+    expect(sanitize({ pieces: 'mpchess' }).pieces).toBe('chss-modern');
+    expect(sanitize({ pieces: 42 }).pieces).toBe('chss-modern');
+    // 'chss' was the classic set's id while it was the default: it moves to the new default
+    expect(sanitize({ pieces: 'chss' }).pieces).toBe('chss-modern');
   });
 
   it('ships twelve small SVGs with no scripts or external references for every set with a folder', () => {
@@ -36,7 +39,9 @@ describe('piece styles', () => {
 
   it('switches by class: none for cburnett, pieces-<id> otherwise', () => {
     expect(pieceClass('cburnett')).toBeNull();
-    expect(pieceClass('chss')).toBe('pieces-chss');
+    expect(pieceClass('chss-modern')).toBe('pieces-chss-modern');
+    expect(pieceClass('chss-classic')).toBe('pieces-chss-classic');
+    expect(pieceClass('chss')).toBeNull();
     expect(pieceClass('chss-flat')).toBe('pieces-chss-flat');
     expect(pieceClass('fantasy')).toBe('pieces-fantasy');
     expect(pieceClass('nope')).toBeNull();

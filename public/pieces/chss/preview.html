@@ -23,15 +23,15 @@
 <body>
 <h1>CHSS pieces</h1>
 <p>All 12 pieces on the green and blue boards at 96, 48 and 32 px, then the start position. Each piece is shown on a light and a dark square.</p>
-<p id="styles">Style: <a href="?style=chss">CHSS</a> · <a href="?style=chss-flat">CHSS Flat</a> · <a href="?style=chss-outline">CHSS Outline</a></p>
+<p id="styles">Style: <a href="?style=chss-modern">CHSS modern (default)</a> · <a href="?style=chss">CHSS classic</a> · <a href="?style=chss-flat">CHSS Flat</a> · <a href="?style=chss-outline">CHSS Outline</a></p>
 <div id="sets"></div>
 <h2>Start position</h2>
 <div class="boards" id="boards"></div>
 <script>
   var KINDS = ['K', 'Q', 'R', 'B', 'N', 'P'];
-  var STYLES = { 'chss': 'CHSS', 'chss-flat': 'CHSS Flat', 'chss-outline': 'CHSS Outline' };
+  var STYLES = { 'chss-modern': 'CHSS modern', 'chss': 'CHSS classic', 'chss-flat': 'CHSS Flat', 'chss-outline': 'CHSS Outline' };
   var style = new URLSearchParams(location.search).get('style');
-  if (!STYLES[style]) style = 'chss';
+  if (!STYLES[style]) style = 'chss-modern';
   var DIR = '../' + style + '/';
   document.title = STYLES[style] + ' pieces preview';
   document.querySelector('h1').textContent = STYLES[style] + ' pieces';

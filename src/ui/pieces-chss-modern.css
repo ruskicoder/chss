@@ -1,0 +1,33 @@
+/* CHSS modern piece set, the default (the leader's drawings, GPL-3.0, see PIECES.md).
+ * Active when an ancestor of the board has the class pieces-chss-modern, for example
+ * <body class="pieces-chss-modern">. Without that class chessground's default set shows.
+ * Covers every <piece> inside a .cg-wrap: the board, the dragged piece, the
+ * ghost, the promotion picker (.promo-box.cg-wrap) and the Setup palette
+ * (.palette .pc.cg-wrap). The second selector also allows the class on the
+ * .cg-wrap element itself.
+ * URLs are root-relative public paths: Vite prefixes the base (/chss/) when it
+ * processes this file, in dev and in the build. */
+.pieces-chss-modern .cg-wrap piece.king.white,
+.pieces-chss-modern.cg-wrap piece.king.white { background-image: url('/pieces/chss-modern/wK.svg'); }
+.pieces-chss-modern .cg-wrap piece.queen.white,
+.pieces-chss-modern.cg-wrap piece.queen.white { background-image: url('/pieces/chss-modern/wQ.svg'); }
+.pieces-chss-modern .cg-wrap piece.rook.white,
+.pieces-chss-modern.cg-wrap piece.rook.white { background-image: url('/pieces/chss-modern/wR.svg'); }
+.pieces-chss-modern .cg-wrap piece.bishop.white,
+.pieces-chss-modern.cg-wrap piece.bishop.white { background-image: url('/pieces/chss-modern/wB.svg'); }
+.pieces-chss-modern .cg-wrap piece.knight.white,
+.pieces-chss-modern.cg-wrap piece.knight.white { background-image: url('/pieces/chss-modern/wN.svg'); }
+.pieces-chss-modern .cg-wrap piece.pawn.white,
+.pieces-chss-modern.cg-wrap piece.pawn.white { background-image: url('/pieces/chss-modern/wP.svg'); }
+.pieces-chss-modern .cg-wrap piece.king.black,
+.pieces-chss-modern.cg-wrap piece.king.black { background-image: url('/pieces/chss-modern/bK.svg'); }
+.pieces-chss-modern .cg-wrap piece.queen.black,
+.pieces-chss-modern.cg-wrap piece.queen.black { background-image: url('/pieces/chss-modern/bQ.svg'); }
+.pieces-chss-modern .cg-wrap piece.rook.black,
+.pieces-chss-modern.cg-wrap piece.rook.black { background-image: url('/pieces/chss-modern/bR.svg'); }
+.pieces-chss-modern .cg-wrap piece.bishop.black,
+.pieces-chss-modern.cg-wrap piece.bishop.black { background-image: url('/pieces/chss-modern/bB.svg'); }
+.pieces-chss-modern .cg-wrap piece.knight.black,
+.pieces-chss-modern.cg-wrap piece.knight.black { background-image: url('/pieces/chss-modern/bN.svg'); }
+.pieces-chss-modern .cg-wrap piece.pawn.black,
+.pieces-chss-modern.cg-wrap piece.pawn.black { background-image: url('/pieces/chss-modern/bP.svg'); }

@@ -15,7 +15,8 @@ export interface PieceSetInfo {
 }
 
 export const PIECE_SETS: readonly PieceSetInfo[] = [
-  { id: 'chss', name: 'CHSS', dir: 'chss', staticCss: true, credit: 'CHSS, original, GPL-3.0' },
+  { id: 'chss-modern', name: 'CHSS modern (default)', dir: 'chss-modern', staticCss: true, credit: "CHSS modern, the leader's drawings, GPL-3.0" },
+  { id: 'chss-classic', name: 'CHSS classic', dir: 'chss', staticCss: true, credit: 'CHSS classic, original, GPL-3.0' },
   { id: 'chss-flat', name: 'CHSS Flat', dir: 'chss-flat', staticCss: true, credit: 'CHSS, original, GPL-3.0' },
   { id: 'chss-outline', name: 'CHSS Outline', dir: 'chss-outline', staticCss: true, credit: 'CHSS, original, GPL-3.0' },
   { id: 'cburnett', name: 'cburnett', credit: 'Colin M.L. Burnett, GPL-2.0-or-later' },
@@ -27,7 +28,9 @@ export const PIECE_SETS: readonly PieceSetInfo[] = [
   { id: 'shapes', name: 'Shapes', dir: 'shapes', credit: 'flugsio, CC BY-SA 4.0' },
 ];
 
-export const DEFAULT_PIECE_SET = 'chss';
+// The id 'chss' (the classic set when it was the only CHSS set) is no longer
+// listed, so a stored 'chss' falls back to this default.
+export const DEFAULT_PIECE_SET = 'chss-modern';
 
 export function pieceSetById(id: string): PieceSetInfo | undefined {
   return PIECE_SETS.find((s) => s.id === id);
@@ -42,7 +45,7 @@ export function pieceClass(id: string): string | null {
 const ROLES = { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: 'P' } as const;
 
 /**
- * CSS for every set without a static stylesheet. Like pieces-chss.css, a rule
+ * CSS for every set without a static stylesheet. Like pieces-chss-modern.css, a rule
  * applies under an ancestor with the set's class, or on a .cg-wrap that has it.
  */
 export function pieceSetCss(base: string): string {

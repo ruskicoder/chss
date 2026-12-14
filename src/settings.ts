@@ -40,7 +40,7 @@ export interface Settings {
   persona: string;
   /** The bot's chat bubble on or off. */
   commentary: boolean;
-  /** Piece style: an id from PIECE_SETS (CHSS by default). */
+  /** Piece style: an id from PIECE_SETS (CHSS modern by default). */
   pieces: PieceSet;
 }
 

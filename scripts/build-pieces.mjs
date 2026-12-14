@@ -1,20 +1,26 @@
-// Builds the CHSS piece sets from one geometry, in three styles:
+// Builds the CHSS piece sets. Each folder holds {w,b}{K,Q,R,B,N,P}.svg.
+// Run: node scripts/build-pieces.mjs
+//
+// CHSS modern (the default), from its own geometry in pieces-modern.json:
+//   public/pieces/chss-modern/   the leader's hand-drawn set (see PIECES.md)
+//
+// CHSS classic, from the one geometry below, in three styles:
 //   public/pieces/chss/          shaded: flat fill, grey shadow band, 3 unit outline
 //   public/pieces/chss-flat/     flat: one solid fill per colour, 3 unit outline
 //   public/pieces/chss-outline/  outline: light or dark fill, bold 4.5 unit outline
-// Each holds {w,b}{K,Q,R,B,N,P}.svg. Run: node scripts/build-pieces.mjs
 //
-// The design follows the leader's own reference drawing (see PIECES.md).
+// The classic design follows the leader's own reference drawing (see PIECES.md).
 // Each piece is a stack of parts drawn back to front. In the shaded style a
 // part is filled with the shadow grey, then covered with the base colour
 // shifted left (clipped to the part), which leaves a grey band along the
 // right edge that follows the contour: light comes from the upper left.
 // No filters, gradients or raster images.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PIECES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'pieces');
+const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
+const PIECES_DIR = join(SCRIPTS_DIR, '..', 'public', 'pieces');
 
 const STROKE = 3; // outline weight in viewBox units (3% of the square)
 const STROKE_BOLD = 4.5; // outline weight of the Outline style
@@ -219,7 +225,52 @@ function svgOutline(color, kind) {
   return open.replace('<g ', `<defs>${defs.join('')}</defs><g `) + body.join('') + `</g>${detail}</svg>\n`;
 }
 
+// CHSS modern: the leader's hand-drawn set. pieces-modern.json holds its
+// geometry, mapped from the leader's drawings at 1 unit per pixel of a 100 px
+// square: for each piece its parts (back to front), each part an outline
+// (closed anchor lists; a second contour is a hole, as in the king's windows)
+// with its shadow and highlight regions, and dark details (the knight's eye).
+// The rook, knight, bishop, queen and king share one base. Anchors are [x, y],
+// or [x, y, 1] for a corner. Each part is filled, then its shadow and highlight
+// regions are laid over it (clipped to the part), then it is outlined.
+const MODERN = JSON.parse(readFileSync(join(SCRIPTS_DIR, 'pieces-modern.json'), 'utf8'));
+const MODERN_STROKE = 2.5;
+const MODERN_PAL = {
+  w: { fill: '#f9f9f9', shadow: '#d4d4d4', light: '#ffffff', line: '#333333' },
+  b: { fill: '#575452', shadow: '#464342', light: '#797675', line: '#1a1a1a' },
+};
+const anchors = (list) => list.map(([x, y, c]) => (c ? C(x, y) : [x, y]));
+const paths = (list) => list.map((a) => spline(anchors(a))).join('');
+
+function svgModern(color, kind) {
+  const pal = MODERN_PAL[color];
+  const piece = MODERN[kind];
+  const parts = kind === 'P' ? piece.parts : [MODERN.base, ...piece.parts];
+  const id = `chss-modern-${color}${kind}`;
+  const defs = [];
+  const body = [];
+  parts.forEach((part, i) => {
+    const pid = `${id}-${i}`;
+    defs.push(`<path id="${pid}" d="${paths(part.outline)}"/><clipPath id="${pid}c" clip-rule="evenodd"><use href="#${pid}"/></clipPath>`);
+    const shadow = paths(part.shadow);
+    const light = paths(part.hl);
+    const tones = (shadow ? `<path d="${shadow}" fill="${pal.shadow}"/>` : '') + (light ? `<path d="${light}" fill="${pal.light}"/>` : '');
+    body.push(
+      `<use href="#${pid}" fill="${pal.fill}"/>` +
+        (tones ? `<g clip-path="url(#${pid}c)">${tones}</g>` : '') +
+        `<use href="#${pid}" fill="none" stroke="${pal.line}"/>`,
+    );
+  });
+  const detail = piece.details ? `<path d="${paths(piece.details)}" fill="${pal.line}"/>` : '';
+  return (
+    head() +
+    `<defs>${defs.join('')}</defs>` +
+    `<g fill-rule="evenodd" clip-rule="evenodd" stroke-width="${MODERN_STROKE}" stroke-linejoin="round">${body.join('')}</g>${detail}</svg>\n`
+  );
+}
+
 const STYLES = [
+  ['chss-modern', svgModern],
   ['chss', svgShaded],
   ['chss-flat', svgFlat],
   ['chss-outline', svgOutline],

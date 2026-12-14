@@ -1,6 +1,7 @@
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.cburnett.css';
-import './ui/pieces-chss.css';
+import './ui/pieces-chss-modern.css';
+import './ui/pieces-chss-classic.css';
 import './ui/pieces-chss-flat.css';
 import './ui/pieces-chss-outline.css';
 import './style.css';
