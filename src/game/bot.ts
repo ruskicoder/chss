@@ -27,7 +27,7 @@ export type Fallback = 'limited' | 'god';
 // (1.0 pawn; 0.3 pawn and a full-strength search once the player has blundered).
 
 /** Repertoire lines: the moves so far (SAN, from the start) and chess's reply. */
-const REPERTOIRE: [string, string][] = [
+export const REPERTOIRE: [string, string][] = [
   // As White: 1.e4; the Vienna Gambit against 1...e5; the Fantasy Variation against the Caro-Kann.
   ['', 'e4'],
   ['e4 e5', 'Nc3'],
@@ -65,9 +65,9 @@ export function chessBookMove(fen: string): Uci | null {
 export const CHESS_MARGIN = 100;
 export const CHESS_MARGIN_FULL = 30;
 /** From this score (side to move, centipawns) chess counts itself winning and prefers suffering. */
-const WINNING_CP = 200;
+export const WINNING_CP = 200;
 /** Below this score chess is losing and may repeat or stalemate. */
-const NOT_LOSING_CP = -50;
+export const NOT_LOSING_CP = -50;
 
 const PIECE_VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 

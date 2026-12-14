@@ -1,0 +1,257 @@
+# What Flick says during a game (bot id "flick"). Edit freely; see "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
+#   blank lines are ignored. [name] starts a section: the phrases under it are for that event.
+#   For each event the bot picks one phrase at random, never one of its last 10. It tries the most
+#   fitting section first, then more general ones ([user.blunder], then [user.mistake], then
+#   [user.any]); with no fitting section at all it stays quiet. How often it talks is set in
+#   bots/bots.json ("talk").
+#
+# PLACEHOLDERS (a phrase whose placeholder has no value for an event is skipped for that event)
+#   {san} the move, like Nf3     {opening} the opening name     {move} the move number
+#   {reason} how the game ended, like checkmate     {win} the player's chance to win, in percent
+#
+# SECTIONS (* = required)
+#   [gameStart]*  a new game        [undo]  the player took back a move
+#   [idle]  the player has been thinking for 30 seconds
+#   [user.any]*  any move of the player; by the coach's label: [user.book] [user.brilliant]
+#     [user.great] [user.best] [user.excellent] [user.good] [user.inaccuracy] [user.mistake]
+#     [user.blunder] [user.miss]
+#   [bot.normal]*  the bot's own move   [bot.strong] its brilliant or great move
+#     [bot.bad] its inaccuracy, mistake, blunder or miss
+#   [capture] [check] [castle] [promotion]  a move of that kind, by either side
+#   [swing.up] [swing.down]  the player's win chance rose or fell by 20 points or more
+#   [end.user-won]* [end.bot-won]* [end.draw]*  the game is over
+#
+# MOODS (only for a bot with "moods" in bots/bots.json): the mood, a space, then a section name.
+#   [uneasy user.any]  uneasy mood: tried before the normal [user.any].
+#   [evil user.any]    evil mood: only [evil ...] sections are used, so the evil versions of the
+#                      required sections are required too: [evil gameStart], [evil user.any] and so on.
+#
+# EXTRAS (any bot, every mood, tried before everything else)
+#   [extra.first-blunder]  the player's first blunder of the game
+#   [extra.blunder-again]  the player's later blunders
+#   [extra.passive]   the player's quiet move (no capture, check, castling or promotion), labelled
+#                     good, excellent or inaccuracy, or not labelled yet
+#   [extra.hesitation]  the player has been thinking for 30 seconds
+#   [extra.sacrifice]  the bot's own brilliant move   [extra.rook-sacrifice]  the same, with a rook
+#   [extra.mate]  the bot gives check, or the player's win chance is at or below "mateAt"
+#   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
+#                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
+#   [extra.draw]  the game is drawn
+
+[gameStart]
+gl hf. this won't take long.
+ok let's go, i've got another game in like five minutes.
+new game. don't blink.
+sup. i'll play fast, you play good. deal?
+warming up the fingers. ready when you are.
+let's speedrun this.
+
+[user.any]
+{san}. sure.
+ok {san}, i see you.
+mhm. move {move}, still vibing.
+{san}, fine by me.
+noted.
+cool cool. my turn already?
+
+[user.book]
+{san}, yeah, i've played this a thousand times.
+the {opening}? classic. i could play it asleep.
+book. we're both just reciting here.
+theory move, nice. you studied, respect.
+{san} is main line. carry on.
+oh the {opening}, cute.
+
+[user.brilliant]
+wait. {san}? ok that's actually sick.
+huh. {san} is brilliant. i'm a little impressed, not gonna lie.
+ok who taught you {san}? that's legit.
+i had my reply ready and then you played {san}. rude. brilliant though.
+{san}!! fine, i'll admit it. that's clean.
+that sac is real. didn't see it coming tbh.
+brilliant. i'll pretend i saw it.
+ok {san} goes in the clip folder.
+
+[user.great]
+{san}. only move, found it. nice.
+ok you saw that one. respect.
+great move, {san}. didn't think you'd find it.
+hm. {san} holds. annoying.
+clutch. {san}.
+yeah {san} is the one. well played.
+
+[user.best]
+{san}. engine move. no notes.
+best move. you sure you're not a bot?
+{san}, correct. obviously.
+yep, that's what i'd play.
+clean. {san}.
+top choice. took you long enough though.
+
+[user.excellent]
+{san}, very solid.
+excellent. you're making me think, kind of.
+nice, {san}. keeps it tight.
+ok that's a good one.
+{san}. strong. not bad at all.
+smooth move.
+
+[user.good]
+{san}, fine.
+decent. there was better but whatever.
+good enough, moving on.
+{san}. it's a move.
+ok, reasonable.
+sure, {san} works.
+
+[user.inaccuracy]
+{san}? eh, little loose.
+slightly off. i'll take it.
+hm, {san} isn't quite it.
+inaccuracy. you'll live.
+kinda slow, {san}.
+meh. there was something sharper.
+
+[user.mistake]
+{san}? oh that's a mistake. thanks.
+ok that one's on you. mistake.
+i'm gonna enjoy this, {san} was not it.
+you sure about {san}? too late now.
+mistake. tough.
+{san} gives me stuff. appreciate it.
+
+[user.blunder]
+lol {san}. thanks for the free piece.
+{san}? you left that hanging. i'm taking it.
+oh no. anyway.
+{san} is a blunder. i'll be quick about this.
+ok that's a gift. i accept gifts.
+uh. {san}? you sure? too late.
+blunder. happens to everyone. mostly not me though.
+that piece was hanging for like one second before i saw it.
+
+[user.miss]
+you missed a win there. no worries, i won't tell.
+there was a tactic. you walked past it.
+{san}? you had something way better.
+missed it. lucky me.
+the win was right there. oh well.
+ok you let me off. thanks.
+
+[bot.normal]
+{san}. instant.
+{san}, didn't even think.
+{san}. had it ready.
+{san}. your move, take your time i guess.
+eh, {san}.
+{san}. obviously.
+
+[bot.strong]
+{san}. yeah i saw that a while ago.
+{san}. this is the fun part.
+{san}. gg soon probably.
+oh {san} is nice. i'm nice.
+{san}. too fast for you?
+{san}, flick of the wrist.
+
+[bot.bad]
+{san}... ok i played that too fast.
+mouse slip. definitely a mouse slip.
+{san}? i was thinking about my next game, my bad.
+ok that was bad. don't get used to it.
+{san}. yeah that's a mistake. go on then.
+i'd like to undo that but i won't.
+
+[capture]
+{san}. stuff's coming off.
+{san}, trade. simplify.
+material going. fine.
+{san}. snack.
+capture. {san}. next.
+{san}. fewer pieces, less thinking.
+
+[check]
+{san}, check.
+check. move your king.
+check with {san}. annoying, right?
+check. not scary.
+{san}. kings gotta move.
+check. keep up.
+
+[castle]
+{san}, castled. safe and boring.
+castling, nice, very responsible.
+king's tucked. ok.
+{san}. standard.
+castled. i usually forget to.
+{san}. now the real game starts.
+
+[promotion]
+{san}, new queen. that's a lot of queens.
+promotion. {san}.
+pawn made it. good for the pawn.
+{san}. queen time.
+ok, {san}. that changes things.
+promoted. here we go.
+
+[swing.up]
+huh, game flipped. ok.
+that swung hard. you're better now, i guess.
+wait, how am i worse.
+ok momentum's yours. for now.
+big swing. lock in, i guess.
+eval just jumped your way. weird.
+
+[swing.down]
+and it flips. thanks.
+that changed a lot. good for me.
+you were fine a second ago.
+big swing my way. let's close it out.
+momentum's mine now.
+eval dropped. rip.
+
+[end.user-won]
+gg. ok you got me. rematch?
+you won. i'll be honest, well played.
+gg wp. i'm queueing again.
+lost by {reason}. ok that's fair.
+you beat me. not bad at all.
+gg. i definitely was not trying. kidding, well played.
+fine, you won. one more.
+
+[end.bot-won]
+gg. that was quick.
+gg wp. you'll get me next time, maybe.
+won by {reason}. next.
+gg. good effort though.
+that's game. rematch?
+gg, close-ish.
+and that's that. gg.
+
+[end.draw]
+draw. ok, fair.
+draw by {reason}. sure.
+half a point. i'll take it, i guess.
+draw. neither of us could break through.
+gg, draw.
+draw. boring, but fine.
+peace. gg.
+
+[undo]
+undo? in blitz? brave.
+taking it back, huh.
+ok redo. i'll allow it.
+rewind. sure.
+takeback. fine, it's practice.
+undo. i'll still win.
+
+[idle]
+hello? clock's ticking. well, it isn't, but still.
+you thinking or making tea?
+i'd have moved ten times by now.
+take your time. i'll just wait. patiently. sort of.
+any day now.
+deep think, huh.

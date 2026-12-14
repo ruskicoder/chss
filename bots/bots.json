@@ -9,7 +9,34 @@
     "color": "#a9c23f",
     "avatar": "",
     "avatarEvil": "",
-    "credits": ""
+    "credits": "",
+    "talk": "every move",
+    "moods": { "evilAt": 15, "uneasyBelow": 40, "uneasyFromMove": 25 },
+    "fullStrengthAfterBlunder": true,
+    "forcing": {
+      "margin": 1.0,
+      "marginAfterBlunder": 0.3,
+      "winningFrom": 2.0,
+      "notLosingFrom": -0.5,
+      "depth": 12,
+      "lines": 5,
+      "think": [0.6, 1.8],
+      "weights": {
+        "check": 3,
+        "capture": 2,
+        "sacrifice": 3,
+        "rookSacrifice": 4,
+        "kingZone": 1,
+        "pawnStorm": 1,
+        "quietRetreat": -2,
+        "simplifyingTrade": -2,
+        "closerToKing": 1
+      }
+    },
+    "repertoire": "chess.txt",
+    "info": "Gambits and forcing moves: always the most violent move within a pawn of the best. One blunder and it plays at full strength until the game ends.",
+    "tag": "Gambits",
+    "extraLines": { "mateAt": 10, "winningAt": 30 }
   },
   {
     "id": "coach-rally",
@@ -20,7 +47,8 @@
     "rating": 1200,
     "color": "#f08a24",
     "avatar": "",
-    "credits": ""
+    "credits": "",
+    "talk": "1 in 3"
   },
   {
     "id": "flick",
@@ -31,7 +59,8 @@
     "rating": 2500,
     "color": "#3fc1e8",
     "avatar": "",
-    "credits": ""
+    "credits": "",
+    "talk": "1 in 3"
   },
   {
     "id": "captain-confetti",
@@ -42,7 +71,8 @@
     "rating": 900,
     "color": "#f06bb4",
     "avatar": "",
-    "credits": ""
+    "credits": "",
+    "talk": "1 in 3"
   },
   {
     "id": "old-bertram",
@@ -53,7 +83,8 @@
     "rating": 1700,
     "color": "#c9a273",
     "avatar": "",
-    "credits": ""
+    "credits": "",
+    "talk": "1 in 3"
   },
   {
     "id": "sensei-juniper",
@@ -64,7 +95,8 @@
     "rating": 1500,
     "color": "#a593e0",
     "avatar": "",
-    "credits": ""
+    "credits": "",
+    "talk": "1 in 3"
   },
   {
     "id": "park-bench-pat",
@@ -75,7 +107,8 @@
     "rating": 1900,
     "color": "#e6b422",
     "avatar": "",
-    "credits": ""
+    "credits": "",
+    "talk": "1 in 3"
   },
   {
     "id": "the-machine",
@@ -86,6 +119,7 @@
     "rating": 2600,
     "color": "#8fa3b5",
     "avatar": "",
-    "credits": ""
+    "credits": "",
+    "talk": "1 in 3"
   }
 ]

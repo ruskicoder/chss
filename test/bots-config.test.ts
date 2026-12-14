@@ -1,13 +1,12 @@
 // bots/bots.json: the config loader, its error messages, the generated picture sizes and the placeholder.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BotConfigError, checkBots, contrastRatio, parseBots, PANEL_BG } from '../scripts/bots-config.mts';
-import { AVATAR_SIZES, avatarWebp, botsPlugin, lineIds, loadBots, VIRTUAL_ID } from '../scripts/vite-bots-plugin.mts';
+import { AVATAR_SIZES, avatarWebp, botsPlugin, loadBots, VIRTUAL_ID } from '../scripts/vite-bots-plugin.mts';
 import { avatarView, creditsLine, imageHtml, initialOf, placeholderHtml } from '../src/persona/avatar';
-import { LINES } from '../src/persona/lines';
 import { DEFAULT_PERSONA_ID, PERSONAS } from '../src/persona/personas';
 import type { Persona } from '../src/persona/types';
 
@@ -26,6 +25,12 @@ const entry = (over: Record<string, unknown> = {}) => ({
   credits: '',
   ...over,
 });
+
+/** The smallest valid lines file: one phrase in each required section (and its evil version for a bot with moods). */
+export function minimalLines(moods: boolean): string {
+  const req = ['gameStart', 'user.any', 'bot.normal', 'end.user-won', 'end.bot-won', 'end.draw'];
+  return [...req, ...(moods ? req.map((s) => `evil ${s}`) : [])].map((s) => `[${s}]\nA phrase for ${s}.\n`).join('\n');
+}
 
 /** The problems listed for invalid data, or [] when it is valid. */
 function problems(data: unknown, opts: Parameters<typeof checkBots>[1] = {}): string[] {
@@ -54,9 +59,8 @@ describe('bots/bots.json, the real file', () => {
     expect(bots[0].id).toBe('chess');
   });
 
-  it('has a commentary bank for every id, and lineIds() reads the same ids as LINES', () => {
-    expect(lineIds(readFileSync(join(ROOT, 'src/persona/lines.ts'), 'utf8'))).toEqual(Object.keys(LINES));
-    for (const b of bots) expect(LINES[b.id]).toBeDefined();
+  it('has a lines file for every id', () => {
+    for (const b of bots) expect(existsSync(join(BOTS_DIR, 'lines', `${b.id}.txt`)), b.id).toBe(true);
   });
 
   it('has a credits field for every bot', () => {
@@ -68,7 +72,19 @@ describe('bots/bots.json, the real file', () => {
 describe('bots.json validation', () => {
   it('accepts a minimal valid list and fills the optional fields', () => {
     const [b] = checkBots([{ ...entry(), credits: undefined }]);
-    expect(b).toEqual({ ...entry(), avatarEvil: '', credits: '' });
+    expect(b).toEqual({
+      ...entry(),
+      avatarEvil: '',
+      credits: '',
+      talkEvery: 3,
+      moods: null,
+      fullStrengthAfterBlunder: false,
+      forcing: null,
+      repertoire: '',
+      info: '',
+      tag: '',
+      extraLines: { mateAt: 10, winningAt: 30 },
+    });
   });
 
   it('names the entry and field of a missing field', () => {
@@ -105,10 +121,11 @@ describe('bots.json validation', () => {
     expect(problems([entry(), entry({ name: 'Other' })])).toEqual(['entry 2 ("chess"), field "id": "chess" is already used by entry 1. Every id must be different.']);
   });
 
-  it('rejects an id with no commentary lines, telling the leader ids must not be renamed', () => {
-    expect(problems([entry({ id: 'chess-2' })], { knownIds: ['chess', 'flick'] })[0]).toMatch(
-      /^entry 1 \("chess-2"\), field "id": "chess-2" is not a known bot\. Ids are tied to code .* must never be renamed.*Known ids: chess, flick\.$/,
-    );
+  it('rejects an id with no lines file, naming the file to add', () => {
+    expect(problems([entry({ id: 'chess-2' })], { linesExist: (id) => id === 'chess' })).toEqual([
+      'entry 1 ("chess-2"): its lines file bots/lines/chess-2.txt is missing. Every bot needs one: copy another bot\'s file to bots/lines/chess-2.txt and change the phrases. (If you renamed the id, rename the lines file too; players\' saved choices use the old id.)',
+    ]);
+    expect(problems([entry({ id: 'any-new-bot' })], { linesExist: () => true })).toEqual([]);
   });
 
   it('rejects a picture file that is not there, in a folder, or of another type', () => {
@@ -119,15 +136,18 @@ describe('bots.json validation', () => {
     ]);
     expect(problems([entry({ avatar: '../chess.png' })])[0]).toMatch(/field "avatar": "..\/chess.png" must be just the file name inside bots\/avatars\//);
     expect(problems([entry({ avatar: 'chess.gif' })])[0]).toMatch(/field "avatar": "chess.gif" must be a PNG, JPG or WebP file/);
-    expect(problems([entry({ avatarEvil: 'evil.webp' })], { avatarExists: () => false })[0]).toMatch(/field "avatarEvil": file not found: bots\/avatars\/evil.webp/);
+    expect(problems([entry({ avatarEvil: 'evil.webp', moods: true })], { avatarExists: () => false })[0]).toMatch(/field "avatarEvil": file not found: bots\/avatars\/evil.webp/);
   });
 
-  it('allows avatarEvil only on chess', () => {
-    expect(problems([entry({ id: 'flick', avatarEvil: '' })])).toEqual(['entry 1 ("flick"), field "avatarEvil": only chess has an evil mood; remove this field.']);
+  it('allows avatarEvil only on a bot with moods', () => {
+    expect(problems([entry({ id: 'flick', avatarEvil: '' })])).toEqual([
+      'entry 1 ("flick"), field "avatarEvil": only a bot with moods has an evil mood. Add "moods" to this bot, or remove this field.',
+    ]);
+    expect(problems([entry({ id: 'flick', avatarEvil: '', moods: true })])).toEqual([]);
   });
 
   it('rejects unknown fields (for example a misspelt one), wrong types and empty text', () => {
-    expect(problems([entry({ colour: '#a9c23f' })])[0]).toMatch(/^entry 1 \("chess"\), field "colour": unknown field\. Allowed fields: id, name, title, bio, style, rating, color, avatar, avatarEvil, credits\.$/);
+    expect(problems([entry({ colour: '#a9c23f' })])[0]).toMatch(/^entry 1 \("chess"\), field "colour": unknown field\. Allowed fields: id, name, title, bio, style, rating, color, avatar, avatarEvil, credits, talk, moods, fullStrengthAfterBlunder, forcing, repertoire, info, tag, extraLines\.$/);
     expect(problems([entry({ name: '  ' })])).toEqual(['entry 1 ("chess"), field "name": must not be empty.']);
     expect(problems([entry({ name: 42 })])).toEqual(['entry 1 ("chess"), field "name": must be text in quotes, got 42.']);
     expect(problems([entry({ id: 'Chess Bot' })])[0]).toMatch(/field "id": "Chess Bot" must use only lower-case letters/);
@@ -229,7 +249,10 @@ describe('picture sizes made by the build', () => {
     mkdirSync(join(dir, 'avatars'), { recursive: true });
     writeFileSync(join(dir, 'avatars', 'calm.png'), await stripes());
     writeFileSync(join(dir, 'avatars', 'evil.jpg'), await sharp(await stripes()).jpeg().toBuffer());
-    writeFileSync(join(dir, 'bots.json'), JSON.stringify([entry({ avatar: 'calm.png', avatarEvil: 'evil.jpg' }), entry({ id: 'flick', name: 'Flick' })]));
+    writeFileSync(join(dir, 'bots.json'), JSON.stringify([entry({ avatar: 'calm.png', avatarEvil: 'evil.jpg', moods: true }), entry({ id: 'flick', name: 'Flick' })]));
+    mkdirSync(join(dir, 'lines'));
+    writeFileSync(join(dir, 'lines', 'chess.txt'), minimalLines(true));
+    writeFileSync(join(dir, 'lines', 'flick.txt'), minimalLines(false));
     const plugin = botsPlugin();
     (plugin.configResolved as (c: unknown) => void)({ root: tmp, base: '/chss/', command: 'build' });
     const emitted: { fileName: string; source: Buffer }[] = [];
@@ -242,7 +265,7 @@ describe('picture sizes made by the build', () => {
       'assets/bots/chess-evil-64', 'assets/bots/chess-evil-128', 'assets/bots/chess-evil-256',
     ]);
     for (const f of emitted) expect(f.fileName).not.toMatch(/calm|evil\.jpg|\.png/);
-    const bots = JSON.parse(code.slice(code.indexOf('export default ') + 15).replace(/;\s*$/, ''));
+    const bots = JSON.parse(code.slice(code.indexOf('export default ') + 15, code.indexOf(';\nexport const profiles')));
     expect(bots[0].avatar.src).toBe('/chss/' + emitted[1].fileName);
     expect(bots[0].avatar.srcset).toBe(emitted.slice(0, 3).map((f, i) => `/chss/${f.fileName} ${AVATAR_SIZES[i]}w`).join(', '));
     expect(bots[0].avatarEvil.src).toBe('/chss/' + emitted[4].fileName);

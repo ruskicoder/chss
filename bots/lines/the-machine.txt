@@ -1,0 +1,265 @@
+# What The Machine says during a game (bot id "the-machine"). Edit freely; see "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
+#   blank lines are ignored. [name] starts a section: the phrases under it are for that event.
+#   For each event the bot picks one phrase at random, never one of its last 10. It tries the most
+#   fitting section first, then more general ones ([user.blunder], then [user.mistake], then
+#   [user.any]); with no fitting section at all it stays quiet. How often it talks is set in
+#   bots/bots.json ("talk").
+#
+# PLACEHOLDERS (a phrase whose placeholder has no value for an event is skipped for that event)
+#   {san} the move, like Nf3     {opening} the opening name     {move} the move number
+#   {reason} how the game ended, like checkmate     {win} the player's chance to win, in percent
+#
+# SECTIONS (* = required)
+#   [gameStart]*  a new game        [undo]  the player took back a move
+#   [idle]  the player has been thinking for 30 seconds
+#   [user.any]*  any move of the player; by the coach's label: [user.book] [user.brilliant]
+#     [user.great] [user.best] [user.excellent] [user.good] [user.inaccuracy] [user.mistake]
+#     [user.blunder] [user.miss]
+#   [bot.normal]*  the bot's own move   [bot.strong] its brilliant or great move
+#     [bot.bad] its inaccuracy, mistake, blunder or miss
+#   [capture] [check] [castle] [promotion]  a move of that kind, by either side
+#   [swing.up] [swing.down]  the player's win chance rose or fell by 20 points or more
+#   [end.user-won]* [end.bot-won]* [end.draw]*  the game is over
+#
+# MOODS (only for a bot with "moods" in bots/bots.json): the mood, a space, then a section name.
+#   [uneasy user.any]  uneasy mood: tried before the normal [user.any].
+#   [evil user.any]    evil mood: only [evil ...] sections are used, so the evil versions of the
+#                      required sections are required too: [evil gameStart], [evil user.any] and so on.
+#
+# EXTRAS (any bot, every mood, tried before everything else)
+#   [extra.first-blunder]  the player's first blunder of the game
+#   [extra.blunder-again]  the player's later blunders
+#   [extra.passive]   the player's quiet move (no capture, check, castling or promotion), labelled
+#                     good, excellent or inaccuracy, or not labelled yet
+#   [extra.hesitation]  the player has been thinking for 30 seconds
+#   [extra.sacrifice]  the bot's own brilliant move   [extra.rook-sacrifice]  the same, with a rook
+#   [extra.mate]  the bot gives check, or the player's win chance is at or below "mateAt"
+#   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
+#                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
+#   [extra.draw]  the game is drawn
+
+[gameStart]
+INITIALIZING. GOOD LUCK, HUMAN.
+Game loaded. Probability of enjoyment: high.
+Systems online. Awaiting input.
+Hello. I have calculated this greeting.
+New game. Depth: maximum. Mercy: undefined.
+Board set. Let us compute.
+
+[user.any]
+{san}. Logged.
+Input received: {san}.
+Move {move}. Processing.
+{san}. Acceptable.
+Noted. Recalculating.
+{san}. Evaluation updated.
+{san}. Your win chance: {win} percent.
+
+[user.book]
+{san}. Book move. Database match.
+Opening identified: {opening}.
+{san}. Theory confirmed.
+Book. Zero deviation detected.
+{opening}. Loaded from memory.
+Known position. Continuing.
+{san}. In book. Efficient.
+
+[user.brilliant]
+{san}. BRILLIANT. Recalculating my respect.
+Sacrifice detected. Sacrifice is sound. Impressive.
+{san}. Unexpected. Error in my expectations, not in your move.
+BRILLIANT MOVE. Logging to long-term memory.
+{san}. Material down. Evaluation up. Fascinating.
+Alert: human brilliance detected.
+{san}. I would have played that too. Eventually.
+{san}. Elegant. Beep.
+Brilliant. Your win chance is now {win} percent.
+
+[user.great]
+{san}. Only move. Found.
+Critical move located. Well done.
+{san}. Correct under pressure.
+Great move. Second-best was far worse.
+{san}. Precision: high.
+Difficult position. Correct solution.
+
+[user.best]
+{san}. Matches my first choice.
+Best move. Agreement: 100 percent.
+{san}. Optimal.
+Correct.
+{san}. Engine approved.
+Best. No improvement found.
+
+[user.excellent]
+{san}. Near-optimal.
+Excellent. Loss: negligible.
+{san}. High accuracy.
+Strong move. Evaluation stable.
+{san}. Efficient.
+Excellent. Continue protocol.
+
+[user.good]
+{san}. Adequate.
+Good. Minor improvement available.
+{san}. Within tolerance.
+Satisfactory.
+{san}. Evaluation: slightly below optimal.
+Good. Not best.
+
+[user.inaccuracy]
+{san}. Inaccuracy. Small loss.
+Suboptimal. Margin reduced.
+{san}. Better move existed.
+Inaccuracy logged.
+{san}. Precision: declining.
+Minor error detected.
+
+[user.mistake]
+{san}. Mistake. Advantage transferred.
+Error. Evaluation shift: significant.
+{san}. Recommend reviewing this move.
+Mistake detected. Probability of my victory: rising.
+{san}. That was not the move.
+Warning: position deteriorating.
+Mistake. Your win chance is now {win} percent.
+
+[user.blunder]
+{san}. BLUNDER. Material unprotected.
+Blunder detected. Executing capture subroutine.
+{san}. Error magnitude: large.
+ALERT. Piece hanging. Thank you.
+{san}. This move has been flagged.
+Blunder. Do not worry. Humans are allowed errors.
+{san}. Position integrity: compromised.
+Blunder. Calculating punishment. Calculation complete.
+{san}. Win chance dropped to {win} percent.
+
+[user.miss]
+{san}. Missed win. Tactic was available.
+Opportunity not executed.
+{san}. Winning line ignored.
+Miss. Scan for forcing moves.
+Tactic detected. Tactic not played.
+{san}. Advantage not claimed. I am relieved. Beep.
+
+[bot.normal]
+{san}. Executed.
+Output: {san}.
+{san}. Calculated.
+{san}. Your turn, human.
+Move {move}: {san}.
+{san}. Nominal.
+{san}. Your win chance: {win} percent.
+
+[bot.strong]
+{san}. Strong.
+{san}. Advantage increasing.
+{san}. Resistance is inefficient.
+{san}. Sacrifice validated.
+{san}. Calculated to sufficient depth.
+{san}. Your move. Choose carefully.
+
+[bot.bad]
+{san}. Error in my output. Unusual.
+Malfunction. {san} was suboptimal.
+{san}. I have erred. Exploit it.
+Glitch detected. Opportunity available for you.
+{san}. Rebooting pride module.
+Error. Even engines have off days. Rarely.
+
+[capture]
+{san}. Material updated.
+Capture. Recounting pieces.
+{san}. Piece removed.
+Exchange processed.
+{san}. Material balance recalculated.
+Capture confirmed.
+
+[check]
+{san}. Check.
+Check. King must respond.
+{san}. King under attack.
+Check detected.
+{san}. Forcing sequence initiated.
+Check. Legal replies: limited.
+
+[castle]
+{san}. King safety: improved.
+Castling executed.
+{san}. Rook activated.
+King relocated. Shelter acquired.
+{san}. Standard procedure.
+Castled. Structure secure.
+
+[promotion]
+{san}. Promotion. Value: plus eight.
+Pawn upgraded.
+{san}. New queen online.
+Promotion complete. Recalculating.
+{san}. Material surge detected.
+Pawn has reached the final rank.
+
+[swing.up]
+Evaluation shift. You are now favored.
+Large swing detected. Advantage: human.
+Probability recalculated. Your odds improved sharply.
+Momentum transferred to you.
+Swing detected. Recommend calm conversion.
+Evaluation bar moved. Your direction.
+Win chance now {win} percent. Unexpected.
+
+[swing.down]
+Evaluation shift. Advantage: machine.
+Large swing detected. Your position: critical.
+Probability recalculated. Your odds declined sharply.
+Momentum transferred to me.
+Swing detected. Recommend resilient defense.
+Evaluation bar moved. My direction.
+Your win chance is now {win} percent.
+
+[end.user-won]
+Game over. You win. Updating records.
+Defeat registered. Respect protocol: engaged.
+You won by {reason}. Statistically remarkable.
+Human victory. Congratulations, sincerely.
+Loss accepted. Requesting rematch.
+Result: 1 point to you. Well computed.
+I have been defeated. Rebooting ego.
+
+[end.bot-won]
+Game over. Machine wins.
+Result: {reason}. Thank you for the data.
+Victory computed. Good effort, human.
+Game concluded. Recommend review of key moves.
+Win registered. Rematch available.
+Outcome as calculated. You played well regardless.
+End of game. Your improvement rate: positive.
+
+[end.draw]
+Draw. Equilibrium achieved.
+Result: draw by {reason}.
+Half point each. Balanced.
+Draw registered. Acceptable outcome.
+No winner. Symmetry is pleasing.
+Draw. Well defended.
+Game drawn. Logging result.
+
+[undo]
+Undo request processed.
+Rewinding. Timeline restored.
+Take-back accepted. Try again.
+Move deleted from memory. Mostly.
+Rollback complete.
+Undo. Recalculating from previous state.
+
+[idle]
+Waiting. Waiting. Still waiting.
+Input pending.
+Idle cycle detected. No pressure.
+I can wait 10 to the power of 100 cycles.
+Thinking is permitted. Take your time.
+Status: patient.

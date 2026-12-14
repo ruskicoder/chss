@@ -1,6 +1,7 @@
 // Reads and checks bots/bots.json, the one config file for every bot (see "Changing the bots"
-// in README.md). Used by the Vite plugin at dev and build time and by the tests. No Node imports:
-// the caller says which picture files exist.
+// in README.md): who each bot is, and how it behaves (the behaviour fields). Used by the Vite
+// plugin at dev and build time and by the tests. No Node imports: the caller says which files exist.
+import type { ExtraLineRules, ForcingRules, ForcingWeights, MoodRules } from '../src/persona/profile.ts';
 
 export const BOT_STYLES = ['human', 'balanced', 'speed', 'god'] as const;
 export type BotStyle = (typeof BOT_STYLES)[number];
@@ -16,7 +17,41 @@ export const LIMITS = { name: 30, title: 60, bio: 400, credits: 200 } as const;
 
 const REQUIRED = ['id', 'name', 'title', 'bio', 'style', 'rating', 'color', 'avatar'] as const;
 const OPTIONAL = ['avatarEvil', 'credits'] as const;
-const ALLOWED: readonly string[] = [...REQUIRED, ...OPTIONAL];
+/** Behaviour fields, all optional. */
+const BEHAVIOUR = ['talk', 'moods', 'fullStrengthAfterBlunder', 'forcing', 'repertoire', 'info', 'tag', 'extraLines'] as const;
+const ALLOWED: readonly string[] = [...REQUIRED, ...OPTIONAL, ...BEHAVIOUR];
+
+/** "talk": "every move", or "1 in N" for N from 2 to TALK_MAX. */
+export const TALK_MAX = 10;
+export const DEFAULT_TALK = '1 in 3';
+export const INFO_MAX = 300;
+export const TAG_MAX = 24;
+
+/** The values used for "moods": true, and for any number left out of "moods". */
+export const DEFAULT_MOODS: MoodRules = { evilAt: 15, uneasyBelow: 40, uneasyFromMove: 25 };
+
+/** The values used for "forcing": true, and for any number left out of "forcing" (scores in pawns, think in seconds). */
+export const DEFAULT_FORCING_FILE = {
+  margin: 1.0,
+  marginAfterBlunder: 0.3,
+  winningFrom: 2.0,
+  notLosingFrom: -0.5,
+  depth: 12,
+  lines: 5,
+  think: [0.6, 1.8] as [number, number],
+};
+export const DEFAULT_WEIGHTS: ForcingWeights = {
+  check: 3,
+  capture: 2,
+  sacrifice: 3,
+  rookSacrifice: 4,
+  kingZone: 1,
+  pawnStorm: 1,
+  quietRetreat: -2,
+  simplifyingTrade: -2,
+  closerToKing: 1,
+};
+export const DEFAULT_EXTRA_LINES: ExtraLineRules = { mateAt: 10, winningAt: 30 };
 
 /** One bot as written in bots.json, after checking. */
 export interface BotEntry {
@@ -30,19 +65,30 @@ export interface BotEntry {
   color: string;
   /** File name in bots/avatars/, or '' for no picture yet (the app shows a placeholder). */
   avatar: string;
-  /** chess only: file name of the evil-mood picture, or ''. */
+  /** Bots with moods only: file name of the evil-mood picture, or ''. */
   avatarEvil: string;
   /** Who drew the picture(s), shown in Settings > About. '' when there is no picture or no credit yet. */
   credits: string;
+  /** Speaks on 1 event in this many; 1 = every move. */
+  talkEvery: number;
+  moods: MoodRules | null;
+  fullStrengthAfterBlunder: boolean;
+  /** Scores in centipawns, think time in milliseconds. */
+  forcing: ForcingRules | null;
+  /** File name in bots/repertoire/, or ''. */
+  repertoire: string;
+  info: string;
+  tag: string;
+  extraLines: ExtraLineRules;
 }
 
 export interface BotCheckOptions {
   /** True when bots/avatars/<file> exists. Leave out to skip the file check. */
   avatarExists?: (file: string) => boolean;
-  /** Ids that have commentary lines in src/persona/lines.ts. Leave out to skip the check. */
-  knownIds?: readonly string[];
-  /** Ids allowed to have avatarEvil (chess). */
-  evilIds?: readonly string[];
+  /** True when bots/lines/<id>.txt exists. Leave out to skip the check. */
+  linesExist?: (id: string) => boolean;
+  /** True when bots/repertoire/<file> exists. Leave out to skip the check. */
+  repertoireExists?: (file: string) => boolean;
   /** File name used in messages. */
   file?: string;
 }
@@ -75,6 +121,9 @@ export function contrastRatio(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
+/** A "moods" value that is neither a boolean nor an object (already reported). */
+const toggleIsBad = (v: unknown) => typeof v !== 'boolean' && !(v && typeof v === 'object' && !Array.isArray(v));
+
 const show = (v: unknown) => (v === undefined ? 'nothing' : JSON.stringify(v));
 
 /** Parses and checks the text of bots.json. Throws BotConfigError listing every problem found. */
@@ -92,7 +141,6 @@ export function parseBots(text: string, opts: BotCheckOptions = {}): BotEntry[] 
 /** Checks parsed bots.json data. Throws BotConfigError listing every problem found. */
 export function checkBots(data: unknown, opts: BotCheckOptions = {}): BotEntry[] {
   const file = opts.file ?? 'bots/bots.json';
-  const evilIds = opts.evilIds ?? ['chess'];
   const problems: string[] = [];
   if (!Array.isArray(data)) throw new BotConfigError(file, ['it must be a list of bots: start with [ and end with ].']);
   if (data.length === 0) throw new BotConfigError(file, ['the list is empty: at least one bot is needed (the first one is the default).']);
@@ -133,8 +181,10 @@ export function checkBots(data: unknown, opts: BotCheckOptions = {}): BotEntry[]
     if (id && !/^[a-z][a-z0-9-]*$/.test(id)) bad('id', `"${id}" must use only lower-case letters, digits and hyphens, starting with a letter.`);
     if (id && seen.has(id)) bad('id', `"${id}" is already used by entry ${seen.get(id)}. Every id must be different.`);
     if (id && !seen.has(id)) seen.set(id, n);
-    if (id && opts.knownIds && !opts.knownIds.includes(id))
-      bad('id', `"${id}" is not a known bot. Ids are tied to code (commentary lines in src/persona/lines.ts), so they must never be renamed; a new bot needs a developer to add its lines first. Known ids: ${opts.knownIds.join(', ')}.`);
+    if (id && opts.linesExist && !opts.linesExist(id))
+      problems.push(
+        `${label}: its lines file bots/lines/${id}.txt is missing. Every bot needs one: copy another bot's file to bots/lines/${id}.txt and change the phrases. (If you renamed the id, rename the lines file too; players' saved choices use the old id.)`,
+      );
 
     const name = text('name', true);
     const title = text('title', true);
@@ -188,11 +238,138 @@ export function checkBots(data: unknown, opts: BotCheckOptions = {}): BotEntry[]
       return v;
     };
     const avatar = picture('avatar');
+
+    // Behaviour ---------------------------------------------------------------
+    const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+    /** A number field inside an object field, checked against a range. */
+    const num = (obj: Record<string, unknown>, path: string, key: string, dflt: number, min: number, max: number, whole = false): number => {
+      const v = obj[key];
+      if (v === undefined) return dflt;
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max || (whole && !Number.isInteger(v))) {
+        bad(`${path}.${key}`, `must be a ${whole ? 'whole ' : ''}number from ${min} to ${max} (no quotes), got ${show(v)}.`);
+        return dflt;
+      }
+      return v;
+    };
+    const onlyKeys = (obj: Record<string, unknown>, path: string, keys: readonly string[]) => {
+      for (const k of Object.keys(obj)) if (!keys.includes(k)) bad(`${path}.${k}`, `unknown field. Allowed fields in "${path}": ${keys.join(', ')}.`);
+    };
+    /** false/absent, true (all defaults) or an object; returns the object or null. */
+    const toggle = (field: string, what: string): Record<string, unknown> | null => {
+      const v = e[field];
+      if (v === undefined || v === false) return null;
+      if (v === true) return {};
+      if (isObject(v)) return v;
+      bad(field, `must be false (no ${what}), true (${what} with the default numbers) or { } with numbers, got ${show(v)}.`);
+      return null;
+    };
+
+    let talkEvery = 3;
+    if (e.talk !== undefined) {
+      const m = typeof e.talk === 'string' ? /^\s*1\s+in\s+(\d+)\s*$/i.exec(e.talk) : null;
+      if (typeof e.talk === 'string' && /^\s*every move\s*$/i.test(e.talk)) talkEvery = 1;
+      else if (m && +m[1] >= 2 && +m[1] <= TALK_MAX) talkEvery = +m[1];
+      else bad('talk', `must be "every move" or "1 in N" with N from 2 to ${TALK_MAX} (like "${DEFAULT_TALK}"), got ${show(e.talk)}.`);
+    }
+
+    let moods: MoodRules | null = null;
+    const mo = toggle('moods', 'moods');
+    if (mo) {
+      onlyKeys(mo, 'moods', Object.keys(DEFAULT_MOODS));
+      moods = {
+        evilAt: num(mo, 'moods', 'evilAt', DEFAULT_MOODS.evilAt, 0, 100),
+        uneasyBelow: num(mo, 'moods', 'uneasyBelow', DEFAULT_MOODS.uneasyBelow, 0, 100),
+        uneasyFromMove: num(mo, 'moods', 'uneasyFromMove', DEFAULT_MOODS.uneasyFromMove, 1, 1000, true),
+      };
+    }
+
+    let fullStrengthAfterBlunder = false;
+    if (e.fullStrengthAfterBlunder !== undefined) {
+      if (typeof e.fullStrengthAfterBlunder === 'boolean') fullStrengthAfterBlunder = e.fullStrengthAfterBlunder;
+      else bad('fullStrengthAfterBlunder', `must be true or false (no quotes), got ${show(e.fullStrengthAfterBlunder)}.`);
+    }
+
+    let forcing: ForcingRules | null = null;
+    const fo = toggle('forcing', 'forcing moves');
+    if (fo) {
+      const d = DEFAULT_FORCING_FILE;
+      onlyKeys(fo, 'forcing', [...Object.keys(d), 'weights']);
+      const cp = (key: keyof typeof d, min: number, max: number) => Math.round(num(fo, 'forcing', key, d[key] as number, min, max) * 100);
+      let think = d.think;
+      if (fo.think !== undefined) {
+        const t = fo.think;
+        if (Array.isArray(t) && t.length === 2 && t.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 10) && t[0] <= t[1]) think = [t[0], t[1]];
+        else bad('forcing.think', `must be [shortest, longest] in seconds, two numbers from 0 to 10 with the shortest first, like [0.6, 1.8], got ${show(t)}.`);
+      }
+      let weights = { ...DEFAULT_WEIGHTS };
+      if (fo.weights !== undefined) {
+        if (!isObject(fo.weights)) bad('forcing.weights', `must be { } with numbers, like { "check": 3 }, got ${show(fo.weights)}.`);
+        else {
+          const w = fo.weights;
+          onlyKeys(w, 'forcing.weights', Object.keys(DEFAULT_WEIGHTS));
+          weights = Object.fromEntries(
+            Object.entries(DEFAULT_WEIGHTS).map(([k, v]) => [k, num(w, 'forcing.weights', k, v, -100, 100, true)]),
+          ) as unknown as ForcingWeights;
+        }
+      }
+      forcing = {
+        margin: cp('margin', 0, 10),
+        marginAfterBlunder: cp('marginAfterBlunder', 0, 10),
+        winningFrom: cp('winningFrom', -100, 100),
+        notLosingFrom: cp('notLosingFrom', -100, 100),
+        depth: num(fo, 'forcing', 'depth', d.depth, 1, 30, true),
+        lines: num(fo, 'forcing', 'lines', d.lines, 1, 10, true),
+        thinkMs: [Math.round(think[0] * 1000), Math.round(think[1] * 1000)],
+        weights,
+      };
+    }
+
+    let repertoire = '';
+    if (e.repertoire !== undefined && e.repertoire !== '') {
+      const v = e.repertoire;
+      if (typeof v !== 'string') bad('repertoire', `must be a file name in quotes, or "" for none, got ${show(v)}.`);
+      else if (/[/\\]/.test(v) || v.startsWith('.')) bad('repertoire', `"${v}" must be just the file name inside bots/repertoire/, with no folder.`);
+      else if (!v.toLowerCase().endsWith('.txt')) bad('repertoire', `"${v}" must be a .txt file in bots/repertoire/.`);
+      else if (opts.repertoireExists && !opts.repertoireExists(v))
+        bad('repertoire', `file not found: bots/repertoire/${v}. Check the spelling and the upper and lower case letters.`);
+      else repertoire = v;
+    }
+
+    const plain = (field: 'info' | 'tag', max: number): string => {
+      const v = e[field];
+      if (v === undefined) return '';
+      if (typeof v !== 'string') {
+        bad(field, `must be text in quotes, or "" for none, got ${show(v)}.`);
+        return '';
+      }
+      if (v.length > max) bad(field, `is ${v.length} characters long; the most is ${max}.`);
+      return v.trim();
+    };
+    const info = plain('info', INFO_MAX);
+    const tag = plain('tag', TAG_MAX);
+
+    let extraLines = { ...DEFAULT_EXTRA_LINES };
+    if (e.extraLines !== undefined) {
+      if (!isObject(e.extraLines)) bad('extraLines', `must be { } with numbers, like { "mateAt": 10, "winningAt": 30 }, got ${show(e.extraLines)}.`);
+      else {
+        const x = e.extraLines;
+        onlyKeys(x, 'extraLines', Object.keys(DEFAULT_EXTRA_LINES));
+        extraLines = {
+          mateAt: num(x, 'extraLines', 'mateAt', DEFAULT_EXTRA_LINES.mateAt, 0, 100),
+          winningAt: num(x, 'extraLines', 'winningAt', DEFAULT_EXTRA_LINES.winningAt, 0, 100),
+        };
+      }
+    }
+
     let avatarEvil = '';
-    if (e.avatarEvil !== undefined && id && !evilIds.includes(id)) bad('avatarEvil', `only ${evilIds.join(', ')} has an evil mood; remove this field.`);
+    if (e.avatarEvil !== undefined && !moods && !(e.moods !== undefined && toggleIsBad(e.moods)))
+      bad('avatarEvil', `only a bot with moods has an evil mood. Add "moods" to this bot, or remove this field.`);
     else avatarEvil = picture('avatarEvil');
 
-    out.push({ id, name, title, bio, style, rating, color, avatar, avatarEvil, credits });
+    out.push({
+      id, name, title, bio, style, rating, color, avatar, avatarEvil, credits,
+      talkEvery, moods, fullStrengthAfterBlunder, forcing, repertoire, info, tag, extraLines,
+    });
   });
 
   if (problems.length) throw new BotConfigError(file, problems);

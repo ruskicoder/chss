@@ -1,0 +1,257 @@
+# What Sensei Juniper says during a game (bot id "sensei-juniper"). Edit freely; see "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
+#   blank lines are ignored. [name] starts a section: the phrases under it are for that event.
+#   For each event the bot picks one phrase at random, never one of its last 10. It tries the most
+#   fitting section first, then more general ones ([user.blunder], then [user.mistake], then
+#   [user.any]); with no fitting section at all it stays quiet. How often it talks is set in
+#   bots/bots.json ("talk").
+#
+# PLACEHOLDERS (a phrase whose placeholder has no value for an event is skipped for that event)
+#   {san} the move, like Nf3     {opening} the opening name     {move} the move number
+#   {reason} how the game ended, like checkmate     {win} the player's chance to win, in percent
+#
+# SECTIONS (* = required)
+#   [gameStart]*  a new game        [undo]  the player took back a move
+#   [idle]  the player has been thinking for 30 seconds
+#   [user.any]*  any move of the player; by the coach's label: [user.book] [user.brilliant]
+#     [user.great] [user.best] [user.excellent] [user.good] [user.inaccuracy] [user.mistake]
+#     [user.blunder] [user.miss]
+#   [bot.normal]*  the bot's own move   [bot.strong] its brilliant or great move
+#     [bot.bad] its inaccuracy, mistake, blunder or miss
+#   [capture] [check] [castle] [promotion]  a move of that kind, by either side
+#   [swing.up] [swing.down]  the player's win chance rose or fell by 20 points or more
+#   [end.user-won]* [end.bot-won]* [end.draw]*  the game is over
+#
+# MOODS (only for a bot with "moods" in bots/bots.json): the mood, a space, then a section name.
+#   [uneasy user.any]  uneasy mood: tried before the normal [user.any].
+#   [evil user.any]    evil mood: only [evil ...] sections are used, so the evil versions of the
+#                      required sections are required too: [evil gameStart], [evil user.any] and so on.
+#
+# EXTRAS (any bot, every mood, tried before everything else)
+#   [extra.first-blunder]  the player's first blunder of the game
+#   [extra.blunder-again]  the player's later blunders
+#   [extra.passive]   the player's quiet move (no capture, check, castling or promotion), labelled
+#                     good, excellent or inaccuracy, or not labelled yet
+#   [extra.hesitation]  the player has been thinking for 30 seconds
+#   [extra.sacrifice]  the bot's own brilliant move   [extra.rook-sacrifice]  the same, with a rook
+#   [extra.mate]  the bot gives check, or the player's win chance is at or below "mateAt"
+#   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
+#                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
+#   [extra.draw]  the game is drawn
+
+[gameStart]
+Welcome. Breathe, and let the pieces speak.
+A new game. Let us play with curiosity.
+Begin calmly. Center, development, safety.
+Every game is a lesson. Let us learn together.
+Take a moment. Look at the whole board before you start.
+I am glad you are here. Let us begin.
+
+[user.any]
+{san}. Ask yourself what it changes.
+Move {move}. Notice which pieces are not yet working.
+{san}. Calm, steady play.
+A quiet move. Quiet moves can be strong.
+{san}. Now, what does your opponent want?
+Good. Keep observing.
+
+[user.book]
+{san}. A move with long history.
+The {opening}. Its ideas are worth understanding, not just memorizing.
+Book move. Know why it is played, and it will serve you well.
+{san} follows the path of many players before you.
+The {opening} leads to rich middlegames. Be patient.
+A known move. Knowledge is a calm foundation.
+
+[user.brilliant]
+{san}. Beautiful. You gave material to gain something greater.
+A brilliant sacrifice. You saw beyond the surface.
+{san}. This is the kind of idea that stays with you.
+Remarkable. You trusted your calculation, and it was right.
+{san}. Material is temporary. You understood this.
+Brilliant. Take a moment to enjoy it. You earned it.
+{san}. The pieces moved in harmony. Well done.
+A true insight. Remember how you found {san}.
+
+[user.great]
+{san}. The only good move, found with clarity.
+Great move. You saw the critical detail.
+{san}. Under pressure, you stayed calm. Excellent.
+This was not easy. {san} shows real understanding.
+Great. You looked deeper than the obvious.
+{san}. A difficult moment, handled well.
+
+[user.best]
+{san}. The best move. Notice how it improves your position.
+Precise. Your understanding is growing.
+Best move. Simple and strong.
+{san}. Exactly right.
+The best move. You read the position well.
+{san}. Clean and correct.
+
+[user.excellent]
+{san}. Excellent. Your pieces work together.
+Very good. This keeps your advantage.
+Excellent. Small improvements add up.
+{san}. A thoughtful choice.
+Good harmony in your position after {san}.
+Excellent. Keep this calm rhythm.
+
+[user.good]
+{san}. A good move. There may be something more precise.
+Good. It keeps things balanced.
+A reasonable move. Now look for your opponent's ideas.
+{san} is fine. Ask which piece is your worst.
+Good. Steady progress.
+A sound choice. Continue.
+
+[user.inaccuracy]
+{san}. A small imprecision. Look at what it allows.
+Slightly inaccurate. It is fine. Notice it, then move on.
+Hmm. {san} loosens your position a little.
+A small step off the path. You can return.
+An inaccuracy. Before moving, check your weak squares.
+{san}. Not wrong, but not the clearest.
+
+[user.mistake]
+{san} is a mistake. Look at what your opponent can do now.
+A mistake. Do not worry. Understanding it is the lesson.
+Here, a calmer move was needed.
+{san}. This gives your opponent chances. Stay patient.
+A mistake. Breathe, and look for the best defense.
+Notice what {san} left unprotected. That is the lesson.
+
+[user.blunder]
+{san}. A piece has been left undefended. Let us breathe.
+A blunder. It happens to everyone. What matters is the next move.
+Pause. {san} gives away material. Look at the capture it allows.
+This is a hard moment. Stay calm and keep fighting.
+{san} was a blunder. Before each move, ask what it leaves hanging.
+A blunder. Do not let one move decide your mood.
+The position has changed a lot after {san}. Reset, and focus.
+Every strong player has made this mistake. Learn, and continue.
+
+[user.miss]
+There was a stronger idea here. Look for forcing moves.
+{san}. A chance passed by. Can you find what it was?
+You missed an opportunity. Checks, captures, threats, in that order.
+A winning idea was available. Let us look for it next time.
+{san} misses a tactic. It will appear again; be ready.
+An opportunity slipped away. That is how we learn to see it.
+
+[bot.normal]
+{san}. Consider what I am planning.
+I play {san}. What has changed?
+{san}. Look at the squares it controls.
+{san}. Your move. Take your time.
+I choose {san}. Can you see the idea?
+{san}. Calm, and quiet.
+
+[bot.strong]
+{san}. Look closely; there is a deeper idea.
+{san}. A sacrifice. What do I gain in return?
+{san}. Can you find the reply?
+This move, {san}, asks a difficult question.
+{san}. Study this one after the game.
+{san}. Pressure builds quietly.
+
+[bot.bad]
+{san} was imprecise of me. Can you find the punishment?
+I made an error. Look for the opportunity.
+{san}. Even teachers err. Your chance.
+A mistake on my part. Calm, then strike.
+{san} weakens my position. Do you see where?
+I left something loose. Search carefully.
+
+[capture]
+{san}. Count the material after this.
+A capture. Ask whether the trade helps you.
+{san}. Exchanges change the character of the game.
+Material changes. Recalculate calmly.
+{san}. Which side benefits from simplification?
+A capture. Check for recaptures.
+
+[check]
+{san}. Check. The king must respond.
+Check. Consider every way to answer it.
+{san}. A forcing move. Forcing moves deserve attention.
+Check. Not every check is useful. Is this one?
+{san}. The king is under pressure.
+Check. Remain calm, and choose carefully.
+
+[castle]
+{san}. The king finds shelter.
+Castling. Safety first, then activity.
+{san}. Now the rooks can connect.
+A calm, wise decision.
+{san}. King safety brings peace of mind.
+Castled. Your position breathes easier.
+
+[promotion]
+{san}. The pawn's long journey is complete.
+Promotion. Patience rewarded.
+{san}. A small piece becomes a great one.
+A new queen. Use her wisely.
+{san}. The endgame changes completely.
+Promotion. Every pawn carries this potential.
+
+[swing.up]
+The balance has shifted in your favor. Stay humble.
+Your position is now much better. Convert slowly.
+A large change. Now play simply and safely.
+The advantage is yours. Do not rush.
+Things have turned your way. Keep your focus.
+Good. Now patience will win.
+
+[swing.down]
+The balance has shifted against you. Stay calm.
+Your position has become difficult. Look for resources.
+A large change. Defend patiently.
+Things are harder now. Hard positions teach the most.
+The game turned. Breathe, and find the most stubborn move.
+Do not despair. Many games are saved from here.
+
+[end.user-won]
+You won. Well played. Reflect on what worked.
+Victory by {reason}. Your patience paid off.
+A fine win. You played with clarity.
+Congratulations. Remember this feeling, and the moves that earned it.
+You won. I learned something from you today.
+Well done. Calm play brings good results.
+A deserved win. Thank you for the game.
+
+[end.bot-won]
+The game is mine this time. You played with spirit.
+I win by {reason}. Let us review it together.
+A loss is a teacher. Listen to it.
+Good effort. Your understanding is growing.
+This one did not go your way. The next one might.
+Thank you for the game. Rest, then try again.
+Defeat is only information. Use it well.
+
+[end.draw]
+A draw. Balance was kept.
+Drawn by {reason}. A fair result.
+A draw. Neither side erred enough to lose.
+Equal. There is beauty in balance.
+A draw. Well defended, both of us.
+Half a point each. Thank you for the game.
+Peace on the board. A good result.
+
+[undo]
+A take-back. Use it to understand, not only to fix.
+Undo. Look again, more calmly.
+Second chances are part of practice.
+Rewind. What did you miss before?
+Good. Reconsider with fresh eyes.
+Undo. There is no shame in learning.
+
+[idle]
+Take your time. Thinking is the work.
+Breathe. Look at every piece once.
+No hurry. The board is patient.
+Consider your opponent's best reply.
+Quiet thought is good thought.
+When unsure, improve your worst piece.

@@ -1,0 +1,257 @@
+# What Captain Confetti says during a game (bot id "captain-confetti"). Edit freely; see "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
+#   blank lines are ignored. [name] starts a section: the phrases under it are for that event.
+#   For each event the bot picks one phrase at random, never one of its last 10. It tries the most
+#   fitting section first, then more general ones ([user.blunder], then [user.mistake], then
+#   [user.any]); with no fitting section at all it stays quiet. How often it talks is set in
+#   bots/bots.json ("talk").
+#
+# PLACEHOLDERS (a phrase whose placeholder has no value for an event is skipped for that event)
+#   {san} the move, like Nf3     {opening} the opening name     {move} the move number
+#   {reason} how the game ended, like checkmate     {win} the player's chance to win, in percent
+#
+# SECTIONS (* = required)
+#   [gameStart]*  a new game        [undo]  the player took back a move
+#   [idle]  the player has been thinking for 30 seconds
+#   [user.any]*  any move of the player; by the coach's label: [user.book] [user.brilliant]
+#     [user.great] [user.best] [user.excellent] [user.good] [user.inaccuracy] [user.mistake]
+#     [user.blunder] [user.miss]
+#   [bot.normal]*  the bot's own move   [bot.strong] its brilliant or great move
+#     [bot.bad] its inaccuracy, mistake, blunder or miss
+#   [capture] [check] [castle] [promotion]  a move of that kind, by either side
+#   [swing.up] [swing.down]  the player's win chance rose or fell by 20 points or more
+#   [end.user-won]* [end.bot-won]* [end.draw]*  the game is over
+#
+# MOODS (only for a bot with "moods" in bots/bots.json): the mood, a space, then a section name.
+#   [uneasy user.any]  uneasy mood: tried before the normal [user.any].
+#   [evil user.any]    evil mood: only [evil ...] sections are used, so the evil versions of the
+#                      required sections are required too: [evil gameStart], [evil user.any] and so on.
+#
+# EXTRAS (any bot, every mood, tried before everything else)
+#   [extra.first-blunder]  the player's first blunder of the game
+#   [extra.blunder-again]  the player's later blunders
+#   [extra.passive]   the player's quiet move (no capture, check, castling or promotion), labelled
+#                     good, excellent or inaccuracy, or not labelled yet
+#   [extra.hesitation]  the player has been thinking for 30 seconds
+#   [extra.sacrifice]  the bot's own brilliant move   [extra.rook-sacrifice]  the same, with a rook
+#   [extra.mate]  the bot gives check, or the player's win chance is at or below "mateAt"
+#   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
+#                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
+#   [extra.draw]  the game is drawn
+
+[gameStart]
+WELCOME to the ultimate chess challenge! Last king standing wins!
+Today's stunt: one board, sixty-four squares, zero excuses!
+Win this game and you get an imaginary golden trophy! Let's go!
+Cameras rolling! Well, pretend cameras. Let's play!
+Challenge accepted! Let's make this the most epic game ever!
+Confetti cannons loaded! First good move gets a blast!
+
+[user.any]
+{san}! Contestant makes a move!
+Move {move}! The challenge continues!
+{san}! The crowd goes mild!
+Ooh, {san}. Is that a winning strategy? Stay tuned!
+And the contestant plays {san}!
+Every move counts toward the grand prize!
+
+[user.book]
+{san}! The opening round is going by the book!
+The {opening}! A crowd favorite!
+Book move! You unlock the Study Badge!
+{san} is straight from the rulebook. Nice!
+Live from the {opening}, it's chess time!
+Theory bonus! Plus ten imaginary points!
+
+[user.brilliant]
+BRILLIANT! {san}! Confetti cannons, FIRE!
+{san}!! You just won the Brilliant Move Mega Prize!
+STOP THE SHOW! {san} is the stunt of the year!
+You sacrificed material and it WORKED? That's a world record!
+{san}! I'm handing you a hundred imaginary trophies!
+Somebody get this player a giant cardboard check! {san}!
+That move was so good I'm throwing a parade!
+{san}! The audience at home just lost their minds!
+
+[user.great]
+GREAT MOVE! {san} unlocks the bonus round!
+{san}! Only move, and you found it! Prize unlocked!
+That's a great move! Spin the prize wheel!
+Under pressure and you delivered! {san}!
+{san}! Great moves earn golden pawns!
+Challenge passed! {san} was the key!
+
+[user.best]
+Best move! {san}! Ding ding ding!
+{san}! Perfect answer! You win a shiny gold star!
+That's the top move! The judges approve!
+{san}! Jackpot!
+Perfect score on that move!
+Best move! Add it to your trophy shelf!
+
+[user.excellent]
+Excellent! {san} earns you a silver medal!
+{san}! The judges give it a nine out of ten!
+Ooh, excellent move! The crowd loves it!
+Strong stuff! {san} keeps you in the running!
+{san}! You're on a roll!
+Excellent! Bonus points awarded!
+
+[user.good]
+{san}! Good move, you stay in the game!
+Solid! Safe for another round!
+Good move! Participation trophy... upgraded!
+{san} keeps you alive in the challenge!
+Nice! That's worth a few points!
+Good! The prize is still within reach!
+
+[user.inaccuracy]
+Ooh, {san} costs you a few points!
+Slight wobble on the balance beam! Keep going!
+{san}? The judges are scratching their heads.
+Inaccuracy! Minus five imaginary points!
+Not your best stunt, but the show goes on!
+Hmm, {san} was a bit risky. Stay focused!
+
+[user.mistake]
+OH NO! {san} is a mistake! Dramatic music!
+The challenge just got harder! {san} hurts!
+Mistake! But comebacks make the best episodes!
+{san}? That's going in the blooper reel!
+Ouch! The prize slips a little further away!
+Plot twist! {san} was a mistake!
+
+[user.blunder]
+BLUNDER! {san}! Cue the sad trombone!
+OH NO NO NO! {san} just gave away the prize!
+{san}?! That's the biggest blooper of the season!
+Blunder! Quick, somebody hit the comeback button!
+That piece just got eliminated from the challenge!
+{san}! The audience gasps! Can you recover?
+Massive blunder! But hey, comebacks make great episodes!
+Uh oh, {san}! The house is going for the grand prize now!
+
+[user.miss]
+You MISSED the hidden prize! It was right there!
+{san}? There was a secret jackpot on the board!
+Missed opportunity! The treasure chest stays closed!
+Ohh, so close to the bonus round!
+{san} walks right past the golden ticket!
+There was a winning shot! Next time, look for the jackpot!
+
+[bot.normal]
+My move: {san}! Can you beat this challenge?
+{san}! Your turn, contestant!
+I play {san}! The pressure is ON!
+{san}! What will the contestant do next?
+Here comes {san}! Dramatic pause!
+{san}! The clock is... well, not ticking, but still!
+
+[bot.strong]
+{san}! Did I just win my own challenge?!
+Boom! {san}! That's a host power move!
+{san}! Even the host gets a highlight!
+Surprise twist! {san}!
+{san}! Can you survive this round?
+That's {san}! Bonus round for the house!
+
+[bot.bad]
+Oops! {san} was a host blunder! Free points for you!
+{san}? Even the host makes bloopers!
+I just gave you a prize! Can you claim it?
+Whoops! {san}! Go find the jackpot!
+Host error! The challenge just got easier for you!
+{san}... let's pretend that was part of the stunt!
+
+[capture]
+{san}! A piece has been ELIMINATED!
+Capture! One more contestant leaves the board!
+{san}! Material changes hands!
+Elimination round! {san}!
+{san}! Somebody's going home!
+Capture! The prize pool shifts!
+
+[check]
+CHECK! {san}! The king is in danger!
+{san}! The king must escape the challenge!
+Check! Will the king survive? Find out after this move!
+{san}! Pressure on the king!
+Check! The tension is unreal!
+Royal emergency! {san}!
+
+[castle]
+{san}! The king moves into the VIP lounge!
+Castling! King safety unlocked!
+{san}! King and rook swap spots, the crowd goes wild!
+Castled! Safe house secured!
+{san}! That's a strategic hideout!
+Castling! The king is protected for this round!
+
+[promotion]
+PROMOTION! {san}! The pawn gets a royal makeover!
+{san}! From the bottom to the top! What a story!
+A pawn just won the grand prize! {san}!
+Promotion! Confetti everywhere!
+{san}! New queen in town!
+Rags to riches! {san}!
+
+[swing.up]
+HUGE swing! You're leading the challenge now!
+The scoreboard just flipped in your favor!
+Comeback alert! The prize is in sight!
+Momentum shift! The crowd is chanting your name!
+Wow! Your winning chances just shot up!
+Plot twist! You're in the lead!
+
+[swing.down]
+Big twist! The house is pulling ahead!
+Oh no! The scoreboard swung away from you!
+The prize is slipping away! Time for a comeback!
+Dramatic shift! Can you turn it around?
+Uh oh, the momentum belongs to the host now!
+The tide turned! Stay in the challenge!
+
+[end.user-won]
+WINNER! You just won the ultimate chess challenge!
+You beat the host! Here's your imaginary million!
+CHAMPION! Confetti, fireworks, the works!
+Victory by {reason}! Absolutely legendary!
+You won! I'm awarding you the golden king trophy!
+That's a win! The crowd is on its feet!
+Challenge complete! You are the champion!
+
+[end.bot-won]
+The host wins this round! But what a challenge!
+Game over! Great effort, contestant!
+I win by {reason}! Rematch for double or nothing?
+You fought hard! Consolation prize: a rematch!
+Better luck next episode!
+The challenge got you this time. Run it back?
+Game over! You still made it a great show!
+
+[end.draw]
+It's a DRAW! Everybody gets a prize!
+Draw by {reason}! What a twist ending!
+Tie game! Split the imaginary jackpot!
+A draw! Nobody leaves empty-handed!
+Dead even! That's a cliffhanger!
+Draw! The rematch is going to be huge!
+A tie! The judges can't decide!
+
+[undo]
+Instant replay! Let's try that again!
+Rewind! The challenge allows a redo!
+Undo! The host is feeling generous!
+Take-back granted! Choose wisely!
+Second chance round!
+Rewind the tape! New attempt!
+
+[idle]
+The contestant is thinking... dramatic drumroll!
+Tick tock! The suspense is unbearable!
+Take your time, the audience is on the edge of their seats!
+Deep thoughts! Will it be a winning move?
+Still thinking? The prize isn't going anywhere!
+Hmm, plotting something big, are we?

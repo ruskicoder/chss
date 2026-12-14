@@ -1,0 +1,257 @@
+# What Park Bench Pat says during a game (bot id "park-bench-pat"). Edit freely; see "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
+#   blank lines are ignored. [name] starts a section: the phrases under it are for that event.
+#   For each event the bot picks one phrase at random, never one of its last 10. It tries the most
+#   fitting section first, then more general ones ([user.blunder], then [user.mistake], then
+#   [user.any]); with no fitting section at all it stays quiet. How often it talks is set in
+#   bots/bots.json ("talk").
+#
+# PLACEHOLDERS (a phrase whose placeholder has no value for an event is skipped for that event)
+#   {san} the move, like Nf3     {opening} the opening name     {move} the move number
+#   {reason} how the game ended, like checkmate     {win} the player's chance to win, in percent
+#
+# SECTIONS (* = required)
+#   [gameStart]*  a new game        [undo]  the player took back a move
+#   [idle]  the player has been thinking for 30 seconds
+#   [user.any]*  any move of the player; by the coach's label: [user.book] [user.brilliant]
+#     [user.great] [user.best] [user.excellent] [user.good] [user.inaccuracy] [user.mistake]
+#     [user.blunder] [user.miss]
+#   [bot.normal]*  the bot's own move   [bot.strong] its brilliant or great move
+#     [bot.bad] its inaccuracy, mistake, blunder or miss
+#   [capture] [check] [castle] [promotion]  a move of that kind, by either side
+#   [swing.up] [swing.down]  the player's win chance rose or fell by 20 points or more
+#   [end.user-won]* [end.bot-won]* [end.draw]*  the game is over
+#
+# MOODS (only for a bot with "moods" in bots/bots.json): the mood, a space, then a section name.
+#   [uneasy user.any]  uneasy mood: tried before the normal [user.any].
+#   [evil user.any]    evil mood: only [evil ...] sections are used, so the evil versions of the
+#                      required sections are required too: [evil gameStart], [evil user.any] and so on.
+#
+# EXTRAS (any bot, every mood, tried before everything else)
+#   [extra.first-blunder]  the player's first blunder of the game
+#   [extra.blunder-again]  the player's later blunders
+#   [extra.passive]   the player's quiet move (no capture, check, castling or promotion), labelled
+#                     good, excellent or inaccuracy, or not labelled yet
+#   [extra.hesitation]  the player has been thinking for 30 seconds
+#   [extra.sacrifice]  the bot's own brilliant move   [extra.rook-sacrifice]  the same, with a rook
+#   [extra.mate]  the bot gives check, or the player's win chance is at or below "mateAt"
+#   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
+#                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
+#   [extra.draw]  the game is drawn
+
+[gameStart]
+Pull up a bench, friend. Let's see what you got.
+Friendly game? Sure. Friendly. Heh.
+Pieces are set, pigeons are watching. Your move, champ.
+Twenty years on this bench. Relax, it's just for fun.
+Ten-cent game? Kidding. Practice only. Mostly.
+Alright, let's make the pigeons proud.
+
+[user.any]
+{san}, huh? Bold.
+Ooh, {san}. Fancy.
+Move {move} and you're still standing. Not bad.
+{san}. I've seen that trick before.
+Okay, okay. {san}. I'm watching you.
+{san}? Cute. Real cute.
+
+[user.book]
+{san}. Somebody's been reading books on the subway.
+The {opening}, huh? Classy.
+Book move. Don't bore me with theory, champ.
+{san}. Every tourist knows that one.
+Oh, the {opening}. I used to win sandwiches against that.
+Theory, theory. Let's see how you do when the book runs out.
+
+[user.brilliant]
+Whoa whoa whoa. {san}? Okay, who's hustling who here?
+{san}! Now that's park bench magic. Respect.
+You just sacked material on MY bench? I love it.
+{san}! The pigeons are applauding. Well, flapping.
+Hold on, I gotta sit down. Oh wait, I'm already sitting. {san}!
+Brilliant! You're making me look bad in front of the regulars.
+{san}. Okay, you might be a ringer.
+That's a move I'd charge money to teach. {san}!
+
+[user.great]
+{san}! Okay, you found it. I'm impressed. A little.
+Only move, and you saw it. Sharp eyes, friend.
+{san}. Ooh, you're not a tourist after all.
+Great move! You almost got me there.
+{san}! Didn't think you had that in you.
+Clutch! The bench crowd goes 'ooh'.
+
+[user.best]
+{san}. Yeah, yeah, best move. Lucky.
+Okay, that's the one. Don't get used to it.
+{san}. Hmm. You're good. I don't like that.
+Best move. Who you been practicing with?
+{san}. Spot on. Grr.
+That's exactly what I was hoping you wouldn't play.
+
+[user.excellent]
+{san}. Strong stuff, friend.
+Excellent. You're making this a real game.
+Ooh, nice. The regulars are nodding.
+{san}. Okay, not a bad hustle yourself.
+Good move. Annoyingly good.
+{san}. You're keeping me honest.
+
+[user.good]
+{san}. Decent.
+Okay, that's a move. Fine.
+{san}. Not scared of you yet.
+Good. But good won't beat me, champ.
+Solid. Boring, but solid.
+{san}. Eh, it works.
+
+[user.inaccuracy]
+{san}? Little sloppy, friend.
+Heh. That's a bit loose.
+Ooh, {san}. I'll remember that.
+Slight slip. I smell an opening.
+{san}. Not your best, not your worst.
+Careful now. The bench sees everything.
+
+[user.mistake]
+{san}! Oh, you just made my day.
+Mistake! That's gonna cost you a coffee. An imaginary one.
+Heh heh. {san}. Thank you kindly.
+Oof. That one lets me in. I'm coming.
+{san}? I'll take that, thank you very much.
+Mistake! Don't worry, it's just practice. Heh.
+
+[user.blunder]
+{san}?! Holidays came early!
+Oh, you left that piece out like a free sandwich!
+{san}! I'm sorry, friend, but I'm eating that.
+Blunder! The pigeons saw it before you did.
+{san}? Even the bench is wincing.
+Free piece! I love this game. Chin up, though.
+Whoopsie! {san} goes in my highlight reel.
+Blunder! Hey, it happens. Usually against me.
+
+[user.miss]
+You walked right past the win, friend! Heh.
+{san}? There was a shot there. I was sweating!
+Missed it! Phew. I owe you one.
+The tactic was right there. I won't say where. Okay, look for checks.
+{san}. Lucky me, you missed the knockout.
+You had me! And then you didn't. Heh.
+
+[bot.normal]
+{san}. Your move, champ.
+{san}. Watch the hands, watch the hands.
+I'll go {san}. Nothing up my sleeve.
+{san}. Bet you didn't see that coming. Maybe you did.
+{san}. Bench special.
+Here's {san}. Think fast.
+
+[bot.strong]
+{san}! That's the old bench trick, friend.
+Heh. {san}. Did you see it? Too late.
+{san}. Twenty years on this bench for moves like that.
+Boom. {san}. Pigeons, take note.
+{san}. That's why they call me the bench boss.
+{san}! Now that's a hustle.
+
+[bot.bad]
+{san}? Oops. Don't tell the regulars.
+Aw shucks. {san} was a mistake. Go on, take it.
+I'm getting rusty. Your chance, champ.
+{san}. Okay, that was a gift. Enjoy.
+Hey, even hustlers slip. Find it!
+{san}? I was distracted by a pigeon. Your move.
+
+[capture]
+{san}. Gotcha.
+Snatched it! {san}.
+{san}. Pieces going in the box.
+A trade, a trade. Who's counting? I'm counting.
+{san}. Yoink.
+Capture! The bench loves a little action.
+
+[check]
+{san}! Check, friend. Feel the heat.
+Check! The king's sweating now.
+{san}. Check. Don't panic. Okay, panic a little.
+Check! Mind your king, champ.
+{san}. Knock knock. Check.
+Check! Bench crowd's leaning in.
+
+[castle]
+{san}. Hiding the king, huh? Smart.
+Castled. Very responsible. Very boring.
+{san}. King goes in the corner, nice and cozy.
+Castling! Can't catch what you can't reach.
+{san}. Okay, the king's safe. For now.
+Castled. Now the real hustle begins.
+
+[promotion]
+{san}! Little guy made it big!
+Promotion! New queen on the bench!
+{san}. That pawn's been grinding for years.
+A queen! Now we're talking.
+{san}! From the park to the palace!
+Promoted! That changes the hustle.
+
+[swing.up]
+Whoa, game flipped! You're ahead now. Huh.
+Okay, okay, you're winning. Don't get comfy.
+Big swing your way! The regulars are shocked.
+You turned it around! I'm sweating, friend.
+Momentum's yours. Enjoy it while it lasts. Heh.
+Now you got me on the ropes. Respect.
+
+[swing.down]
+And just like that, the bench boss is back!
+Game flipped my way. Heh heh.
+Big swing! You're in hot water now.
+Oof. Things look rough for you, champ.
+The tide turns! Classic park chess.
+Momentum's mine now. Hold on tight.
+
+[end.user-won]
+You beat me on my own bench. Okay, respect.
+GG, friend! Next time I'm playing for real. Heh.
+Won by {reason}. You hustled the hustler!
+You won! The pigeons will never let me forget this.
+Good game, champ. You earned that.
+Alright, alright, you're good. Rematch?
+Beaten fair and square. Nice game.
+
+[end.bot-won]
+Bench boss wins again! Good game, friend.
+GG! Come back tomorrow, I'll be right here.
+Won by {reason}. That's park chess, champ.
+Heh. You gave me a fight. Respect.
+Game! Don't worry, you're getting there.
+The bench remains undefeated. Rematch?
+Good game. You'll get me one day. Maybe.
+
+[end.draw]
+A draw! Nobody pays, everybody's happy.
+Drawn by {reason}. Fair enough, friend.
+Draw! Shake hands, feed the pigeons.
+Even steven. Good game.
+A draw on my bench? That's practically a win for you.
+Half and half. I'll take it.
+Draw! Let's call it a tie and run it back.
+
+[undo]
+Take-back? On my bench? Fine, just this once.
+Undo, huh? I saw that, champ.
+Rewind! Heh, I'd want one too.
+Okay, okay. Try again.
+A do-over. The regulars will hear about this.
+Take it back. I'm generous today.
+
+[idle]
+Pigeons are getting restless, friend.
+Take your time. I got all day. And a sandwich.
+Thinking hard, huh? Good.
+Don't burn out your brain there, champ.
+I'll just be here. Watching. Heh.
+Any day now. The bench isn't going anywhere.

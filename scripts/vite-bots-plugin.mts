@@ -1,8 +1,10 @@
-// Turns bots/ (bots.json and the original pictures in bots/avatars/) into the module
-// 'virtual:chss-bots' that src/persona/personas.ts reads.
+// Turns bots/ into the module 'virtual:chss-bots' that src/persona/personas.ts reads:
+// bots.json (who each bot is and how it behaves), the lines in bots/lines/<id>.txt, the opening
+// repertoires in bots/repertoire/ and the original pictures in bots/avatars/.
 //
-// - Checks bots.json with scripts/bots-config.mts; a problem stops the build (and shows the
-//   error overlay in dev) with a message naming the entry and field.
+// - Checks every file (scripts/bots-config.mts, bot-lines.mts, bot-repertoire.mts); a problem
+//   stops the build (and shows the error overlay in dev) with a message naming the file, the
+//   entry and field or the line number, and the problem.
 // - For each picture: centre square crop, then WebP at every size in AVATAR_SIZES. In a build the
 //   files go to dist/assets/bots/ (the originals are never copied); in dev they are made on
 //   request and served from memory.
@@ -12,6 +14,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import sharp, { type Metadata } from 'sharp';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
+import type { BotProfile } from '../src/persona/profile.ts';
+import { parseLines } from './bot-lines.mts';
+import { parseRepertoire } from './bot-repertoire.mts';
 import { BotConfigError, parseBots, type BotEntry } from './bots-config.mts';
 
 export const VIRTUAL_ID = 'virtual:chss-bots';
@@ -39,25 +44,78 @@ export async function avatarWebp(original: Buffer, size: number): Promise<Buffer
 
 const short = (b: Buffer | string) => createHash('sha256').update(b).digest('hex').slice(0, 10);
 
-/**
- * The ids that have commentary lines: the keys of `LINES` in src/persona/lines.ts, read from its
- * text (importing the .ts file into the Vite config is not supported). test/bots-config.test.ts
- * checks this against the real object.
- */
-export function lineIds(linesTs: string): string[] {
-  const block = /export const LINES\b[^=]*=\s*\{([^}]*)\}/.exec(linesTs)?.[1] ?? '';
-  return [...block.matchAll(/^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))\s*[:,]/gm)].map((m) => m[1] ?? m[2] ?? m[3]);
+/** Problems in several bot files at once. The message holds each file's message in turn. */
+export class BotFilesError extends Error {
+  constructor(readonly errors: BotConfigError[]) {
+    super(errors.map((e) => e.message).join('\n\n'));
+    this.name = 'BotFilesError';
+  }
 }
 
 /** Reads and checks bots/bots.json in `dir`. Throws BotConfigError. */
-export function loadBots(dir: string, linesFile = resolve(dir, '..', 'src', 'persona', 'lines.ts')): BotEntry[] {
+export function loadBots(dir: string): BotEntry[] {
   const file = join(dir, 'bots.json');
   if (!existsSync(file)) throw new BotConfigError('bots/bots.json', ['the file is missing. It must exist at the repository root, in bots/bots.json.']);
   return parseBots(readFileSync(file, 'utf8'), {
     avatarExists: (f) => existsSync(join(dir, 'avatars', f)),
-    knownIds: existsSync(linesFile) ? lineIds(readFileSync(linesFile, 'utf8')) : undefined,
-    evilIds: ['chess'],
+    linesExist: (id) => existsSync(join(dir, 'lines', `${id}.txt`)),
+    repertoireExists: (f) => existsSync(join(dir, 'repertoire', f)),
   });
+}
+
+export interface LoadedBots {
+  bots: BotEntry[];
+  profiles: BotProfile[];
+  /** Every file read, for the dev server's watcher. */
+  files: string[];
+}
+
+/**
+ * Reads and checks everything in bots/ (`dir`): bots.json, each bot's lines file and repertoire.
+ * Throws BotConfigError, or BotFilesError when more than one file has problems.
+ */
+export function loadBotFiles(dir: string): LoadedBots {
+  const bots = loadBots(dir);
+  const errors: BotConfigError[] = [];
+  const files = [join(dir, 'bots.json')];
+  const profiles: BotProfile[] = [];
+  for (const b of bots) {
+    const linesFile = join(dir, 'lines', `${b.id}.txt`);
+    files.push(linesFile);
+    let lines: BotProfile['lines'] = { base: {}, uneasy: {}, evil: {}, extra: {} };
+    try {
+      lines = parseLines(readFileSync(linesFile, 'utf8'), { file: `bots/lines/${b.id}.txt`, id: b.id, moods: !!b.moods });
+    } catch (e) {
+      if (!(e instanceof BotConfigError)) throw e;
+      errors.push(e);
+    }
+    let repertoire: BotProfile['repertoire'] = [];
+    if (b.repertoire) {
+      const repFile = join(dir, 'repertoire', b.repertoire);
+      files.push(repFile);
+      try {
+        repertoire = parseRepertoire(readFileSync(repFile, 'utf8'), `bots/repertoire/${b.repertoire}`);
+      } catch (e) {
+        if (!(e instanceof BotConfigError)) throw e;
+        errors.push(e);
+      }
+    }
+    profiles.push({
+      id: b.id,
+      talkEvery: b.talkEvery,
+      moods: b.moods,
+      fullStrengthAfterBlunder: b.fullStrengthAfterBlunder,
+      forcing: b.forcing,
+      repertoire,
+      info: b.info,
+      tag: b.tag,
+      extraLines: b.extraLines,
+      lines,
+    });
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length) throw new BotFilesError(errors);
+  return { bots, profiles, files };
 }
 
 export function botsPlugin(): Plugin {
@@ -81,13 +139,15 @@ export function botsPlugin(): Plugin {
     async load(id) {
       if (id !== RESOLVED_ID) return null;
       this.addWatchFile(join(dir, 'bots.json'));
-      let bots: BotEntry[];
+      let loaded: LoadedBots;
       try {
-        bots = loadBots(dir);
+        loaded = loadBotFiles(dir);
       } catch (e) {
-        if (e instanceof BotConfigError) this.error(e.message);
+        if (e instanceof BotConfigError || e instanceof BotFilesError) this.error(e.message);
         throw e;
       }
+      for (const f of loaded.files) this.addWatchFile(f);
+      const { bots, profiles } = loaded;
       const build = config.command === 'build';
       const base = config.base.endsWith('/') ? config.base : config.base + '/';
 
@@ -128,10 +188,14 @@ export function botsPlugin(): Plugin {
 
       const out = [];
       for (const b of bots) {
-        const { avatar, avatarEvil, ...rest } = b;
-        out.push({ ...rest, avatar: await image(b, avatar, ''), avatarEvil: await image(b, avatarEvil, 'evil') });
+        const { id, name, title, bio, style, rating, color, credits } = b;
+        out.push({ id, name, title, bio, style, rating, color, credits, avatar: await image(b, b.avatar, ''), avatarEvil: await image(b, b.avatarEvil, 'evil') });
       }
-      return `// Generated from bots/bots.json by scripts/vite-bots-plugin.mts.\nexport default ${JSON.stringify(out, null, 2)};\n`;
+      return (
+        `// Generated from bots/ by scripts/vite-bots-plugin.mts.\n` +
+        `export default ${JSON.stringify(out, null, 2)};\n` +
+        `export const profiles = ${JSON.stringify(profiles)};\n`
+      );
     },
     configureServer(s) {
       server = s;

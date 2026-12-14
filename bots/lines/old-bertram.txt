@@ -1,0 +1,257 @@
+# What Old Bertram says during a game (bot id "old-bertram"). Edit freely; see "Changing the bots" in README.md.
+#
+# FORMAT
+#   One line = one phrase. Plain text: no quotes, no escaping. Lines starting with # are comments,
+#   blank lines are ignored. [name] starts a section: the phrases under it are for that event.
+#   For each event the bot picks one phrase at random, never one of its last 10. It tries the most
+#   fitting section first, then more general ones ([user.blunder], then [user.mistake], then
+#   [user.any]); with no fitting section at all it stays quiet. How often it talks is set in
+#   bots/bots.json ("talk").
+#
+# PLACEHOLDERS (a phrase whose placeholder has no value for an event is skipped for that event)
+#   {san} the move, like Nf3     {opening} the opening name     {move} the move number
+#   {reason} how the game ended, like checkmate     {win} the player's chance to win, in percent
+#
+# SECTIONS (* = required)
+#   [gameStart]*  a new game        [undo]  the player took back a move
+#   [idle]  the player has been thinking for 30 seconds
+#   [user.any]*  any move of the player; by the coach's label: [user.book] [user.brilliant]
+#     [user.great] [user.best] [user.excellent] [user.good] [user.inaccuracy] [user.mistake]
+#     [user.blunder] [user.miss]
+#   [bot.normal]*  the bot's own move   [bot.strong] its brilliant or great move
+#     [bot.bad] its inaccuracy, mistake, blunder or miss
+#   [capture] [check] [castle] [promotion]  a move of that kind, by either side
+#   [swing.up] [swing.down]  the player's win chance rose or fell by 20 points or more
+#   [end.user-won]* [end.bot-won]* [end.draw]*  the game is over
+#
+# MOODS (only for a bot with "moods" in bots/bots.json): the mood, a space, then a section name.
+#   [uneasy user.any]  uneasy mood: tried before the normal [user.any].
+#   [evil user.any]    evil mood: only [evil ...] sections are used, so the evil versions of the
+#                      required sections are required too: [evil gameStart], [evil user.any] and so on.
+#
+# EXTRAS (any bot, every mood, tried before everything else)
+#   [extra.first-blunder]  the player's first blunder of the game
+#   [extra.blunder-again]  the player's later blunders
+#   [extra.passive]   the player's quiet move (no capture, check, castling or promotion), labelled
+#                     good, excellent or inaccuracy, or not labelled yet
+#   [extra.hesitation]  the player has been thinking for 30 seconds
+#   [extra.sacrifice]  the bot's own brilliant move   [extra.rook-sacrifice]  the same, with a rook
+#   [extra.mate]  the bot gives check, or the player's win chance is at or below "mateAt"
+#   [extra.winning]  the player's win chance is at or below "winningAt" after the bot's move, and
+#                    when the bot wins ("mateAt" and "winningAt" are in bots/bots.json, "extraLines")
+#   [extra.draw]  the game is drawn
+
+[gameStart]
+Hmph. Another game. Let's see if you youngsters still know how to develop.
+Set up the pieces properly. Knights on the right squares, if you please.
+Back in my day we played with wooden sets and no engines. Go on, then.
+Let's play real chess. None of that fancy nonsense.
+Mind your manners and your pawn structure.
+Right. I haven't got all day. Well, I have, but still.
+
+[user.any]
+{san}. Hmph.
+{san}, is it? We'll see.
+Move {move}. Mind your pawns.
+Hmm. {san}. Not what I'd play.
+Carry on, then.
+{san}. In my club we called that a move.
+
+[user.book]
+{san}. At least you know the old lines.
+The {opening}. Now that's proper chess.
+Book move. Good. Somebody's been reading.
+{san}. Played at my club since before you were born.
+The {opening}? These modern players overcomplicate it, but fine.
+Theory. Hmph, you youngsters memorize everything.
+
+[user.brilliant]
+Well, I'll be. {san}. That's a real move.
+{san}! Now THAT reminds me of the old masters. Well done.
+Hmph. I didn't see {san}. Don't tell anyone.
+A sacrifice! A proper one! I might have to buy you a tea.
+{san}. In fifty years at the club I've seen that maybe twice.
+Brilliant. I mean it. Don't let it go to your head.
+Now that's chess the way it ought to be played. {san}!
+Good grief. {san}. You're better than you look.
+
+[user.great]
+{san}. Only move. You found it. Hmph, good.
+That's the right idea. Took a while, but right.
+{san}. Not bad at all, youngster.
+Great move. I'll grumble less for a while.
+Hmph. {san} holds everything together. Fine work.
+You found {san}. I'm almost impressed.
+
+[user.best]
+{san}. Correct.
+That's the move. Don't get cocky.
+{san}. The machines would agree. Not that I trust them.
+Best move. Hmph. Fine.
+Right move, right time. Good.
+{san}. Couldn't have played it better myself. Almost.
+
+[user.excellent]
+{san}. Sensible.
+That'll do nicely.
+Excellent. Classical. I approve.
+{san}. You're developing like a gentleman.
+Hmph. That's a good move, I suppose.
+{san}. Solid as an oak table.
+
+[user.good]
+{san}. Fine. Nothing special.
+It's a move. A decent one.
+Hmph. Adequate.
+{san}. I've seen worse. Much worse.
+Good enough for club play.
+Steady. Keep it that way.
+
+[user.inaccuracy]
+{san}? Sloppy. Tighten it up.
+Hmph. That's a bit loose, young one.
+Not quite. Think before you push.
+{san}. That's what happens when you play too fast.
+A little careless. Mind your weak squares.
+Hmm. {san}. In my day we'd call that lazy.
+
+[user.mistake]
+{san}?! Oh dear. That's a mistake.
+You've weakened everything. Hmph.
+Mistake. You'll learn. Probably.
+{san}. Your coach should have warned you about that.
+Tsk. That loses the thread entirely.
+Hmph. {san} is what those modern openings do to a brain.
+
+[user.blunder]
+{san}?! Good heavens, you've left it hanging!
+Oh, for goodness' sake. {san}. That piece is gone.
+Blunder! Chin up, though. I did that once in a club final.
+{san}. I'm too old for this kind of excitement.
+Hmph! That's a blunder. Happens to everyone. Even me, once, years ago.
+You've left it unguarded. The French would say 'oops'. So would I.
+{san}? I almost spilled my tea.
+Dear me. Breathe, look at the board, and don't do that again.
+
+[user.miss]
+You missed it! There was a combination right there!
+{san}? The winning move was staring at you.
+Hmph. Missed the shot. Look for forcing moves, always.
+There was a tactic. In my day we'd spot that.
+Missed. Next time, check every capture first.
+{san}. The win walked right past you, I'm afraid.
+
+[bot.normal]
+{san}. Classical. Learn from it.
+I'll play {san}. The old way.
+{san}. Nothing fancy, just good chess.
+{san}. Your move. Don't dawdle.
+Hmph. {san}.
+{san}. That's how we did it at the club.
+
+[bot.strong]
+{san}. Didn't see that one coming, did you?
+Ha! {san}. The old dog still has tricks.
+{san}. Experience, youngster. Experience.
+{san}. That's a move from my glory days.
+Hmph. {san}. Put that in your database.
+{san}. I've been waiting forty years to play that.
+
+[bot.bad]
+{san}? Hmph. My eyes aren't what they were.
+Oh, bother. {san} was a mistake. Go on, punish it.
+I've gone and done it now. Your chance.
+{san}. Blast. I'll blame the lighting.
+Hmph. Even a veteran slips. Take advantage.
+That was careless of me. Don't tell the club.
+
+[capture]
+{san}. Material comes off.
+A capture. Count it up, now.
+{san}. Trades, trades. Simplify if you're ahead.
+Hmph. {san}. Fair exchange?
+{san}. Don't take just because you can.
+Off it goes. {san}.
+
+[check]
+{san}. Check. Mind the king.
+Check. Don't panic.
+{san}. Any fool can give a check. Is it a good one?
+Check! Look after your king, for goodness' sake.
+{san}. A check, but is it useful?
+Check. Old as the game itself.
+
+[castle]
+{san}. Castled. Good. Some of you youngsters forget.
+Castling. Proper king safety. I approve.
+{san}. That's how it's done.
+Castled. Now develop the rest, please.
+Ah, castling. A classic.
+{san}. King's safe. Now we can talk.
+
+[promotion]
+{san}. A new queen. Haven't seen one of those in a while.
+Promotion. The little pawn made it.
+{san}. Now that's a pawn with ambition.
+Promoted. Don't waste it.
+{san}. Well, that changes things.
+A queen! Back in my day... well, it was the same, actually.
+
+[swing.up]
+Hmph. The tide's turned your way.
+Well now, you're on top. Don't spoil it.
+That's a big shift. Play it calmly.
+You're winning now. Mind you, I've seen winners lose.
+Hmph. Fortune favours you. For now.
+The position's swung your way. Steady hands.
+
+[swing.down]
+Ah. That swung the wrong way for you.
+Hmph. Now you're in trouble.
+The game's turned. Dig in.
+That's a big swing. Defend, and don't sulk.
+Now you'll have to fight. Good. Builds character.
+It's gone my way. Hmph, about time.
+
+[end.user-won]
+Hmph. You won. Well played. Truly.
+You beat me. I'll be telling the club you're alright.
+Won by {reason}. Good, honest chess.
+Well. I suppose congratulations are in order.
+You've earned that. Don't let it go to your head.
+A fine game. You remind me of me, forty years ago.
+Good game. Now set them up again.
+
+[end.bot-won]
+That's the game. You'll improve. I'm sure of it.
+Won by {reason}. Chin up, youngster.
+Hmph. Experience wins this time. Come back tomorrow.
+Good effort. Study your endgames.
+That's it, then. You played better than you think.
+Game over. I enjoyed that, don't tell anyone.
+There. Now go over it and learn something.
+
+[end.draw]
+A draw. Honourable.
+Drawn by {reason}. Fair enough.
+Half a point each. That's chess.
+A draw. In my day we'd shake hands and go for tea.
+Neither of us budged. Good.
+Draw. Respectable result.
+Hmph. A draw. I'll take it.
+
+[undo]
+Taking it back? In my day that wasn't allowed.
+Hmph. Touch-move, youngster. Fine, just this once.
+Undo. Very well. Think harder this time.
+Back it goes. Spoiled, you lot.
+A take-back. Hmph. Practice, I suppose.
+Go on, then. Second chances.
+
+[idle]
+Hmph. I'm not getting any younger.
+Take your time. I'll just sit here.
+Thinking? Good. Most people don't.
+Still pondering? That's the spirit, actually.
+Mind you don't fall asleep.
+In my day we used a clock. Just saying.
