@@ -29,16 +29,23 @@ The human model (Maia-3, 45.7 MB, plus a 14.8 MB runtime, or about 3.8 MB if the
 
 ## Changing the bots
 
-Everything about the bots that a person may change lives in one folder, `bots/` at the repository root. No code needs to change.
+Everything about the bots that a person may change lives in one folder, `bots/` at the repository root: plain files, edited by hand. No code needs to change, not even to add a bot.
 
-- `bots/bots.json`: the one config file for all bots.
-- `bots/avatars/`: one original picture per bot.
+- `bots/bots.json`: the one config file for all bots: who they are and how they behave.
+- `bots/lines/<id>.txt`: what each bot says, one file per bot.
+- `bots/repertoire/`: opening repertoires (optional).
+- `bots/avatars/`: one original picture per bot (optional).
 
-After a change, run `npm run build` (or reload the page while `npm run dev` runs). If something in `bots.json` is wrong, the build stops and says which entry and which field, for example:
+After a change, run `npm run build`, or just save while `npm run dev` runs: the page reloads by itself on any change under `bots/`. If something is wrong, the build stops (in dev, the page shows the error) and names the file, the entry and field or the line number, and the problem, for example:
 
 ```
 bots/bots.json has a problem. Fix it and build again:
   - entry 3 ("flick"), field "rating": must be a whole number from 600 to 2600 (no quotes), got 3000.
+```
+
+```
+bots/lines/flick.txt has a problem. Fix it and build again:
+  - line 42: unknown section [user.blundr]. Did you mean [user.blunder]? The sections are listed at the top of the file.
 ```
 
 ### bots.json
@@ -61,7 +68,7 @@ A list of bots in square brackets. The order of the list is the order of the car
 
 | Field | Required | Allowed values | Safe to change? |
 | --- | --- | --- | --- |
-| `id` | yes | lower-case letters, digits and hyphens, starting with a letter; different for every bot | **No. Never rename an id.** The code ties behaviour to it (each bot's commentary lines, chess's moods and openings), and players' saved settings and pictures are stored under it. A new id needs a developer to add commentary lines first; the build refuses unknown ids. |
+| `id` | yes | lower-case letters, digits and hyphens, starting with a letter; different for every bot. The bot's lines file must be `bots/lines/<id>.txt`. | **Avoid renaming.** Players' saved choice of bot and their own pictures are stored under the id, so a renamed bot loses them. If you must, rename its lines file too. A new id is fine (see "Adding a new bot"). |
 | `name` | yes | text, up to 30 characters | yes |
 | `title` | yes | text, up to 60 characters; the short line under the name | yes |
 | `bio` | yes | text, up to 400 characters; shown under the cards for the chosen bot | yes |
@@ -69,10 +76,147 @@ A list of bots in square brackets. The order of the list is the order of the car
 | `rating` | yes | a whole number from 600 to 2600, without quotes. A `"god"` bot ignores it and shows "max". | yes |
 | `color` | yes | the accent colour as `#` and six hex digits, like `"#a9c23f"`. It must be light enough to read on the dark panels (contrast 4.5:1 against `#2e2b28`); the build says so if it is too dark. | yes |
 | `avatar` | yes | the file name of the bot's picture in `bots/avatars/` (PNG, JPG or WebP), or `""` for no picture yet | yes |
-| `avatarEvil` | no, chess only | a second picture for chess's evil mood, or `""`. Without it, the evil mood uses the calm picture with a red tint and glow. Any other bot with this field is refused. | yes |
+| `avatarEvil` | no, bots with `moods` only | a second picture for the evil mood, or `""`. Without it, the evil mood uses the calm picture with a red tint and glow. A bot without moods that has this field is refused. | yes |
 | `credits` | no | the name of whoever drew the picture(s); shown in Settings > About as "Bot pictures: Flick by Jane Example." Leave `""` until there is a picture. | yes |
 
-Moving an entry up or down changes the card order; moving another bot to the top makes it the default opponent for new players. Removing an entry removes the bot. Fields not in the table are refused, so a misspelt name (`"colour"`) is caught.
+Moving an entry up or down changes the card order; moving another bot to the top makes it the default opponent for new players. Removing an entry removes the bot. Fields not in the tables are refused, so a misspelt name (`"colour"`) is caught.
+
+### Behaviour fields
+
+These say how a bot behaves. All are optional: leave a field out and the bot gets the default, which is how the plain bots (Coach Rally, Flick and the others) behave. Any bot may use any of them. chess uses them all:
+
+```json
+{
+  "id": "chess",
+  "name": "chess",
+  "...": "the fields above",
+  "talk": "every move",
+  "moods": { "evilAt": 15, "uneasyBelow": 40, "uneasyFromMove": 25 },
+  "fullStrengthAfterBlunder": true,
+  "forcing": {
+    "margin": 1.0,
+    "marginAfterBlunder": 0.3,
+    "winningFrom": 2.0,
+    "notLosingFrom": -0.5,
+    "depth": 12,
+    "lines": 5,
+    "think": [0.6, 1.8],
+    "weights": {
+      "check": 3, "capture": 2, "sacrifice": 3, "rookSacrifice": 4, "kingZone": 1,
+      "pawnStorm": 1, "quietRetreat": -2, "simplifyingTrade": -2, "closerToKing": 1
+    }
+  },
+  "repertoire": "chess.txt",
+  "info": "Gambits and forcing moves: always the most violent move within a pawn of the best. One blunder and it plays at full strength until the game ends.",
+  "tag": "Gambits",
+  "extraLines": { "mateAt": 10, "winningAt": 30 }
+}
+```
+
+| Field | Allowed values | Default | What it does |
+| --- | --- | --- | --- |
+| `talk` | `"every move"`, or `"1 in N"` with N from 2 to 10 | `"1 in 3"` | How often the bot comments. It always comments on a new game, the end of the game, brilliant moves, blunders, misses and big swings; everything else gets a line 1 time in N (and never more than 5 quiet events in a row). `"every move"`: a line on every event, still one per move. |
+| `moods` | `false`, `true` (the default numbers), or `{ "evilAt": 15, "uneasyBelow": 40, "uneasyFromMove": 25 }` (any of the three; the others keep their default) | `false` | Gives the bot three moods: calm, uneasy and evil. It is **evil** from the player's first blunder to the end of the game, for the move it blunders itself, and while its own chance to win is at or below `evilAt` (0 to 100). It is **uneasy** while its chance is below `uneasyBelow` (0 to 100), from move `uneasyFromMove` on (a whole number from 1), and after a brilliant or great move by the player. Otherwise calm. Its lines file then needs `[evil ...]` sections and may have `[uneasy ...]` ones, and it may have an `avatarEvil` picture. |
+| `fullStrengthAfterBlunder` | `true` or `false` | `false` | One blunder and the player is gone: from the player's first blunder until the game ends, the bot plays at full strength (no repertoire, no pause, Stockfish at its best). The player row then says "full strength". |
+| `forcing` | `false`, `true` (the default numbers), or `{ }` with any of the numbers below | `false` | The bot plays forcing chess: among Stockfish's best moves, the one with the highest score from `weights`. |
+| `forcing.margin` | a number of pawns, 0 to 10 | `1.0` | Only moves at most this much worse than the best move are considered. |
+| `forcing.marginAfterBlunder` | pawns, 0 to 10 | `0.3` | The same, at full strength. |
+| `forcing.winningFrom` | pawns, -100 to 100 | `2.0` | From this advantage the bot counts itself winning: `simplifyingTrade` and `closerToKing` count. |
+| `forcing.notLosingFrom` | pawns, -100 to 100 | `-0.5` | From this score up the bot avoids repeating a position and stalemate. |
+| `forcing.depth` | a whole number, 1 to 30 | `12` | How deep Stockfish looks (more is stronger and slower). |
+| `forcing.lines` | a whole number, 1 to 10 | `5` | How many of Stockfish's best moves are considered. |
+| `forcing.think` | `[shortest, longest]` in seconds, 0 to 10 | `[0.6, 1.8]` | The pause before each move, picked at random in between (none at full strength). |
+| `forcing.weights` | whole numbers, -100 to 100, for any of: `check` (a check or a mate threat), `capture`, `sacrifice`, `rookSacrifice`, `kingZone` (hits a square next to the enemy king), `pawnStorm` (a pawn push on the enemy king's side), `quietRetreat` (a quiet backward move), `simplifyingTrade` (a like-for-like trade while winning), `closerToKing` (a piece joins the attack while winning) | `3, 2, 3, 4, 1, 1, -2, -2, 1` in that order | Points for each kind of move. 0 turns a kind off; a negative number avoids it. Ties go to Stockfish's order. |
+| `repertoire` | a file name in `bots/repertoire/`, or `""` | `""` | An opening repertoire (format below). The bot plays it in its own style, until the game leaves it, then plays as usual. |
+| `info` | text, up to 300 characters, or `""` | `""` | Shown in the Play tab instead of the style's description, while the bot plays in its own style. |
+| `tag` | text, up to 24 characters, or `""` | `""` | Shown in the player row after the rating ("1800 · Gambits") instead of the style name, while the bot plays in its own style. |
+| `extraLines` | `{ "mateAt": 10, "winningAt": 30 }` (either one; the other keeps its default) | both | The player's chance to win (0 to 100) at or below which the bot uses `[extra.mate]` and `[extra.winning]` lines. Only matters if the lines file has those sections. |
+
+"In its own style" means the style in `bots.json`: if the player picks another style for the bot by hand, the repertoire, forcing moves, info and tag step aside until they pick the bot again (full strength after a blunder still applies).
+
+### Lines files
+
+Each bot has one file, `bots/lines/<id>.txt`, with everything it says. The top of every file explains the format; in short:
+
+```
+# Lines starting with # are comments. Blank lines are ignored.
+[gameStart]
+Welcome back. Sit. The lesson begins now.
+A new game. I will teach you. Pay attention.
+
+[user.blunder]
+{san}. Something is left undefended.
+
+[evil user.blunder]
+{san}. Hehe. Thank you.
+
+[extra.draw]
+A draw. I do not accept draws.
+```
+
+- **One line is one phrase.** Write it as it should appear: no quotes, no escaping, any punctuation. For each event the bot picks one phrase at random from the fitting section, and never repeats one of its last 10.
+- **A name in square brackets starts a section**, and the phrases under it are for that event. Each section may appear once per file, and must have at least one phrase.
+- **Placeholders** are filled in for each event: `{san}` the move (like Nf3), `{opening}` the opening name, `{move}` the move number, `{reason}` how the game ended (like checkmate), `{win}` the player's chance to win in percent. A phrase whose placeholder has no value for an event is skipped for that event (for example `{opening}` once the game has left the known openings). No other `{` or `}` is allowed.
+- **Sections** (`*` = required in every file):
+
+  | Section | When |
+  | --- | --- |
+  | `[gameStart]`* | a new game |
+  | `[user.any]`* | any move of the player |
+  | `[user.book]`, `[user.brilliant]`, `[user.great]`, `[user.best]`, `[user.excellent]`, `[user.good]`, `[user.inaccuracy]`, `[user.mistake]`, `[user.blunder]`, `[user.miss]` | the player's move, by the coach's label |
+  | `[bot.normal]`* | the bot's own move |
+  | `[bot.strong]`, `[bot.bad]` | the bot's own brilliant or great move; its inaccuracy, mistake, blunder or miss |
+  | `[capture]`, `[check]`, `[castle]`, `[promotion]` | a move of that kind, by either side |
+  | `[swing.up]`, `[swing.down]` | the player's chance to win rose or fell by 20 points or more |
+  | `[end.user-won]`*, `[end.bot-won]`*, `[end.draw]`* | the game is over |
+  | `[undo]` | the player took back a move |
+  | `[idle]` | the player has been thinking for 30 seconds |
+
+  The bot tries the most fitting section first, then more general ones: for a player's blunder `[user.blunder]`, then `[user.mistake]`, then `[user.any]`. Leave a section out and the bot uses a more general one, or stays quiet for that event if there is none.
+- **Mood sections** (only for a bot with `moods`): the mood, a space, and a section name, like `[uneasy user.any]` or `[evil user.blunder]`. In the uneasy mood the bot tries `[uneasy ...]` first, then the normal section. In the evil mood it uses only `[evil ...]` sections, so the six required sections are required in evil form too: `[evil gameStart]`, `[evil user.any]`, `[evil bot.normal]`, `[evil end.user-won]`, `[evil end.bot-won]`, `[evil end.draw]`.
+- **Extra sections** (any bot, every mood, tried before all the others):
+
+  | Section | When |
+  | --- | --- |
+  | `[extra.first-blunder]` | the player's first blunder of the game |
+  | `[extra.blunder-again]` | the player's later blunders |
+  | `[extra.passive]` | a quiet move by the player (no capture, check, castling or promotion) labelled good, excellent or inaccuracy, or not labelled yet |
+  | `[extra.hesitation]` | the player has been thinking for 30 seconds |
+  | `[extra.sacrifice]`, `[extra.rook-sacrifice]` | the bot's own brilliant move; the same with a rook |
+  | `[extra.mate]` | the bot gives check, or the player's chance to win is at or below `extraLines.mateAt` |
+  | `[extra.winning]` | the player's chance to win is at or below `extraLines.winningAt` after the bot's move, and when the bot wins |
+  | `[extra.draw]` | the game is drawn |
+
+The build checks every lines file and stops, naming the file and the line, for an unknown section or mood, an unknown placeholder, a stray `{` or `}`, a section with no phrases or used twice, a phrase above the first section, a mood section in a bot without moods, and a missing required section. Lines must stay friendly and PG, and must not name or imitate real people; `npm test` checks the phrases for a short list of real names and for em dashes.
+
+### Repertoire files
+
+A repertoire is a text file in `bots/repertoire/`, named in a bot's `repertoire` field. One line per position: the moves so far, `->`, and the bot's reply.
+
+```
+# Lines starting with # are comments.
+-> e4
+e4 e5 -> Nc3
+1. e4 e5 2. Nc3 Nf6 -> f4
+e4 -> e5
+```
+
+- Moves are in SAN, the notation of the move list (`e4`, `Nf3`, `exd5`, `O-O`, `e8=Q`), from the starting position, separated by spaces. Move numbers are optional.
+- Nothing before the arrow means the first move of the game (`-> e4`: the bot opens 1.e4 as White).
+- The bot plays the reply whenever the game reaches that position, by any move order, and leaves the repertoire as soon as the game does. Lines for White and for Black can share one file.
+- The build checks every move with the rules of chess and stops, naming the file and the line, for a missing `->`, a missing or extra reply, an illegal or unreadable move, or a second, different reply for a position already in the file.
+
+### Adding a new bot
+
+No code change is needed. For a bot with the id `night-owl`:
+
+1. **Add an entry to `bots/bots.json`**: copy another bot's entry (mind the commas between entries), then change `id` to `"night-owl"` and fill in `name`, `title`, `bio`, `style`, `rating` and `color`. Set `"avatar": ""` for now. Add behaviour fields if you want them (see the table above); with none, it behaves like the plain bots.
+2. **Add its lines file**: copy `bots/lines/flick.txt` (or any other) to `bots/lines/night-owl.txt`, keep the explanation at the top, and replace the phrases with the new bot's own. Keep the six required sections. If you gave it `moods`, also write the `[evil ...]` versions of them (see `bots/lines/chess.txt`).
+3. **Optionally, a repertoire**: write `bots/repertoire/night-owl.txt` and add `"repertoire": "night-owl.txt"` to its entry.
+4. **Optionally, a picture**: see "Pictures" below.
+5. **Check it**: run `npm run build` (or watch the dev page). Fix anything it reports; it names the file and the line or field. Then pick the new bot in the Play tab and play a few moves.
+
+The order of the entries in `bots.json` is the order of the cards; put the new bot first to make it the default opponent.
 
 ### Pictures
 

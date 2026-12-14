@@ -61,7 +61,7 @@ Recordings considered and left out: the lichess sound sets (the default set is l
 
 ## Other original work
 
-Bot characters: the personas (`bots/bots.json`) and their lines (`src/persona/lines.ts`) are original work made for this app, under GPL-3.0. None depicts or names a real person. A picture a player chooses with "Use your own image" is stored only in that browser (IndexedDB) and is never part of the repository or uploaded anywhere.
+Bot characters: the personas (`bots/bots.json`) and their lines (`bots/lines/`) are original work made for this app, under GPL-3.0. None depicts or names a real person. A picture a player chooses with "Use your own image" is stored only in that browser (IndexedDB) and is never part of the repository or uploaded anywhere.
 
 ## Bot pictures
 

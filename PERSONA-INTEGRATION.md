@@ -6,17 +6,21 @@ This note is for whoever wires `src/persona` into `src/ui/app.ts`. The module is
 
 | File | What it holds |
 | --- | --- |
-| `bots/bots.json` | **The cast.** Every bot's id, name, title, bio, style, rating, accent colour, picture file and credits, in card order (first = default). Edited by hand; see "Changing the bots" in `README.md`. |
+| `bots/bots.json` | **The cast.** Every bot's id, name, title, bio, style, rating, accent colour, picture file and credits, in card order (first = default), and its behaviour fields (talk rate, moods, full strength after a blunder, forcing moves, repertoire, info text and tag). Edited by hand; see "Changing the bots" in `README.md`. |
+| `bots/lines/<id>.txt` | **What each bot says**: one phrase per line under `[section]` headers, mood and extra sections included. Every file explains its format at the top. |
+| `bots/repertoire/` | Opening repertoires, one `moves -> reply` line per position (chess's is `chess.txt`). |
 | `bots/avatars/` | The original pictures, drawn by human illustrators. Not shipped: the build makes the sizes. |
-| `scripts/bots-config.mts` | `parseBots` / `checkBots`: reads and checks `bots.json`, throwing `BotConfigError` with one plain sentence per problem (entry and field). |
-| `scripts/vite-bots-plugin.mts` | Vite plugin: checks `bots.json`, makes 64, 128 and 256 px WebP files of each picture (centre square crop) into `dist/assets/bots/`, and serves them as the module `virtual:chss-bots`. In dev it makes them on request and reloads the page on any change under `bots/`. |
+| `scripts/bots-config.mts` | `parseBots` / `checkBots`: reads and checks `bots.json`, behaviour fields included, throwing `BotConfigError` with one plain sentence per problem (entry and field). |
+| `scripts/bot-lines.mts` | `parseLines`: reads and checks a lines file (section names, moods, placeholders, required sections), naming the line of each problem. |
+| `scripts/bot-repertoire.mts` | `parseRepertoire`: reads a repertoire file and checks every move with chess.js, naming the line of each problem. |
+| `scripts/vite-bots-plugin.mts` | Vite plugin: checks every file in `bots/`, makes 64, 128 and 256 px WebP files of each picture (centre square crop) into `dist/assets/bots/`, and serves it all as the module `virtual:chss-bots` (the personas, and each bot's profile: behaviour, lines and repertoire). In dev it makes the pictures on request and reloads the page on any change under `bots/`. |
 | `src/persona/types.ts` | The shared contract. Byte-identical on every branch; do not edit it on one side only. |
 | `src/persona/index.ts` | `personaModule` (personas and `createCommentator`), plus helpers re-exported for the app. |
-| `src/persona/personas.ts` | Reads `virtual:chss-bots` (no values of its own): `PERSONAS`, `DEFAULT_PERSONA_ID` (the first bot), `ratingLabel(p)`, `STYLE_LABEL`, `personaById(id)`. |
+| `src/persona/personas.ts` | Reads `virtual:chss-bots` (no values of its own): `PERSONAS`, `DEFAULT_PERSONA_ID` (the first bot), `ratingLabel(p)`, `STYLE_LABEL`, `personaById(id)`, `profileOf(id)`. |
+| `src/persona/profile.ts` | Types of a bot's profile (`BotProfile`): behaviour, lines (`BotLines`) and repertoire. Types only. |
 | `src/persona/avatar.ts` | `avatarView(persona, mood?)`: static markup for an avatar box (the picture as an `img` with every size in `srcset`, or the placeholder: the initial on the accent colour) and whether to tint it; `creditsLine(personas)` for Settings > About. |
-| `src/persona/chessChar.ts` | The protagonist `chess`: `chessMood(moveNumber, botWinChance, lastUserQuality?, userHasBlundered?)`, `isQuietSan(san)`, `CHESS_PLAY_NOTES`. |
-| `src/persona/lines.ts` | Phrase banks per persona; for chess also the uneasy and evil mood banks and the framing banks (`CHESS_EXTRAS`). |
-| `src/persona/commentator.ts` | `createCommentator(persona, seed)`: picks lines, applies the speaking rules. |
+| `src/persona/mood.ts` | `moodOf(rules, moveNumber, botWinChance, lastUserQuality?, userHasBlundered?)` for a bot with moods, and `isQuietSan(san)`. |
+| `src/persona/commentator.ts` | `createCommentator(persona, seed?, profile?)`: picks lines from the bot's profile, applies the speaking rules. |
 | `src/persona/persona.css` | Styles for both UI pieces, imported by them. Class names start with `pc-`. |
 | `src/ui/chatBubble.ts` | `mountChatBubble(container)` returns `{ say(text, persona, avatarHtml?), clear, setMuted }`. |
 | `src/ui/botPicker.ts` | `mountBotPicker(container, personas, selectedId, onSelect)` returns `{ setSelected }`. |
@@ -36,11 +40,11 @@ There are 8 personas: the protagonist `chess` (first card, default) and 7 oppone
 | `park-bench-pat` | Park Bench Pat | Park hustler | human | 1900 |
 | `the-machine` | The Machine | Engine | god | shown as "max" |
 
-chess is the main character and gets its own section below: it comments on every move, has three moods, plays by an attacking move-choice rule, and switches to full strength after the player's first blunder.
+chess is the main character and gets its own section below: it comments on every move, has three moods, plays by an attacking move-choice rule, and switches to full strength after the player's first blunder. All of that is configuration in `bots/` (its `bots.json` entry, `bots/lines/chess.txt` and `bots/repertoire/chess.txt`), so any other bot can use any of it.
 
 The Machine stores `rating: 2600` (every rating in `bots.json` must be 600 to 2600) only to satisfy the contract. Its style is `god`, which ignores the rating; show it with `ratingLabel(p)`, which returns `"max"`.
 
-Behaviour tied to an id stays in code: each bot's commentary bank in `src/persona/lines.ts` (keyed by id), and for `chess` its moods, evil-mood picture rule and opening repertoire. That is why ids must never be renamed, and why the build refuses an id with no commentary bank.
+No behaviour is tied to an id in code: a bot is its `bots.json` entry plus `bots/lines/<id>.txt` (and optionally a repertoire and a picture). The build refuses an id with no lines file. Ids should still not be renamed: players' saved choice of bot and their own pictures are stored under the id.
 
 ## Choosing a persona
 
@@ -58,7 +62,7 @@ Behaviour tied to an id stays in code: each bot's commentary bank in `src/person
    ```
    Adding `persona` to `Settings` and `sanitize()` is the app's call; fall back to `DEFAULT_PERSONA_ID` for unknown ids (for example a bot removed from `bots.json`). Ratings are always 600 to 2600; a `god` bot's rating is skipped, as above.
 2. If the user changes style or rating by hand afterwards, keep the persona: it is a character, not a lock on the settings.
-3. Use the persona's name and avatar in the bot's player row (`fill()` in `renderPlayers`) instead of the plain "Bot" initial: `avatarView(persona, mood).html`, where `mood` is `commentator.mood` for chess and `'calm'` otherwise (see below). A picture the user chose with "Use your own image" replaces it on that device.
+3. Use the persona's name and avatar in the bot's player row (`fill()` in `renderPlayers`) instead of the plain "Bot" initial: `avatarView(persona, commentator.mood).html` (always `'calm'` for a bot without moods; see below). A picture the user chose with "Use your own image" replaces it on that device.
 
 ## Showing commentary
 
@@ -114,8 +118,9 @@ Map the result for `game-end` from the store: `'1-0'` is `user-won` when the use
 
 ### What the commentator does with them
 
-- It always speaks on `game-start`, `game-end`, a `brilliant`, `blunder` or `miss` move (either side), and any event whose win chance moved by 20 points or more. chess speaks on everything (see its section).
-- Everything else gets a line about 1 time in 3. After 5 quiet events in a row the next one speaks, so it never goes silent for long.
+- It always speaks on `game-start`, `game-end`, a `brilliant`, `blunder` or `miss` move (either side), and any event whose win chance moved by 20 points or more. A bot with `"talk": "every move"` (chess) speaks on everything.
+- Everything else gets a line 1 time in N, from `"talk": "1 in N"` in `bots.json` (`"1 in 3"` unless set). After 5 quiet events in a row the next one speaks, so it never goes silent for long.
+- It tries the bot's `[extra....]` sections first, then the sections for the event from the most fitting to the most general (for a user blunder: `[user.blunder]`, then `[user.mistake]`, then `[user.any]`). A bot whose file has no fitting section stays quiet for that event.
 - One line per move: a second event for the same `by` and `moveNumber` is ignored, except that a mandatory event may follow an optional line once. Send one event per ply and this never matters.
 - It never repeats a line, or the same line template with a different move, within its last 10 lines.
 - Placeholders are `{san}`, `{opening}`, `{move}` (move number), `{reason}` and `{win}` (the user's win chance). Lines whose data is missing are skipped, so leaving out `opening` or `winAfter` is always safe.
@@ -123,47 +128,45 @@ Map the result for `game-end` from the store: `'1-0'` is `user-won` when the use
 
 ## chess, the protagonist
 
-chess was first specified under the working name "Coach Vex". That name is gone: everything uses `chess` (id, name, `chessChar.ts`, `chessMood`). There is no `coach-vex` persona.
+chess was first specified under the working name "Coach Vex". That name is gone: everything uses `chess`. There is no `coach-vex` persona.
 
 ### Framing (the leader's words)
 
 > You are Evil chess player named "chess", a ruthless, unblinking chess bot who treats every game like a public execution. Never play a quiet or passive move when a check, capture, sacrifice, or direct mating threat exists. Open aggressively with sharp gambits (such as the Caro-Kann fantasy lines, Vienna Gambit, or Stafford-style traps), launch early flank pawn storms, and relentlessly target the opponent's king before castling. Sacrifice material, especially rooks, whenever it tears open lines, creates forcing complications, or traps the opponent in a miserable defense. If forced to choose between winning cleanly in an endgame and dragging the opponent into a chaotic, suffocating mating net, always choose suffering. After every move, deliver one short, deadpan, eerie line mocking hesitation, passive play, or blunders, and never offer or accept a draw.
 
-Persona: id `chess`, title "Every game is an execution.", human style, rating 1800, accent `#a9c23f` (a sickly green), first card and default (all set in `bots/bots.json`). Its picture comes from the `avatar` field; it is the only bot that may also have `avatarEvil`, a second picture for the evil mood. Until a picture is added it shows the placeholder "C" on its green.
+Persona: id `chess`, title "Every game is an execution.", human style, rating 1800, accent `#a9c23f` (a sickly green), first card and default (all set in `bots/bots.json`). Its picture comes from the `avatar` field; as a bot with moods it may also have `avatarEvil`, a second picture for the evil mood. Until a picture is added it shows the placeholder "C" on its green.
 
 ### chess move choice
 
-The app implements this; the module only describes it (`CHESS_PLAY_NOTES`). chess always attacks, even when that is slightly unsound, and sometimes suffers for it.
+`BotController.ownMove` in `src/game/bot.ts` implements this for any bot, from its `"repertoire"`, `"forcing"` and `"fullStrengthAfterBlunder"` fields; the numbers below are chess's values there. chess always attacks, even when that is slightly unsound, and sometimes suffers for it. The Play tab shows its `"info"` text and `"tag"` ("1800 · Gambits") while it plays its own way.
 
-1. **Opening repertoire.** As White: the Vienna Gambit (1.e4 e5 2.Nc3 Nf6 3.f4) and, against the Caro-Kann, the Fantasy Variation (1.e4 c6 2.d4 d5 3.f3). As Black: the Stafford Gambit against 1.e4 e5 2.Nf3 (2...Nf6 3.Nxe5 Nc6). Follow these while the game stays in them, then switch to rule 2.
-2. **The rule for every other move.** Ask Stockfish for several lines (MultiPV 5 to 8). Keep the candidates within about 1.0 pawn (100 centipawns) of the best line, and never one that turns a won or level position into a forced mate against chess. Among those, play the most forcing:
-   1. checks;
-   2. captures and sacrifices, with rook sacrifices first among sacrifices;
-   3. moves toward the enemy king: pieces landing closer to it, and pawn storms on the flank where it lives (or where it will castle, while it is still in the centre);
-   4. anything else, by evaluation.
-   Break ties by evaluation.
-3. **Choose suffering.** Within the window, prefer keeping pieces on the board to trading down into a clean endgame. Avoid queen trades unless they win outright.
-4. **Never a draw.** chess never offers or accepts a draw. Within the window, avoid moves that repeat a position (threefold) or allow stalemate when another candidate exists. If the game is drawn anyway, the commentator refuses it out loud.
-5. **One blunder and the player is gone.** From the player's first blunder of the game (the first final `blunder` label on a user move) until the game ends, the app must switch chess to God style: full-strength Stockfish, best move every time. Read `commentator.userBlundered`, or track the same thing from the labels. It stays on through undo; only a new game resets it, and the bot then returns to the persona's human 1800 style.
-
-Until the app implements rules 1 to 4, chess plays the plain human style at 1800. Rule 5 needs only the existing style switch.
+1. **Opening repertoire** (`bots/repertoire/chess.txt`). As White: the Vienna Gambit (1.e4 e5 2.Nc3 Nf6 3.f4) and, against the Caro-Kann, the Fantasy Variation (1.e4 c6 2.d4 d5 3.f3). As Black: the Stafford Gambit against 1.e4 e5 2.Nf3 (2...Nf6 3.Nxe5 Nc6), and the Englund Gambit against 1.d4. Followed while the game stays in it, by any move order, then rule 2.
+2. **The rule for every other move** (`"forcing"`). Ask Stockfish for its 5 best lines at depth 12. Keep the candidates within 1.0 pawn (`margin`) of the best line. Score each by its `weights` and play the highest score:
+   1. a check or a mate threat: `check` (+3);
+   2. a capture: `capture` (+2); a sacrifice: `sacrifice` (+3), with a rook: `rookSacrifice` (+4);
+   3. a move that hits the squares around the enemy king: `kingZone` (+1); a pawn storm on the king's flank: `pawnStorm` (+1);
+   4. a quiet backward move: `quietRetreat` (-2).
+   Ties go to Stockfish's order.
+3. **Choose suffering.** From `winningFrom` (2.0 pawns) up, a like-for-like trade scores `simplifyingTrade` (-2) and a piece joining the attack near the king `closerToKing` (+1).
+4. **Never a draw.** chess never offers or accepts a draw. From `notLosingFrom` (-0.5 pawn) up, it avoids moves that repeat a position or stalemate when another candidate exists. If the game is drawn anyway, the commentator refuses it out loud (`[extra.draw]`).
+5. **One blunder and the player is gone** (`"fullStrengthAfterBlunder": true`). From the player's first blunder of the game (the first final `blunder` label on a user move) until the game ends, the bot plays at full strength: no repertoire, no pause, Stockfish at God-style search (`movetime 1500`), and for a forcing bot the narrow `marginAfterBlunder` (0.3 pawn). The app waits up to 4 seconds for the coach's label before such a bot replies, and reads `commentator.userBlundered`. It stays on through undo; only a new game resets it.
 
 ### Commentary and moods
 
-- chess speaks on **every** event: every move by either side, `game-start`, `game-end`, `undo` and `idle`. This overrides the 1 in 3 rate. It still says one line per move.
-- Its framing banks come first, before the mood banks: hesitation (`idle`), passive quiet user moves, user blunders, its own sacrifices (a bot move labelled `brilliant`) and rook sacrifices (the same, with a rook move), checks and mating nets, the execution metaphor (when it is winning or has won), and refusing draws. Each has at least 10 lines.
-- `chessMood(moveNumber, botWinChance, lastUserQuality?, userHasBlundered?)` returns `'calm'`, `'uneasy'` or `'evil'`, first match wins: evil once the user has blundered this game, or right after a user blunder; evil if the bot's win chance is 15 or less (the user is beating it); uneasy if it is below 40, from move 25 on, or after a user brilliant or great move; otherwise calm.
+- chess speaks on **every** event (`"talk": "every move"`): every move by either side, `game-start`, `game-end`, `undo` and `idle`. It still says one line per move.
+- Its extra sections in `bots/lines/chess.txt` come first, before the mood sections: `[extra.hesitation]` (`idle`), `[extra.passive]` (quiet user moves), `[extra.first-blunder]` and `[extra.blunder-again]`, `[extra.sacrifice]` and `[extra.rook-sacrifice]` (its own brilliant moves), `[extra.mate]` (checks, or the player's win chance at or below `extraLines.mateAt`, 10), `[extra.winning]` (the player's win chance at or below `extraLines.winningAt`, 30, and its wins) and `[extra.draw]`. Each has at least 10 lines.
+- `moodOf(rules, moveNumber, botWinChance, lastUserQuality?, userHasBlundered?)` returns `'calm'`, `'uneasy'` or `'evil'`, first match wins: evil once the user has blundered this game, or right after a user blunder; evil if the bot's win chance is at or below `moods.evilAt` (15); uneasy if it is below `moods.uneasyBelow` (40), from move `moods.uneasyFromMove` (25) on, or after a user brilliant or great move; otherwise calm. In the uneasy mood the bot tries its `[uneasy ...]` sections before the normal ones; in the evil mood it uses only `[evil ...]` sections.
 - **Calm** is deadpan and teacherly. **Uneasy** is the smile cracking ("I saw that move. I see every move."). **Evil** is full creepy ("HOW DARE YOU.", "We are not done."). The moment chess blunders itself it shows the evil face for that move.
-- **One blunder and the player is gone:** on the user's first blunder it says one signature line ("There it is.", "Now you are mine.", "I told you I was watching.") and from then on uses only evil lines and framing lines, never calm or uneasy ones, until the next `game-start`.
+- **One blunder and the player is gone:** on the user's first blunder it says one `[extra.first-blunder]` line ("There it is.", "Now you are mine.", "I told you I was watching.") and from then on uses only evil lines and extra lines, never calm or uneasy ones, until the next `game-start`.
 
 The commentator tracks all of this itself; the app only reads it:
 
 ```ts
 const c = commentator as PersonaCommentator;
 const line = c.comment(ev);
-const face = avatarView(persona, persona.id === CHESS_ID ? c.mood : 'calm');
+const face = avatarView(persona, c.mood); // always 'calm' for a bot without moods
 if (line) chat.say(line, persona, face.html);
-if (persona.id === CHESS_ID && c.userBlundered && settings.style !== 'god') useGodUntilGameEnd(); // rule 5 above
+if (profileOf(persona.id).fullStrengthAfterBlunder && c.userBlundered) fullStrength = true; // rule 5 above
 ```
 
 Use the same `avatarView(persona, c.mood)` in the bot's player row so the two faces match, and add the class `av-tint` when `face.tint` is true. Calm and uneasy use the calm picture. Evil uses `avatarEvil` when `bots.json` has one; otherwise the calm picture (or the placeholder, or the user's own picture) with a red tint and glow, as `tint` says.
