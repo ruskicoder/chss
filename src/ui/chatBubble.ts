@@ -1,12 +1,14 @@
 // Speech bubble for the bot's live commentary, with a small log of recent lines.
 import '../persona/persona.css';
+import { avatarView } from '../persona/avatar';
 import type { Persona } from '../persona/types';
 
 const LOG_MAX = 20;
 let uid = 0;
 
 export interface ChatBubble {
-  say(text: string, persona: Persona): void;
+  /** Shows a line. `avatar` is static markup for the avatar box; by default the bot's calm picture or placeholder. */
+  say(text: string, persona: Persona, avatar?: string): void;
   clear(): void;
   setMuted(muted: boolean): void;
 }
@@ -90,12 +92,12 @@ export function mountChatBubble(container: HTMLElement): ChatBubble {
   });
 
   return {
-    say(text, persona) {
+    say(text, persona, avatar = avatarView(persona).html) {
       if (muted || !text) return;
       root.style.setProperty('--pc-color', persona.color);
-      if (avatarFor !== persona.avatarSvg) {
-        av.innerHTML = persona.avatarSvg; // Static markup from src/persona/avatars.ts.
-        avatarFor = persona.avatarSvg;
+      if (avatarFor !== avatar) {
+        av.innerHTML = avatar; // Static markup: the bot's picture or placeholder, or an <img> of a local blob URL.
+        avatarFor = avatar;
       }
       nameEl.textContent = persona.name;
       textEl.textContent = text;

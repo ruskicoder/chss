@@ -14,6 +14,7 @@ CHSS includes or downloads the following works. Each keeps its own licence.
 | chess.js 1.4.0 (Jeff Hlywa) | Move rules, FEN and SAN | BSD-2-Clause | https://github.com/jhlywa/chess.js |
 | cburnett piece set (Colin M.L. Burnett), as shipped in chessground | Piece style "cburnett" | GPL-2.0-or-later | https://github.com/lichess-org/chessground |
 | fake-indexeddb (Jeremy Scheff) | Tests only (dev dependency, not shipped) | Apache-2.0 | https://github.com/dumbmatter/fakeIndexedDB |
+| sharp 0.35.6 (Lovell Fuller and contributors), with its prebuilt libvips binaries (`@img/sharp-libvips-*`, John Cupitt and contributors) | Build only: crops and resizes the bot pictures (dev dependency, not shipped; only the WebP files it writes are) | Apache-2.0 (sharp), LGPL-3.0-or-later (libvips); both compatible with GPL-3.0 | https://github.com/lovell/sharp, https://github.com/libvips/libvips |
 | lichess-org/chess-openings | Opening book, `openings.json` | CC0-1.0 | https://github.com/lichess-org/chess-openings |
 
 ## Piece styles
@@ -59,7 +60,13 @@ Recordings considered and left out: the lichess sound sets (the default set is l
 
 ## Other original work
 
-Bot characters: the personas, their avatars (`src/persona/avatars.ts`) and their lines are original work made for this app, under GPL-3.0. None depicts or names a real person. A picture a player chooses with "Use your own image" is stored only in that browser (IndexedDB) and is never part of the repository or uploaded anywhere.
+Bot characters: the personas (`bots/bots.json`) and their lines (`src/persona/lines.ts`) are original work made for this app, under GPL-3.0. None depicts or names a real person. A picture a player chooses with "Use your own image" is stored only in that browser (IndexedDB) and is never part of the repository or uploaded anywhere.
+
+## Bot pictures
+
+Bot pictures are drawn by human illustrators, never AI-generated, and show no real person or existing character. Each bot's illustrator is credited in the `credits` field of its entry in `bots/bots.json`, and the app shows those credits in Settings > About ("Bot pictures: ..."). The originals are in `bots/avatars/`; the build ships only resized copies of them.
+
+No pictures have been added yet, so there are no credits: every bot shows a placeholder (its initial on its accent colour). The earlier AI-made SVG avatars have been removed. When a picture is added, its licence terms, if they are not GPL-3.0, are listed here next to the illustrator's name.
 
 The Stockfish files are copied from the `stockfish` npm package at build time and are not stored in this repository. Their source code is available at the links above, as the GPL requires.
 

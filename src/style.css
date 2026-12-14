@@ -124,7 +124,7 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,
 .player .rt { opacity: .7; font-weight: 400; }
 /* The bot's strip: persona avatar (chess changes face with its mood) and its chat bubble. */
 .player .av.av-img { background: #3a3733; overflow: hidden; box-shadow: 0 0 0 2px var(--pc-color, var(--accent)); }
-.player .av.av-img svg { display: block; width: 100%; height: 100%; }
+.player .av.av-img .pc-ph { font-size: 16px; }
 .player .av[data-mood="evil"] { box-shadow: 0 0 0 2px #e0453a; }
 .player > div:nth-child(2) { flex: none; max-width: 45%; }
 .botchat { flex: 1; min-width: 0; position: relative; align-self: stretch; display: flex; align-items: center; }
@@ -238,9 +238,10 @@ select option { background: #262421; }
 .pc-own button { border: 0; padding: 2px 0; background: none; color: var(--accent-text); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
 .pc-own button:hover { color: #c8eb9b; }
 .own-av { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* chess in its evil mood: the user's picture gets a red tint and glow. */
-.player .av.av-own[data-mood="evil"] { box-shadow: 0 0 0 2px #e0453a, 0 0 10px 3px rgba(224, 69, 58, .65); }
-.player .av.av-own[data-mood="evil"] .own-av { filter: sepia(.35) saturate(1.7) hue-rotate(-28deg) brightness(.92) contrast(1.08); }
+/* chess in its evil mood with no evil picture (its calm picture, its placeholder or the user's
+   picture): a red tint and glow. With an evil picture in bots.json only the red ring shows. */
+.player .av.av-tint[data-mood="evil"] { box-shadow: 0 0 0 2px #e0453a, 0 0 10px 3px rgba(224, 69, 58, .65); }
+.player .av.av-tint[data-mood="evil"] > * { filter: sepia(.35) saturate(1.7) hue-rotate(-28deg) brightness(.92) contrast(1.08); }
 
 /* Piece style picker (Settings): a 2x2 preview on the board theme's squares. */
 .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; margin: 4px 0 8px; }

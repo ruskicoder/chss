@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHESS_CALM_SVG, CHESS_EVIL_SVG, chessAvatar, chessMood, isQuietSan } from '../src/persona/chessChar';
+import { avatarView } from '../src/persona/avatar';
+import { chessMood, isQuietSan } from '../src/persona/chessChar';
 import { createCommentator as createWithMood, fillLine, isMandatory, route } from '../src/persona/commentator';
 import { personaModule } from '../src/persona/index';
 import { CHESS_EVIL_LINES, CHESS_EXTRAS, CHESS_UNEASY_LINES, LINES, MOOD_LINES, PLACEHOLDERS, type MoodBank, type PhraseBank } from '../src/persona/lines';
@@ -94,15 +95,13 @@ describe('personas', () => {
     expect(ratingLabel(byId.flick)).toBe('2500');
   });
 
-  it('has small, self-contained SVG avatars', () => {
-    for (const svg of [...personas.map((p) => p.avatarSvg), CHESS_EVIL_SVG]) {
-      expect(svg.startsWith('<svg')).toBe(true);
-      expect(svg).toContain('viewBox="0 0 64 64"');
-      expect(svg.endsWith('</svg>')).toBe(true);
-      expect(new TextEncoder().encode(svg).length).toBeLessThan(2048);
-      expect(svg).not.toMatch(/<image|<text|<script|href=|url\(|font/i);
+  it('has no pictures committed yet, so every bot shows its placeholder', () => {
+    for (const p of personas) {
+      expect(p.avatar).toBeNull();
+      expect(p.avatarEvil).toBeNull();
+      expect(p.credits).toBe('');
+      expect(avatarView(p).html).toBe(`<span class="pc-ph">${p.name[0].toUpperCase()}</span>`);
     }
-    expect(new Set(personas.map((p) => p.avatarSvg)).size).toBe(personas.length);
   });
 
   it('uses accent colours readable on the bubble background', () => {
@@ -306,13 +305,10 @@ describe('chess, the protagonist', () => {
   const fromAny = (templates: string[], line: string, ev: CommentEvent) => templates.some((t) => fillLine(t, ev) === line);
   const mv = (o: Partial<CommentEvent>): CommentEvent => ({ kind: 'move', by: 'user', moveNumber: 1, ...o });
 
-  it('has calm and evil avatars', () => {
-    expect(chess.avatarSvg).toBe(CHESS_CALM_SVG);
-    expect(chessAvatar('calm')).toBe(CHESS_CALM_SVG);
-    expect(chessAvatar('uneasy')).toBe(CHESS_CALM_SVG);
-    expect(chessAvatar('evil')).toBe(CHESS_EVIL_SVG);
-    expect(CHESS_EVIL_SVG).not.toBe(CHESS_CALM_SVG);
-    expect(CHESS_EVIL_SVG).toContain('#ff4a3d'); // red eyes
+  it('shows the calm face for calm and uneasy, and a tinted one for evil when there is no evil picture', () => {
+    expect(avatarView(chess, 'calm')).toEqual({ html: '<span class="pc-ph">C</span>', tint: false });
+    expect(avatarView(chess, 'uneasy')).toEqual({ html: '<span class="pc-ph">C</span>', tint: false });
+    expect(avatarView(chess, 'evil')).toEqual({ html: '<span class="pc-ph">C</span>', tint: true });
   });
 
   it('chessMood: calm early, uneasy late or under pressure, evil when losing badly or after a user blunder', () => {

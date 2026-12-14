@@ -6,20 +6,24 @@ This note is for whoever wires `src/persona` into `src/ui/app.ts`. The module is
 
 | File | What it holds |
 | --- | --- |
+| `bots/bots.json` | **The cast.** Every bot's id, name, title, bio, style, rating, accent colour, picture file and credits, in card order (first = default). Edited by hand; see "Changing the bots" in `README.md`. |
+| `bots/avatars/` | The original pictures, drawn by human illustrators. Not shipped: the build makes the sizes. |
+| `scripts/bots-config.mts` | `parseBots` / `checkBots`: reads and checks `bots.json`, throwing `BotConfigError` with one plain sentence per problem (entry and field). |
+| `scripts/vite-bots-plugin.mts` | Vite plugin: checks `bots.json`, makes 64, 128 and 256 px WebP files of each picture (centre square crop) into `dist/assets/bots/`, and serves them as the module `virtual:chss-bots`. In dev it makes them on request and reloads the page on any change under `bots/`. |
 | `src/persona/types.ts` | The shared contract. Byte-identical on every branch; do not edit it on one side only. |
 | `src/persona/index.ts` | `personaModule` (personas and `createCommentator`), plus helpers re-exported for the app. |
-| `src/persona/personas.ts` | The cast, `DEFAULT_PERSONA_ID`, `ratingLabel(p)`, `STYLE_LABEL`, `personaById(id)`. |
-| `src/persona/chessChar.ts` | The protagonist `chess`: `chessMood(moveNumber, botWinChance, lastUserQuality?, userHasBlundered?)`, `chessAvatar(mood)`, `isQuietSan(san)`, `CHESS_PLAY_NOTES`, and re-exports of `CHESS_CALM_SVG` and `CHESS_EVIL_SVG`. |
-| `src/persona/avatars.ts` | Original SVG avatars (64x64, under 2 KB each), plus `CHESS_EVIL_SVG`, the evil face of chess. |
+| `src/persona/personas.ts` | Reads `virtual:chss-bots` (no values of its own): `PERSONAS`, `DEFAULT_PERSONA_ID` (the first bot), `ratingLabel(p)`, `STYLE_LABEL`, `personaById(id)`. |
+| `src/persona/avatar.ts` | `avatarView(persona, mood?)`: static markup for an avatar box (the picture as an `img` with every size in `srcset`, or the placeholder: the initial on the accent colour) and whether to tint it; `creditsLine(personas)` for Settings > About. |
+| `src/persona/chessChar.ts` | The protagonist `chess`: `chessMood(moveNumber, botWinChance, lastUserQuality?, userHasBlundered?)`, `isQuietSan(san)`, `CHESS_PLAY_NOTES`. |
 | `src/persona/lines.ts` | Phrase banks per persona; for chess also the uneasy and evil mood banks and the framing banks (`CHESS_EXTRAS`). |
 | `src/persona/commentator.ts` | `createCommentator(persona, seed)`: picks lines, applies the speaking rules. |
 | `src/persona/persona.css` | Styles for both UI pieces, imported by them. Class names start with `pc-`. |
-| `src/ui/chatBubble.ts` | `mountChatBubble(container)` returns `{ say, clear, setMuted }`. |
+| `src/ui/chatBubble.ts` | `mountChatBubble(container)` returns `{ say(text, persona, avatarHtml?), clear, setMuted }`. |
 | `src/ui/botPicker.ts` | `mountBotPicker(container, personas, selectedId, onSelect)` returns `{ setSelected }`. |
 
 ## The cast
 
-There are 8 personas: the protagonist `chess` (first card, default) and 7 opponents.
+There are 8 personas: the protagonist `chess` (first card, default) and 7 opponents. The values below are the ones in `bots/bots.json` today; the leader may change everything except the ids there without touching code.
 
 | id | Name | Title | Style | Rating |
 | --- | --- | --- | --- | --- |
@@ -34,7 +38,9 @@ There are 8 personas: the protagonist `chess` (first card, default) and 7 oppone
 
 chess is the main character and gets its own section below: it comments on every move, has three moods, plays by an attacking move-choice rule, and switches to full strength after the player's first blunder.
 
-The Machine stores `rating: 3200` only to satisfy the contract. Its style is `god`, which ignores the rating; show it with `ratingLabel(p)`, which returns `"max"`.
+The Machine stores `rating: 2600` (every rating in `bots.json` must be 600 to 2600) only to satisfy the contract. Its style is `god`, which ignores the rating; show it with `ratingLabel(p)`, which returns `"max"`.
+
+Behaviour tied to an id stays in code: each bot's commentary bank in `src/persona/lines.ts` (keyed by id), and for `chess` its moods, evil-mood picture rule and opening repertoire. That is why ids must never be renamed, and why the build refuses an id with no commentary bank.
 
 ## Choosing a persona
 
@@ -50,9 +56,9 @@ The Machine stores `rating: 3200` only to satisfy the contract. Its style is `go
      renderAll();
    });
    ```
-   Adding `persona` to `Settings` and `sanitize()` is the app's call; fall back to `DEFAULT_PERSONA_ID` for unknown ids. Ratings outside 600 to 2600 (only The Machine) must be clamped or skipped, as above.
+   Adding `persona` to `Settings` and `sanitize()` is the app's call; fall back to `DEFAULT_PERSONA_ID` for unknown ids (for example a bot removed from `bots.json`). Ratings are always 600 to 2600; a `god` bot's rating is skipped, as above.
 2. If the user changes style or rating by hand afterwards, keep the persona: it is a character, not a lock on the settings.
-3. Use the persona's name and avatar in the bot's player row (`fill()` in `renderPlayers`) instead of the plain "Bot" initial. For chess, use `chessAvatar(mood)` (see below).
+3. Use the persona's name and avatar in the bot's player row (`fill()` in `renderPlayers`) instead of the plain "Bot" initial: `avatarView(persona, mood).html`, where `mood` is `commentator.mood` for chess and `'calm'` otherwise (see below). A picture the user chose with "Use your own image" replaces it on that device.
 
 ## Showing commentary
 
@@ -117,13 +123,13 @@ Map the result for `game-end` from the store: `'1-0'` is `user-won` when the use
 
 ## chess, the protagonist
 
-chess was first specified under the working name "Coach Vex". That name is gone: everything uses `chess` (id, name, `chessChar.ts`, `chessMood`, `CHESS_EVIL_SVG`). There is no `coach-vex` persona.
+chess was first specified under the working name "Coach Vex". That name is gone: everything uses `chess` (id, name, `chessChar.ts`, `chessMood`). There is no `coach-vex` persona.
 
 ### Framing (the leader's words)
 
 > You are Evil chess player named "chess", a ruthless, unblinking chess bot who treats every game like a public execution. Never play a quiet or passive move when a check, capture, sacrifice, or direct mating threat exists. Open aggressively with sharp gambits (such as the Caro-Kann fantasy lines, Vienna Gambit, or Stafford-style traps), launch early flank pawn storms, and relentlessly target the opponent's king before castling. Sacrifice material, especially rooks, whenever it tears open lines, creates forcing complications, or traps the opponent in a miserable defense. If forced to choose between winning cleanly in an endgame and dragging the opponent into a chaotic, suffocating mating net, always choose suffering. After every move, deliver one short, deadpan, eerie line mocking hesitation, passive play, or blunders, and never offer or accept a draw.
 
-Persona: id `chess`, title "Every game is an execution.", human style, rating 1800, accent `#a9c23f` (a sickly green), first card and default. The avatar is original: a dark green hood with the face in shadow, a pale face, huge unblinking round eyes with tiny pupils and a too-wide fixed smile. No hair, glasses or beard. The evil face (`CHESS_EVIL_SVG`) has glowing red eyes, a wider grin and darker shading.
+Persona: id `chess`, title "Every game is an execution.", human style, rating 1800, accent `#a9c23f` (a sickly green), first card and default (all set in `bots/bots.json`). Its picture comes from the `avatar` field; it is the only bot that may also have `avatarEvil`, a second picture for the evil mood. Until a picture is added it shows the placeholder "C" on its green.
 
 ### chess move choice
 
@@ -155,12 +161,12 @@ The commentator tracks all of this itself; the app only reads it:
 ```ts
 const c = commentator as PersonaCommentator;
 const line = c.comment(ev);
-const face = persona.id === CHESS_ID ? { ...persona, avatarSvg: chessAvatar(c.mood) } : persona;
-if (line) chat.say(line, face);
+const face = avatarView(persona, persona.id === CHESS_ID ? c.mood : 'calm');
+if (line) chat.say(line, persona, face.html);
 if (persona.id === CHESS_ID && c.userBlundered && settings.style !== 'god') useGodUntilGameEnd(); // rule 5 above
 ```
 
-Use the same `chessAvatar(c.mood)` in the bot's player row so the two faces match. Uneasy uses the calm face.
+Use the same `avatarView(persona, c.mood)` in the bot's player row so the two faces match, and add the class `av-tint` when `face.tint` is true. Calm and uneasy use the calm picture. Evil uses `avatarEvil` when `bots.json` has one; otherwise the calm picture (or the placeholder, or the user's own picture) with a red tint and glow, as `tint` says.
 
 ## Accessibility
 
@@ -171,7 +177,7 @@ Use the same `chessAvatar(c.mood)` in the bot's player row so the two faces matc
 ## Tone, and the no-real-people rule
 
 - The site is public. No persona may use, or be recognisable as, a real person: no real names, photos, likenesses, signature catchphrases or channel names of streamers, players or celebrities. The characters only nod to familiar chess-internet archetypes (the hype coach, the blitz speed demon, the challenge host, the grumpy club veteran, the calm teacher, the park hustler, the engine).
-- All art is original flat SVG made for this app. Do not replace it with photos or traced likenesses.
+- Bot pictures are drawn by human illustrators, never AI-generated, and credited in `bots.json` (`credits`). No photos, traced likenesses or existing characters.
 - Lines are friendly and PG. Teasing the move is fine ("you left that hanging"); insulting the person is not. chess is unsettling, but its menace is aimed at the king on the board: the execution metaphor is about the game, there are no threats of real harm, and no slurs.
 - chess nods to the "creepy coach bot" meme without copying anyone: no real person's name, look or catchphrase (in particular no glasses, goatee and red hoodie look).
 - No em dashes in lines or docs.

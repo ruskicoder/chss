@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { botsPlugin } from './scripts/vite-bots-plugin.mts';
 import { swPrecache } from './scripts/vite-sw-plugin.mts';
 
 export default defineConfig({
@@ -8,7 +9,7 @@ export default defineConfig({
     sourcemap: false,
     assetsInlineLimit: 0,
   },
-  plugins: [swPrecache()],
+  plugins: [botsPlugin(), swPrecache()],
   test: {
     include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
     environment: 'node',
