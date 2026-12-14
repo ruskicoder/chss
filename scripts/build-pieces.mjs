@@ -21,20 +21,20 @@ const STROKE_BOLD = 4.5; // outline weight of the Outline style
 
 // Shaded style.
 const SHADED = {
-  w: { fill: '#f8f7f4', shadow: '#d2cec7', line: '#302d2a', detail: '#302d2a', glint: '#ffffff' },
+  w: { fill: '#f8f7f4', shadow: '#d2cec7', line: '#302d2a', detail: '#302d2a', glint: null },
   b: { fill: '#5a5754', shadow: '#43403d', line: '#23201e', detail: '#ebe8e3', glint: '#23201e' },
 };
 
 // Flat style: one solid fill per colour, the shaded set's outline and details.
 const FLAT = {
-  w: { fill: '#f3f1ec', line: '#302d2a', detail: '#302d2a', glint: '#ffffff' },
+  w: { fill: '#f3f1ec', line: '#302d2a', detail: '#302d2a', glint: null },
   b: { fill: '#4f4c49', line: '#1c1a18', detail: '#ebe8e3', glint: '#1c1a18' },
 };
 
 // Outline style: white is a light fill, black a dark fill whose inner part
 // lines are drawn light so the parts stay readable.
 const OUTLINE = {
-  w: { fill: '#fffefb', line: '#231f1c', detail: '#231f1c', glint: '#fffefb' },
+  w: { fill: '#fffefb', line: '#231f1c', detail: '#231f1c', glint: null },
   b: { fill: '#383532', line: '#161412', detail: '#ece8e2', glint: '#161412', inner: '#ece8e2' },
 };
 
@@ -80,53 +80,32 @@ function spline(pts) {
 }
 const C = (x, y) => [x, y, 'c'];
 
-// Swept-back mane locks along the back of the neck, through anchors from the
-// poll down. Each lock swells out from a notch, ends in a tip that trails
-// downstream (backwards and down) and tucks into the next notch.
-function locks(anchors, depths, sweep, belly) {
-  const out = [];
-  for (let i = 0; i < anchors.length - 1; i++) {
-    const [ax, ay] = anchors[i], [bx, by] = anchors[i + 1];
-    const tx = bx - ax, ty = by - ay, len = Math.hypot(tx, ty);
-    const ux = tx / len, uy = ty / len, nx = uy, ny = -ux; // outward normal
-    const dp = depths[i];
-    out.push(C(ax, ay));
-    out.push([ax + tx * 0.42 + nx * dp * belly, ay + ty * 0.42 + ny * dp * belly]);
-    out.push(C(bx + ux * sweep + nx * dp, by + uy * sweep + ny * dp));
-    out.push([bx + ux * sweep * 0.25 + nx * dp * 0.35, by + uy * sweep * 0.25 + ny * dp * 0.35]);
-  }
-  const [lx, ly] = anchors[anchors.length - 1];
-  out.push(C(lx, ly));
-  return out;
-}
-
-// Knight: a light horse head facing left, after the leader's drawing. The line
-// of action runs from the middle of the base ring up the neck, leaning forward,
-// to the ear tips; the head is angled down and forward with a long tapered
-// muzzle. The throat is cut in under the jaw so the head reads as lifted, and
-// the chest narrows into the ring. The back of the neck is one long convex
-// curve carrying a slim mane of five swept-back locks that tapers into the ring.
-const LOCKS = locks([[51, 13], [59, 18.5], [64.2, 28.5], [66.4, 41], [66.2, 54], [64.4, 65.5]], [3.4, 4.2, 4, 3.2, 2.2], 3.4, 0.8);
+// Knight: the leader's own drawing of the knight, mapped point by point. Its
+// outline (centre of the drawn line) was read off the drawing and scaled by
+// 1.36 units per pixel, so the horse stands on the ring at y 75 with its ear
+// tip at y 6; only the two bottom corners were pulled in onto the ring. One
+// pricked ear, a long convex back from the poll to the ring, a straight face
+// to a rounded muzzle, the jaw line rising to a sharp notch, the front of the
+// neck sweeping down from the notch to the ring, a round eye.
+const KNIGHT_BODY = [
+  C(34.4, 6), [37.6, 8.4], [40.3, 11.1], C(42.5, 13.5), // ear tip, back of the ear into the poll
+  [48.6, 15], [54.1, 17.1], [59.5, 19.4], [65, 23.3], [70.4, 29.3], [74.2, 35.6], // back
+  [76.7, 43.7], [77.9, 51.9], [77.6, 60], [76.5, 65.5], [75.2, 70.2], C(72, 75),
+  C(28.5, 75), [27.8, 70.9], [30.7, 66.8], [34.8, 62.8], // front of the neck
+];
+const KNIGHT_NOTCH = [[39.1, 58.7], [43.3, 54.6], [45.8, 50.5], C(45.2, 43.9), // up to the notch
+  [42, 47.3], [37.9, 50.4], [33.7, 52.6], [29.6, 53.2], [26.7, 54.5], [24.3, 57.2], [21.6, 60]]; // jaw line to the chin
+const KNIGHT_HEAD = [
+  [17.4, 60.6], [13.3, 59.2], [9.3, 56.9], [7.3, 54.2], [7, 50.9], [8.4, 47.8], // muzzle
+  [10.7, 44.3], [14, 39.6], [16.7, 35.6], [18.9, 31.5], [20.4, 26.7], [22.5, 22], // face
+  [25.2, 19.2], [28, 16.5], [29.7, 13.4], [30.4, 9.9], // forehead, front of the ear
+];
 const KNIGHT = {
-  // far ear, behind the head
-  back: spline([C(47, 15), [49.5, 9], C(51.5, 5), [54.5, 10], C(55.5, 15.5)]),
-  head: spline([
-    C(44.5, 4), [48.5, 9], // near ear, back edge
-    ...LOCKS, [63.2, 70], C(62.4, 75), // crest down to the ring
-    C(41.6, 75), [40.2, 70.4], [39.4, 64], [40.6, 57.6], [42.8, 51.2], // chest and front of the neck
-    C(44.4, 45), [41.6, 46.8], [36, 47.2], // throat notch, jowl
-    [28, 45.8], [20.5, 45.2], [16.6, 44.8], [14, 43.4], C(17.6, 41.6), // under the jaw to the chin, mouth
-    [13.2, 40.4], [12.3, 37], [13.8, 33.4], // muzzle
-    [21.5, 27], [29.5, 20], [36.2, 14.8], C(40, 12.2), [41.6, 7.6], // nose bridge, forehead, near ear
-  ]),
-  // mane: the locks and a smooth inner edge that follows the crest
-  mane: spline([...LOCKS, [63.2, 70], C(62.4, 75), C(58.6, 75), [59.2, 66], [60.6, 54.5], [60.8, 42], [59, 30.5], [55.4, 22]]),
-  ear: 'M42.2 8.5L44.3 12.2', // inner line of the near ear
-  cheek: 'M36.5 28.5Q43.5 34 40.6 42.5', // back edge of the cheek, down to the jowl
-  mouth: 'M17.8 41.6L22 41.3',
-  eye: 'M29.5 24.2Q33 19.8 37.2 21.6Q34.2 25.6 29.5 24.2Z',
-  glint: [34.2, 22.4], // catchlight on white, pupil on black
-  nostril: 'M14.6 35.4Q16.8 33.6 18.6 35.8Q17.8 38 15.4 37.6Z',
+  head: spline([...KNIGHT_BODY, ...KNIGHT_NOTCH, ...KNIGHT_HEAD]),
+  // the same outline with the notch filled in: the shaded style shifts this to
+  // lay the base colour, so the shadow band runs only down the back, not under the jaw
+  cover: spline([...KNIGHT_BODY, [26.9, 64.5], [19.4, 63.2], ...KNIGHT_HEAD]),
+  eye: [34.9, 27.7, 3.5, 2.9], // cx, cy, rx, ry
 };
 
 const PIECES = {
@@ -151,9 +130,7 @@ const PIECES = {
   ],
   N: () => [
     ...BASE,
-    { d: KNIGHT.back, shift: 2.5 },
-    { d: KNIGHT.head, shift: 7 },
-    { d: KNIGHT.mane, shift: 4.5 },
+    { d: KNIGHT.head, cover: KNIGHT.cover, shift: 8 },
   ],
   Q: () => {
     const balls = [[18, 22.5], [34, 13], [50, 8.5], [66, 13], [82, 22.5]];
@@ -178,16 +155,13 @@ const PIECES = {
   ],
 };
 
-// Detail strokes drawn over the parts (slit; inner ear, cheek, mouth, eye, nostril).
+// Details drawn over the parts (bishop slit, knight eye).
 const DETAILS = {
   B: (c) => `<path d="M61.5 22.5Q53 28.5 48.5 39.5" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
-  N: (c, glint) =>
-    `<path d="${KNIGHT.ear}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
-    `<path d="${KNIGHT.cheek}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
-    `<path d="${KNIGHT.mouth}" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>` +
-    `<path d="${KNIGHT.eye}" fill="${c}" stroke="${c}" stroke-width="0.8" stroke-linejoin="round"/>` +
-    `<circle cx="${KNIGHT.glint[0]}" cy="${KNIGHT.glint[1]}" r="1" fill="${glint}"/>` +
-    `<path d="${KNIGHT.nostril}" fill="${c}"/>`,
+  N: (c, glint) => {
+    const [cx, cy, rx, ry] = KNIGHT.eye;
+    return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}"/>` + (glint ? `<circle cx="${cx}" cy="${cy}" r="1.3" fill="${glint}"/>` : '');
+  },
 };
 
 function head(extra = '') {
@@ -204,7 +178,7 @@ function svgShaded(color, kind) {
     defs.push(`<path id="${pid}" d="${part.d}"/><clipPath id="${pid}c"><use href="#${pid}"/></clipPath>`);
     body.push(
       `<use href="#${pid}" fill="${pal.shadow}" stroke="none"/>` +
-        `<g clip-path="url(#${pid}c)"><use href="#${pid}" fill="${pal.fill}" stroke="none" transform="translate(-${part.shift} 0)"/></g>` +
+        `<g clip-path="url(#${pid}c)">${part.cover ? `<path d="${part.cover}"` : `<use href="#${pid}"`} fill="${pal.fill}" stroke="none" transform="translate(-${part.shift} 0)"/></g>` +
         `<use href="#${pid}" fill="none"/>`,
     );
   });
