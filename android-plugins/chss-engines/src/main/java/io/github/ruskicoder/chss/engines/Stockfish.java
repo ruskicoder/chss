@@ -46,6 +46,8 @@ final class Stockfish {
     private Thread reader;
     private int session;
     private boolean running;
+    private int threads;
+    private int hashMb;
 
     /**
      * Starts the engine if it is not running. {@code netDir} holds the network
@@ -54,7 +56,16 @@ final class Stockfish {
      * Returns the session number its lines carry.
      */
     synchronized int start(File netDir, int threads, int hashMb, Listener listener) {
-        if (running) return session;
+        if (running) {
+            // Started again by a new page (the WebView reloaded): its search from the old page
+            // would hold up every later `go`, so it is stopped, and the new settings applied.
+            nativeSend("stop");
+            if (threads != this.threads) nativeSend("setoption name Threads value " + threads);
+            if (hashMb != this.hashMb) nativeSend("setoption name Hash value " + hashMb);
+            this.threads = threads;
+            this.hashMb = hashMb;
+            return session;
+        }
         String[] first = {
             "setoption name Threads value " + threads,
             "setoption name Hash value " + hashMb,
@@ -64,6 +75,8 @@ final class Stockfish {
             throw new IllegalStateException("could not start the engine thread");
         }
         running = true;
+        this.threads = threads;
+        this.hashMb = hashMb;
         final int s = ++session;
         reader = new Thread(() -> {
             String line;

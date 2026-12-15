@@ -4,6 +4,10 @@
 
 export const NATIVE_ENGINES = false;
 
+export function nativeStockfishInfo(): Promise<never> {
+  return Promise.reject(new Error('no native engines on the web'));
+}
+
 export function nativeStockfishWorker(): Worker {
   throw new Error('no native engines on the web');
 }

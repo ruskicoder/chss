@@ -29,11 +29,20 @@ import java.util.concurrent.atomic.AtomicInteger;
  * process) and the Maia-3 model (ONNX Runtime for Android). The web code
  * calls it through src/engine/native.ts.
  *
- * Stockfish
- *   stockfishStart()        starts the engine; resolves { session, threads, hash, library, net }
- *   stockfishSend({ line }) one UCI command
- *   'stockfishLine' event   { session, line }: one per line of engine output
- *   stockfishStop()         stops the engine (and any search)
+ * Stockfish: two engines, 'main' (the bot's, in this process) and 'eval' (the
+ * evaluations', in StockfishService's process), where stockfishInfo() says
+ * twoEngines; otherwise only 'main'. `engine` defaults to 'main'.
+ *   stockfishInfo()         { twoEngines, bigCores, totalMemoryMb, lowRam, threads: { single,
+ *                           main, eval }, hash: { main, eval } }
+ *   stockfishStart({ engine, threads, hash })
+ *                           starts the engine (threads and hash default to the single
+ *                           engine's: big cores less one, at most 4, and 64 MB); resolves
+ *                           { engine, session, threads, hash, library, abi, net }. If it is
+ *                           running, its search is stopped and its session kept.
+ *   stockfishSend({ engine, line })   one UCI command
+ *   'stockfishLine' event   { engine, session, line }: one per line of engine output
+ *   'stockfishExit' event   { engine, session, message }: the engine's process ended
+ *   stockfishStop({ engine })         stops the engine (and any search)
  *
  * Maia
  *   maiaLoad({ asset } | { url, version }, bytes)
@@ -56,9 +65,14 @@ public class ChssEnginesPlugin extends Plugin {
     private static final String TAG = "chss-engines";
     /** Hash in MB, as asked for the app (setoption can change it). */
     static final int DEFAULT_HASH_MB = 64;
+    /** The evaluation engine's hash: its searches are short, and it shares the phone's memory. */
+    static final int EVAL_HASH_MB = 32;
 
     private final Stockfish stockfish = new Stockfish();
     private final ExecutorService stockfishThread = Executors.newSingleThreadExecutor();
+    private RemoteStockfish evalEngine;
+    private volatile int evalSession = -1;
+    private CpuInfo.Plan plan;
 
     private final Maia maia = new Maia();
     private final ExecutorService maiaThread = Executors.newSingleThreadExecutor();
@@ -67,31 +81,121 @@ public class ChssEnginesPlugin extends Plugin {
 
     // ── Stockfish ───────────────────────────────────────────────────────────
 
+    private synchronized CpuInfo.Plan plan() {
+        if (plan == null) plan = CpuInfo.plan(getContext());
+        return plan;
+    }
+
+    @PluginMethod
+    public void stockfishInfo(PluginCall call) {
+        stockfishThread.execute(() -> {
+            CpuInfo.Plan p = plan();
+            JSObject threads = new JSObject();
+            threads.put("single", p.singleThreads);
+            threads.put("main", p.mainThreads);
+            threads.put("eval", p.evalThreads);
+            JSObject hash = new JSObject();
+            hash.put("main", DEFAULT_HASH_MB);
+            hash.put("eval", EVAL_HASH_MB);
+            JSObject r = new JSObject();
+            r.put("twoEngines", p.twoEngines);
+            r.put("bigCores", p.bigCores);
+            r.put("totalMemoryMb", p.totalMemory >> 20);
+            r.put("lowRam", p.lowRam);
+            r.put("threads", threads);
+            r.put("hash", hash);
+            call.resolve(r);
+        });
+    }
+
+    private static boolean isEval(PluginCall call) {
+        return "eval".equals(call.getString("engine", "main"));
+    }
+
     @PluginMethod
     public void stockfishStart(PluginCall call) {
+        final boolean eval = isEval(call);
         stockfishThread.execute(() -> {
             try {
                 File netDir = stockfishNet();
+                CpuInfo.Plan p = plan();
+                Integer t = call.getInt("threads");
+                Integer h = call.getInt("hash");
+                int threads = t != null && t > 0 ? t : p.singleThreads;
+                int hash = h != null && h > 0 ? h : eval ? EVAL_HASH_MB : DEFAULT_HASH_MB;
+                if (eval) {
+                    startEval(call, netDir, threads, hash);
+                    return;
+                }
                 String library = Stockfish.load(CpuInfo.hasDotProduct());
-                int threads = CpuInfo.engineThreads();
-                int session = stockfish.start(netDir, threads, DEFAULT_HASH_MB, (s, line) -> {
+                int session = stockfish.start(netDir, threads, hash, (s, line) -> {
                     JSObject e = new JSObject();
+                    e.put("engine", "main");
                     e.put("session", s);
                     e.put("line", line);
                     notifyListeners("stockfishLine", e);
                 });
                 Log.i(TAG, "Stockfish started: " + library + ", " + threads + " threads, " + Build.SUPPORTED_ABIS[0]);
-                JSObject r = new JSObject();
-                r.put("session", session);
-                r.put("threads", threads);
-                r.put("hash", DEFAULT_HASH_MB);
-                r.put("library", library);
-                r.put("abi", Build.SUPPORTED_ABIS[0]);
-                r.put("net", BuildConfig.STOCKFISH_NET);
-                call.resolve(r);
+                call.resolve(started("main", session, threads, hash, library));
             } catch (Throwable t) {
                 Log.e(TAG, "Stockfish did not start", t);
                 call.reject("Stockfish did not start: " + t, "other");
+            }
+        });
+    }
+
+    private JSObject started(String engine, int session, int threads, int hash, String library) {
+        JSObject r = new JSObject();
+        r.put("engine", engine);
+        r.put("session", session);
+        r.put("threads", threads);
+        r.put("hash", hash);
+        r.put("library", library);
+        r.put("abi", Build.SUPPORTED_ABIS[0]);
+        r.put("net", BuildConfig.STOCKFISH_NET);
+        return r;
+    }
+
+    private synchronized RemoteStockfish evalEngine() {
+        if (evalEngine == null) {
+            evalEngine = new RemoteStockfish(getContext(), new RemoteStockfish.Listener() {
+                @Override
+                public void onLine(int session, String line) {
+                    JSObject e = new JSObject();
+                    e.put("engine", "eval");
+                    e.put("session", session);
+                    e.put("line", line);
+                    notifyListeners("stockfishLine", e);
+                }
+
+                @Override
+                public void onExit(String message) {
+                    Log.w(TAG, "evaluation engine: " + message);
+                    JSObject e = new JSObject();
+                    e.put("engine", "eval");
+                    e.put("session", evalSession);
+                    e.put("message", message);
+                    evalSession = -1;
+                    notifyListeners("stockfishExit", e);
+                }
+            });
+        }
+        return evalEngine;
+    }
+
+    private void startEval(PluginCall call, File netDir, int threads, int hash) {
+        evalEngine().start(netDir, threads, hash, CpuInfo.hasDotProduct(), new RemoteStockfish.Started() {
+            @Override
+            public void started(int session, String library) {
+                evalSession = session;
+                Log.i(TAG, "evaluation engine started: " + library + ", " + threads + " threads, hash " + hash + " MB");
+                call.resolve(ChssEnginesPlugin.this.started("eval", session, threads, hash, library));
+            }
+
+            @Override
+            public void failed(String message) {
+                Log.e(TAG, "evaluation engine did not start: " + message);
+                call.reject("the evaluation engine did not start: " + message, "other");
             }
         });
     }
@@ -103,12 +207,19 @@ public class ChssEnginesPlugin extends Plugin {
             call.reject("no line", "other");
             return;
         }
-        stockfish.send(line);
+        if (isEval(call)) evalEngine().send(line);
+        else stockfish.send(line);
         call.resolve();
     }
 
     @PluginMethod
     public void stockfishStop(PluginCall call) {
+        if (isEval(call)) {
+            evalEngine().stop();
+            evalSession = -1;
+            call.resolve();
+            return;
+        }
         stockfishThread.execute(() -> {
             stockfish.stop();
             call.resolve();
@@ -364,6 +475,9 @@ public class ChssEnginesPlugin extends Plugin {
     protected void handleOnDestroy() {
         maiaGeneration.incrementAndGet();
         stockfishThread.execute(stockfish::stop);
+        synchronized (this) {
+            if (evalEngine != null) evalEngine.stop();
+        }
         maiaThread.execute(maia::close);
     }
 }

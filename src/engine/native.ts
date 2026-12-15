@@ -14,7 +14,23 @@ import { FLAVOUR } from '../flavour';
 
 export const NATIVE_ENGINES: boolean = FLAVOUR !== 'web' && Capacitor.isNativePlatform();
 
+/** 'main' runs in the app's process (the bot's engine); 'eval' in a process of its own (evaluations). */
+export type NativeEngine = 'main' | 'eval';
+
+export interface StockfishInfo {
+  /** True if the phone has the memory and cores for a second engine, for evaluations. */
+  twoEngines: boolean;
+  bigCores: number;
+  totalMemoryMb: number;
+  lowRam: boolean;
+  /** single: the one engine's threads; main and eval: each engine's, when there are two. */
+  threads: { single: number; main: number; eval: number };
+  /** MB */
+  hash: { main: number; eval: number };
+}
+
 export interface StockfishStarted {
+  engine: NativeEngine;
   /** Lines of this engine carry this number (a restarted engine has a new one). */
   session: number;
   threads: number;
@@ -44,10 +60,18 @@ export interface MaiaLoaded {
 
 /** The plugin (ChssEnginesPlugin.java). Floats travel as base64 of little-endian float32. */
 export interface ChssEnginesPlugin {
-  stockfishStart(): Promise<StockfishStarted>;
-  stockfishSend(options: { line: string }): Promise<void>;
-  stockfishStop(): Promise<void>;
-  addListener(event: 'stockfishLine', cb: (e: { session: number; line: string }) => void): Promise<PluginListenerHandle>;
+  stockfishInfo(): Promise<StockfishInfo>;
+  stockfishStart(options?: { engine?: NativeEngine; threads?: number; hash?: number }): Promise<StockfishStarted>;
+  stockfishSend(options: { engine?: NativeEngine; line: string }): Promise<void>;
+  stockfishStop(options?: { engine?: NativeEngine }): Promise<void>;
+  addListener(
+    event: 'stockfishLine',
+    cb: (e: { engine?: NativeEngine; session: number; line: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    event: 'stockfishExit',
+    cb: (e: { engine: NativeEngine; session: number; message: string }) => void,
+  ): Promise<PluginListenerHandle>;
   maiaLoad(options: MaiaLoadOptions): Promise<MaiaLoaded>;
   maiaRun(options: { tokens: string; eloSelf: number; eloOppo: number }): Promise<{
     logitsMove: string;
@@ -84,11 +108,21 @@ interface FakeWorker {
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const errorCode = (e: unknown) => (e as { code?: unknown })?.code;
 
+let info: Promise<StockfishInfo> | null = null;
+
+/** How the phone runs its engines (asked once). */
+export function nativeStockfishInfo(): Promise<StockfishInfo> {
+  info ??= ChssEngines.stockfishInfo();
+  return info;
+}
+
 /**
  * Stockfish as a Worker for EngineQueue: postMessage(uci command), one
- * message event per line of output, terminate() stops the engine.
+ * message event per line of output, terminate() stops the engine. If the
+ * engine's process ends (only the 'eval' engine has one of its own), the
+ * worker reports an error.
  */
-export function nativeStockfishWorker(): Worker {
+export function nativeStockfishWorker(engine: NativeEngine = 'main', opts: { threads?: number; hash?: number } = {}): Worker {
   let dead = false;
   let session = -1;
   const early: { session: number; line: string }[] = [];
@@ -99,29 +133,34 @@ export function nativeStockfishWorker(): Worker {
       if (dead) return;
       // In order, after the engine has started.
       started.then(() => {
-        if (!dead) void ChssEngines.stockfishSend({ line: String(cmd) });
+        if (!dead) void ChssEngines.stockfishSend({ engine, line: String(cmd) });
       }, () => undefined);
     },
     terminate() {
       if (dead) return;
       dead = true;
       void listener.then((h) => h.remove());
-      void ChssEngines.stockfishStop();
+      void exitListener.then((h) => h.remove());
+      void ChssEngines.stockfishStop({ engine });
     },
   };
   const deliver = (line: string) => w.onmessage?.({ data: line } as MessageEvent);
   const listener = ChssEngines.addListener('stockfishLine', (e) => {
-    if (dead) return;
+    if (dead || (e.engine ?? 'main') !== engine) return;
     if (session < 0) early.push(e);
     else if (e.session === session) deliver(e.line);
   });
-  const started = listener
-    .then(() => ChssEngines.stockfishStart())
+  const exitListener = ChssEngines.addListener('stockfishExit', (e) => {
+    if (dead || e.engine !== engine || e.session !== session) return;
+    w.onerror?.({ message: e.message || 'the engine stopped' } as ErrorEvent);
+  });
+  const started = Promise.all([listener, exitListener])
+    .then(() => ChssEngines.stockfishStart({ engine, ...opts }))
     .then(
       (r) => {
         session = r.session;
         console.info(
-          `[chss] Stockfish native: ${r.library} (${r.abi}), ${r.threads} threads, hash ${r.hash} MB, net ${r.net}`,
+          `[chss] Stockfish native${engine === 'eval' ? ' (evaluations)' : ''}: ${r.library} (${r.abi}), ${r.threads} threads, hash ${r.hash} MB, net ${r.net}`,
         );
         for (const e of early.splice(0)) if (!dead && e.session === session) deliver(e.line);
       },

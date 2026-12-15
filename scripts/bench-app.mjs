@@ -180,7 +180,8 @@ await step('stockfishWasm', async () => {
  * The app's native engine, through the plugin. The app keeps its own analysis
  * running there (`go infinite`), and a new `go` would wait behind it, so the
  * engine is stopped and started again: a fresh session for the benchmark, with
- * the app's default threads and hash. The app's own session is gone afterwards;
+ * the single engine's default threads and hash (the evaluation engine, where
+ * the phone runs a second one, is stopped). The app's own session is gone afterwards;
  * this runs after the e2e test, and the app is uninstalled after it.
  */
 async function nativeStockfish(threads) {
@@ -188,10 +189,13 @@ async function nativeStockfish(threads) {
     async ({ fen, ms, threads }) => {
       const cap = window.Capacitor;
       const lines = [];
+      // The app's evaluation engine (where the phone runs two) is stopped too: nothing else searches meanwhile.
+      await cap.nativePromise('ChssEngines', 'stockfishStop', { engine: 'eval' });
       await cap.nativePromise('ChssEngines', 'stockfishStop', {});
       let session = -1;
       const early = [];
       const h = cap.addListener('ChssEngines', 'stockfishLine', (e) => {
+        if ((e.engine ?? 'main') !== 'main') return;
         if (session < 0) early.push(e);
         else if (e.session === session) lines.push(e.line);
       });

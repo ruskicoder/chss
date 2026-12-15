@@ -1,5 +1,7 @@
 package io.github.ruskicoder.chss.engines;
 
+import android.app.ActivityManager;
+import android.content.Context;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
@@ -39,6 +41,57 @@ final class CpuInfo {
     /** Threads for an engine: the big cores less one, at least 1 and at most 4. */
     static int engineThreads() {
         return Math.max(1, Math.min(4, bigCores() - 1));
+    }
+
+    /** Total memory a phone needs before CHSS runs a second engine for evaluations. */
+    static final long TWO_ENGINES_MIN_MEMORY = 3584L << 20;
+
+    /**
+     * How the engines share the phone. With enough memory (each engine holds
+     * its own copy of the network, about 240 MB with its hash) and at least
+     * three big cores, the bot gets an engine of its own and a second engine,
+     * in a process of its own (StockfishService), does the evaluations; the
+     * big cores less one are split between them, the bot's side first and at
+     * most 3 each. Otherwise one engine does both, with engineThreads().
+     */
+    static final class Plan {
+        final boolean twoEngines;
+        final int bigCores;
+        final int singleThreads;
+        final int mainThreads;
+        final int evalThreads;
+        final long totalMemory;
+        final boolean lowRam;
+
+        Plan(boolean twoEngines, int bigCores, int singleThreads, int mainThreads, int evalThreads, long totalMemory, boolean lowRam) {
+            this.twoEngines = twoEngines;
+            this.bigCores = bigCores;
+            this.singleThreads = singleThreads;
+            this.mainThreads = mainThreads;
+            this.evalThreads = evalThreads;
+            this.totalMemory = totalMemory;
+            this.lowRam = lowRam;
+        }
+    }
+
+    static Plan plan(Context context) {
+        int big = bigCores();
+        long total = 0;
+        boolean lowRam = true;
+        ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am != null) {
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            total = mi.totalMem;
+            lowRam = am.isLowRamDevice();
+        }
+        int single = engineThreads();
+        boolean two = !lowRam && total >= TWO_ENGINES_MIN_MEMORY && big >= 3;
+        if (!two) return new Plan(false, big, single, single, single, total, lowRam);
+        int avail = Math.max(2, big - 1);
+        int main = Math.min(3, (avail + 1) / 2);
+        int eval = Math.max(1, Math.min(3, avail - main));
+        return new Plan(true, big, single, main, eval, total, lowRam);
     }
 
     /** True if the CPU has the Armv8.2 dot product instructions (asimddp). */

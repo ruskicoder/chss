@@ -1,2 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The second Stockfish, for evaluations, in a process of its own (see StockfishService). -->
+        <service
+            android:name="io.github.ruskicoder.chss.engines.StockfishService"
+            android:exported="false"
+            android:process=":stockfish2" />
+    </application>
+</manifest>
