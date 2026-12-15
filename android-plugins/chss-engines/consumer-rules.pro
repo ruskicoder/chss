@@ -1,0 +1,5 @@
+# CHSS engines (android-plugins/chss-engines), kept in the app when R8 shrinks it.
+# The JNI functions of libchss_stockfish*.so are found by class and method name.
+-keep class io.github.ruskicoder.chss.engines.Stockfish {
+    native <methods>;
+}

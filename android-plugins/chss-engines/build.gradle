@@ -1,10 +1,29 @@
 // CHSS's native engines for the Android app: a local Capacitor plugin
-// (ChssEnginesPlugin, registered by the app's MainActivity) for Stockfish 19
-// and the Maia-3 model.
-// A library module, so its native code will be built once per build type
-// and shared by both app flavours (offline and lite).
+// (ChssEnginesPlugin, registered by the app's MainActivity) with
+//   Stockfish 19, built here with the NDK (src/main/cpp/CMakeLists.txt).
+// (Maia comes next.)
+// A library module, so the native code is built once per build type and
+// shared by both app flavours (offline and lite).
 
 apply plugin: 'com.android.library'
+
+// Stockfish: the official Stockfish 19 release, checked against its commit.
+def stockfishTag = 'sf_19'
+def stockfishCommit = 'edb0d9db6731067ec50ce619ff372b463bc4dd5d'
+def stockfishRepo = 'https://github.com/official-stockfish/Stockfish.git'
+// Its network (evaluate.h, EvalFileDefaultName), an asset of the app in both
+// flavours: never downloaded by the app. Checked against its SHA-256.
+def netName = 'nn-1a298aa575a0.nnue'
+def netSha256 = '1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2'
+def netBytes = 98511183L
+def netUrls = [
+    "https://media.githubusercontent.com/media/official-stockfish/networks/master/${netName}",
+    "https://github.com/official-stockfish/networks/raw/master/${netName}",
+    "https://tests.stockfishchess.org/api/nn/${netName}",
+]
+
+def stockfishDir = new File(layout.buildDirectory.get().asFile, "stockfish/${stockfishTag}")
+def netAssetsDir = new File(layout.buildDirectory.get().asFile, 'stockfish/assets')
 
 android {
     namespace = 'io.github.ruskicoder.chss.engines'
@@ -12,6 +31,41 @@ android {
 
     defaultConfig {
         minSdkVersion rootProject.ext.minSdkVersion
+        consumerProguardFiles 'consumer-rules.pro'
+        buildConfigField 'String', 'STOCKFISH_NET', "\"${netName}\""
+        buildConfigField 'long', 'STOCKFISH_NET_BYTES', "${netBytes}L"
+        externalNativeBuild {
+            cmake {
+                arguments "-DSTOCKFISH_SRC=${stockfishDir.path}"
+            }
+        }
+    }
+
+    // Phones: arm64-v8a and armeabi-v7a. The debuggable builds add x86_64
+    // for the emulator.
+    buildTypes {
+        release {
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        }
+        debug {
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file('src/main/cpp/CMakeLists.txt')
+        }
+    }
+
+    sourceSets {
+        main {
+            assets.srcDir(netAssetsDir)
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {
@@ -24,3 +78,83 @@ dependencies {
     implementation project(':capacitor-android')
 }
 
+// ── Sources and network, fetched before the build ────────────────────────────
+
+String chssRun(List<String> cmd) {
+    def p = new ProcessBuilder(cmd).redirectErrorStream(true).start()
+    def out = p.inputStream.text
+    if (p.waitFor() != 0) throw new GradleException("${cmd.join(' ')} failed:\n${out}")
+    return out
+}
+
+String chssSha256(File f) {
+    def md = java.security.MessageDigest.getInstance('SHA-256')
+    f.withInputStream { s ->
+        byte[] buf = new byte[1 << 20]
+        int n
+        while ((n = s.read(buf)) > 0) md.update(buf, 0, n)
+    }
+    return md.digest().encodeHex().toString()
+}
+
+def fetchStockfish = tasks.register('fetchStockfish') {
+    description = "Clones Stockfish ${stockfishTag} (${stockfishCommit}) for the native build."
+    def dir = stockfishDir
+    def tag = stockfishTag
+    def commit = stockfishCommit
+    def repo = stockfishRepo
+    outputs.dir(dir)
+    doLast {
+        def marker = new File(dir, '.chss-commit')
+        if (marker.isFile() && marker.text.trim() == commit) return
+        dir.deleteDir()
+        dir.parentFile.mkdirs()
+        chssRun(['git', 'clone', '--quiet', '--depth', '1', '--branch', tag, repo, dir.path])
+        def head = chssRun(['git', '-C', dir.path, 'rev-parse', 'HEAD']).trim()
+        if (head != commit) {
+            throw new GradleException("Stockfish ${tag} is ${head}, expected ${commit}: the tag moved?")
+        }
+        marker.text = commit + '\n'
+        logger.lifecycle("Stockfish ${tag} (${commit}) in ${dir}")
+    }
+}
+
+def fetchStockfishNet = tasks.register('fetchStockfishNet') {
+    description = "Downloads the Stockfish network ${netName} (checked by SHA-256) as an asset."
+    def out = new File(netAssetsDir, "stockfish/${netName}")
+    def sha = netSha256
+    def size = netBytes
+    def urls = netUrls
+    outputs.file(out)
+    doLast {
+        if (out.length() == size && chssSha256(out) == sha) return
+        out.parentFile.mkdirs()
+        def part = new File(out.path + '.part')
+        def errors = []
+        for (String address : urls) {
+            try {
+                def c = (HttpURLConnection) new URL(address).openConnection()
+                c.instanceFollowRedirects = true
+                c.connectTimeout = 30000
+                c.readTimeout = 120000
+                if (c.responseCode != 200) throw new IOException("HTTP ${c.responseCode}")
+                c.inputStream.withStream { s -> part.withOutputStream { o -> o << s } }
+                def got = chssSha256(part)
+                if (got != sha) throw new IOException("SHA-256 ${got}, ${part.length()} bytes")
+                if (!part.renameTo(out)) throw new IOException("cannot rename ${part}")
+                logger.lifecycle("Stockfish network ${out.name} from ${address}")
+                return
+            } catch (IOException e) {
+                errors << "${address}: ${e.message}"
+                part.delete()
+            }
+        }
+        throw new GradleException("Could not download ${out.name}:\n${errors.join('\n')}")
+    }
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn fetchStockfish, fetchStockfishNet }
+tasks.matching { it.name.startsWith('configureCMake') || it.name.startsWith('buildCMake') || it.name.startsWith('generateJsonModel') }
+    .configureEach { dependsOn fetchStockfish }
+tasks.matching { it.name ==~ /(merge|package|compress).*Assets/ }
+    .configureEach { dependsOn fetchStockfishNet }
