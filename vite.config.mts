@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { readFileSync, rmSync, statSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
@@ -13,10 +12,8 @@ import { swPrecache } from './scripts/vite-sw-plugin.mts';
 //   vite build --mode android-lite     the Android app without Maia (dist-android/)
 // The Android builds are copied into the app by `npx cap sync android`.
 
-/** The site the lite app downloads Maia and ONNX Runtime from. */
+/** The site the lite app downloads the Maia model from. */
 const MAIA_SITE = 'https://ruskicoder.github.io/chss/';
-/** The ONNX Runtime files in public/ort/ (see scripts/vendor-ort.mjs). */
-const ORT_FILE_NAMES = ['ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'];
 
 type Flavour = 'web' | 'offline' | 'lite';
 
@@ -26,25 +23,18 @@ function flavourOf(mode: string): Flavour {
   return 'web';
 }
 
-/** The ONNX Runtime files with their sizes, and a version naming their content. */
-function ortFiles(): { files: { name: string; bytes: number }[]; version: string } {
-  const hash = createHash('sha256');
-  const files = ORT_FILE_NAMES.map((name) => {
-    const path = join(dirname(fileURLToPath(import.meta.url)), 'public', 'ort', name);
-    hash.update(name).update(readFileSync(path));
-    return { name, bytes: statSync(path).size };
-  });
-  return { files, version: `ort-${hash.digest('hex').slice(0, 12)}` };
-}
-
 /** The viewport of index.html, and the same without viewport-fit=cover for the Android builds. */
 const VIEWPORT_SITE = 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content';
 const VIEWPORT_APP = 'width=device-width, initial-scale=1, interactive-widget=resizes-content';
 
 /**
  * The Android builds: no service worker (the app's files are already on the
- * device), and in the lite build no Maia model or ONNX Runtime, which it
- * downloads from the site when first used.
+ * device), and none of the WebAssembly engines: the app runs Stockfish and
+ * Maia natively (android-plugins/chss-engines, src/engine/native.ts), so
+ * engine/ (Stockfish), ort/ (ONNX Runtime Web) and maia-worker.js are left
+ * out. The offline build keeps the Maia model (maia3/), which the native side
+ * reads from the APK; the lite build leaves it out too: the app downloads it
+ * from the site when first used.
  *
  * Their viewport has no viewport-fit=cover. Capacitor's SystemBars (insets
  * handling "native") pads the WebView by the status bar, navigation bar and
@@ -71,7 +61,7 @@ function androidOutput(flavour: Flavour): Plugin {
       return html.replace(meta, `<meta name="viewport" content="${VIEWPORT_APP}">`).replace(ico, '');
     },
     closeBundle() {
-      const drop = ['sw.js', ...(flavour === 'lite' ? ['maia3', 'ort'] : [])];
+      const drop = ['sw.js', 'engine', 'ort', 'maia-worker.js', ...(flavour === 'lite' ? ['maia3'] : [])];
       for (const p of drop) rmSync(join(outDir, p), { recursive: true, force: true });
     },
   };
@@ -79,7 +69,9 @@ function androidOutput(flavour: Flavour): Plugin {
 
 export default defineConfig(({ mode }) => {
   const flavour = flavourOf(mode);
-  const ort = flavour === 'lite' ? ortFiles() : { files: [], version: '' };
+  // No build downloads ONNX Runtime any more: the site serves it next to the
+  // worker, and the Android app has ONNX Runtime for Android inside.
+  const ort = { files: [], version: '' };
   return {
     base: flavour === 'web' ? '/chss/' : '/',
     define: {
@@ -87,6 +79,14 @@ export default defineConfig(({ mode }) => {
       __CHSS_MAIA_REMOTE__: JSON.stringify(flavour === 'lite' ? MAIA_SITE : ''),
       __CHSS_ORT_VERSION__: JSON.stringify(ort.version),
       __CHSS_ORT_FILES__: JSON.stringify(ort.files),
+    },
+    resolve: {
+      // The native engines exist only in the Android app (src/engine/native.ts);
+      // the site gets the stub, so its bundle has no Capacitor.
+      alias:
+        flavour === 'web'
+          ? [{ find: /^\.\/native$/, replacement: join(dirname(fileURLToPath(import.meta.url)), 'src/engine/native-web.ts') }]
+          : [],
     },
     build: {
       target: 'es2022',

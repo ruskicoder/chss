@@ -20,7 +20,7 @@ if (FLAVOUR !== 'web') {
     credits.textContent =
       (FLAVOUR === 'offline'
         ? 'Android app, offline edition: everything is inside the app, and it never uses the internet.'
-        : `Android app, lite edition: the human model and ONNX Runtime (${MAIA_DOWNLOAD_SIZE}) are downloaded from the CHSS site when first used, and kept on this device.`) +
+        : `Android app, lite edition: the human model (${MAIA_DOWNLOAD_SIZE}) is downloaded from the CHSS site when first used, and kept on this device.`) +
       ' Built with Capacitor (MIT).';
     credits.hidden = false;
   }

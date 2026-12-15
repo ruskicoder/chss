@@ -4,6 +4,7 @@
 // each new `position` the queue sends `stop` and waits for `bestmove`, so engine
 // output always belongs to the job that is running.
 
+import { NATIVE_ENGINES, nativeStockfishWorker } from './native';
 import { parseBestMove, parseInfo, type Line, type Uci } from './uci';
 
 export type JobKind = 'bot' | 'threat' | 'label' | 'analyse';
@@ -63,14 +64,17 @@ export class EngineQueue {
     for (const cb of this.statusCbs) cb(s, message);
   }
 
-  /** Starts (or restarts) the worker. Resolves on `readyok`; rejects after 5 s without `uciok`. */
+  /**
+   * Starts (or restarts) the worker. Resolves on `readyok`; rejects after 5 s without `uciok`
+   * (30 s for the Android app's native engine, which copies its network out of the APK on first use).
+   */
   start(): Promise<void> {
     this.terminate();
     this.setStatus('starting');
     return new Promise((resolve, reject) => {
       let w: Worker;
       try {
-        w = new Worker(this.url);
+        w = NATIVE_ENGINES ? nativeStockfishWorker() : new Worker(this.url);
       } catch (e) {
         this.setStatus('error', String(e));
         reject(e);
@@ -83,7 +87,9 @@ export class EngineQueue {
         this.setStatus('error', msg);
         reject(new Error(msg));
       };
-      const timer = setTimeout(() => fail('no uciok within 5 s'), 5000);
+      const timer = NATIVE_ENGINES
+        ? setTimeout(() => fail('no uciok within 30 s'), 30_000)
+        : setTimeout(() => fail('no uciok within 5 s'), 5000);
       w.onerror = (e) => {
         clearTimeout(timer);
         fail(e.message || 'worker error');
@@ -98,7 +104,8 @@ export class EngineQueue {
           if (line === 'uciok') {
             gotUciOk = true;
             clearTimeout(timer);
-            this.post('setoption name Hash value 16');
+            // The native engine has more memory to use than the WebAssembly one.
+            this.post(NATIVE_ENGINES ? 'setoption name Hash value 64' : 'setoption name Hash value 16');
             this.post('isready');
           }
           return;

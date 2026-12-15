@@ -6,6 +6,7 @@
 
 import { FLAVOUR, MAIA_REMOTE_BASE, ORT_FILES, ORT_VERSION } from '../flavour';
 import type { HumanEngine, HumanEngineStatus, HumanPolicy } from './human';
+import { NATIVE_ENGINES, nativeMaiaWorker } from './native';
 
 /** Size of public/maia3/maia3_simplified.onnx, checked after download. */
 export const MAIA_MODEL_BYTES = 45_683_801;
@@ -18,7 +19,8 @@ export const MAIA_RESTART_DELAYS_MS = [1000, 3000, 8000];
  * Where the model and ONNX Runtime come from:
  *   site     files of the site next to the worker; the model is saved in IndexedDB (web)
  *   bundled  files of the app, read where they are: nothing is downloaded or saved (offline app)
- *   remote   downloaded from another site and saved in IndexedDB, runtime included (lite app)
+ *   remote   downloaded from another site: kept in IndexedDB by the worker (with ONNX Runtime if ortFiles
+ *            names it), or in app storage by the Android app's native plugin (src/engine/native.ts)
  */
 export type MaiaSource =
   | { kind: 'site' }
@@ -172,7 +174,7 @@ export function createMaiaEngine(baseUrl: string, source: MaiaSource = MAIA_SOUR
   function startWorker() {
     let w: Worker;
     try {
-      w = new Worker(workerUrl);
+      w = NATIVE_ENGINES ? nativeMaiaWorker() : new Worker(workerUrl);
     } catch (error) {
       fail('other', `could not create the worker: ${String(error)}`);
       return;
