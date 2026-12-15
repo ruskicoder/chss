@@ -13,6 +13,7 @@ import android.util.Log;
 import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * The second Stockfish, for evaluations, in a process of its own
@@ -32,10 +33,17 @@ public final class StockfishService extends Service {
 
     private static final String TAG = "chss-stockfish2";
 
-    private final Stockfish engine = new Stockfish();
+    /**
+     * The engine and the thread its commands run on belong to the process, not
+     * to one instance of the service: when the app binds again, a new instance
+     * takes over, and its start comes after the old instance's stop.
+     */
+    private static final Stockfish engine = new Stockfish();
     /** Start, commands and stop, in the order they came. */
-    private final ExecutorService commands = Executors.newSingleThreadExecutor();
+    private static final ExecutorService commands = Executors.newSingleThreadExecutor();
     private volatile Messenger client;
+    /** Set in onDestroy: commands still queued on the main thread after it are dropped. */
+    private boolean destroyed;
     private final Messenger messenger = new Messenger(new Handler(Looper.getMainLooper(), this::onMessage));
 
     @Override
@@ -43,7 +51,18 @@ public final class StockfishService extends Service {
         return messenger.getBinder();
     }
 
+    /** Runs a command on the engine's thread, unless the service has ended. */
+    private void run(Runnable r) {
+        if (destroyed) return;
+        try {
+            commands.execute(r);
+        } catch (RejectedExecutionException e) {
+            Log.w(TAG, "command dropped: " + e);
+        }
+    }
+
     private boolean onMessage(Message m) {
+        if (destroyed) return true;
         Bundle b = m.getData();
         switch (m.what) {
             case MSG_START: {
@@ -52,7 +71,7 @@ public final class StockfishService extends Service {
                 final int threads = b.getInt("threads", 1);
                 final int hash = b.getInt("hash", 32);
                 final boolean dotProduct = b.getBoolean("dotProduct");
-                commands.execute(() -> {
+                run(() -> {
                     try {
                         String library = Stockfish.load(dotProduct);
                         int session = engine.start(new File(netDir), threads, hash, (s, line) -> {
@@ -75,11 +94,11 @@ public final class StockfishService extends Service {
             }
             case MSG_SEND: {
                 final String line = b.getString("line");
-                if (line != null) commands.execute(() -> engine.send(line));
+                if (line != null) run(() -> engine.send(line));
                 return true;
             }
             case MSG_STOP:
-                commands.execute(engine::stop);
+                run(engine::stop);
                 return true;
             default:
                 return false;
@@ -101,14 +120,14 @@ public final class StockfishService extends Service {
     @Override
     public boolean onUnbind(Intent intent) {
         client = null;
-        commands.execute(engine::stop);
+        run(engine::stop);
         return false;
     }
 
     @Override
     public void onDestroy() {
-        commands.execute(engine::stop);
-        commands.shutdown();
+        run(engine::stop);
+        destroyed = true;
         super.onDestroy();
     }
 }

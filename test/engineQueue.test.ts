@@ -175,7 +175,7 @@ describe('EngineQueue watchdog', () => {
     q.onStatus((st) => statuses.push(st));
     let err: unknown = null;
     void q.search('bot', { fen: FEN_B, go: 'go depth 20 movetime 1500' }).catch((e) => (err = e));
-    await vi.advanceTimersByTimeAsync(2500 + 1999);
+    await vi.advanceTimersByTimeAsync(2500 + 3999);
     expect(err).toBeNull();
     await vi.advanceTimersByTimeAsync(2);
     expect(err).toBeInstanceOf(EngineStuckError);
@@ -201,7 +201,7 @@ describe('EngineQueue watchdog', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(sf.sent.at(-1)).toBe('stop');
     FakeEngine.deaf = false;
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(4000);
     expect(FakeEngine.all).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(200);
     expect((await label).best).toBe('e2e4');

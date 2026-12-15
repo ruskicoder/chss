@@ -128,10 +128,10 @@ describe('EngineQueue with two native engines', () => {
     const bot = q.search('bot', { fen: 'fen-bot', go: 'go movetime 500' });
     await vi.advanceTimersByTimeAsync(500);
     expect((await bot).best).toBe('e2e4');
-    // Cap 1000 + margin 1000: stop; no bestmove within 2000: restart.
+    // Cap 1000 + margin 1000: stop; no bestmove within 4000: restart.
     await vi.advanceTimersByTimeAsync(1500);
     expect(engines.eval[0].sent.at(-1)).toBe('stop');
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(4000);
     expect((err as Error)?.name).toBe('EngineStuckError');
     expect(engines.eval).toHaveLength(2);
     expect(q.twoEngines).toBe(true);

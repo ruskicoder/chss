@@ -66,7 +66,7 @@ export const FALLBACK_CAP_MS = 15_000;
 /** How long past its cap a search may run before the lane sends `stop`. */
 export const CAP_MARGIN_MS = 1000;
 /** How long an engine has to answer `stop` with `bestmove` before it is restarted. */
-export const STOP_GRACE_MS = 2000;
+export const STOP_GRACE_MS = 4000;
 
 /** A search the engine did not end in time: the engine was restarted. */
 export class EngineStuckError extends Error {
