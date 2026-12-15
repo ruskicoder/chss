@@ -49,6 +49,8 @@ export interface PositionView {
   lastMove?: [string, string];
   /** Colour the user may move, or undefined for no moves (view only). */
   movable?: Color | 'both';
+  /** Colour the user may premove while the other side (the bot) is to move. */
+  premove?: Color;
   showDests: boolean;
 }
 
@@ -70,9 +72,9 @@ export class Board {
       coordinates: true,
       animation: { enabled: true, duration: 160 },
       highlight: { lastMove: true, check: true },
-      premovable: { enabled: false },
+      premovable: { enabled: false, showDests: true, castle: true },
       draggable: { enabled: true, showGhost: true },
-      movable: { free: false, showDests: true, events: { after: (o, d) => this.afterMove(o, d) } },
+      movable: { free: false, showDests: true, events: { after: (o, d, meta) => this.afterMove(o, d, !!meta?.premove) } },
       drawable: { enabled: true, eraseOnClick: true, brushes: BRUSHES },
       events: {
         change: () => this.editing?.onChange(),
@@ -83,6 +85,14 @@ export class Board {
     this.promoEl.className = 'promo';
     this.promoEl.hidden = true;
     el.parentElement!.appendChild(this.promoEl);
+    // A right-click on the board cancels a premove (a tap that does not pick up a piece already does).
+    el.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (e.button === 2) this.cancelPremove();
+      },
+      true,
+    );
   }
 
   onMove(cb: (uci: string) => void): void {
@@ -95,6 +105,9 @@ export class Board {
     const c = new Chess(v.fen);
     const turn: Color = c.turn() === 'w' ? 'white' : 'black';
     const canMove = v.movable === 'both' || v.movable === turn;
+    const premove = !canMove && v.premove && v.premove !== turn ? v.premove : undefined;
+    // A premove is kept while the user may premove or move; anything else (a view only position) drops it.
+    if (!premove && !canMove) this.cancelPremove();
     this.cg.set({
       fen: v.fen,
       orientation: v.orientation,
@@ -104,10 +117,11 @@ export class Board {
       viewOnly: false,
       movable: {
         free: false,
-        color: canMove ? turn : undefined,
+        color: canMove ? turn : premove,
         dests: canMove ? legalDests(v.fen) : new Map(),
         showDests: v.showDests,
       },
+      premovable: { enabled: !!premove, showDests: v.showDests },
       draggable: { enabled: true, deleteOnDropOff: false },
       selectable: { enabled: true },
     });
@@ -123,11 +137,31 @@ export class Board {
     this.cg.setAutoShapes(shapes);
   }
 
+  /** The premove that is set, as [from, to], if any. */
+  get premove(): [Key, Key] | undefined {
+    const p = this.cg.state.premovable.current;
+    return p ? [p[0], p[1]] : undefined;
+  }
+
+  /**
+   * Plays the premove that is set, if it is legal in the position on the board
+   * (call after set() with the user to move); an illegal premove is dropped.
+   * Returns true if it was played.
+   */
+  playPremove(): boolean {
+    if (!this.cg.state.premovable.current) return false;
+    return this.cg.playPremove();
+  }
+
+  cancelPremove(): void {
+    if (this.cg.state.premovable.current) this.cg.cancelPremove();
+  }
+
   get orientation(): Color {
     return this.cg.state.orientation;
   }
 
-  private afterMove(orig: Key, dest: Key): void {
+  private afterMove(orig: Key, dest: Key, premove = false): void {
     if (this.editing) return;
     const c = new Chess(this.fen);
     const p = c.get(orig as never);
@@ -136,7 +170,8 @@ export class Board {
       this.onMoveCb(orig + dest);
       return;
     }
-    if (this.alwaysQueen) {
+    // A premove promotes to a queen: the picker would hold up the move it was set for.
+    if (this.alwaysQueen || premove) {
       this.onMoveCb(orig + dest + 'q');
       return;
     }
@@ -213,6 +248,7 @@ export class Board {
 
   startEditing(placementFen: string, orientation: Color, h: EditorHandlers): void {
     this.closePromo();
+    this.cancelPremove();
     this.editing = h;
     this.cg.set({
       fen: placementFen,
@@ -220,6 +256,7 @@ export class Board {
       lastMove: undefined,
       check: false,
       movable: { free: true, color: 'both', dests: undefined, showDests: false },
+      premovable: { enabled: false },
       draggable: { enabled: true, deleteOnDropOff: true },
     });
     this.cg.setAutoShapes([]);

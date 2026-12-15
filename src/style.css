@@ -69,6 +69,11 @@ cg-board square.selected { background-color: rgba(255, 255, 51, .5); }
 cg-board square.move-dest { background: radial-gradient(rgba(0, 0, 0, .2) 19%, rgba(0, 0, 0, 0) 20%); }
 cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, transparent 79%, rgba(0, 0, 0, .2) 80%); }
 cg-board square.move-dest:hover { background: rgba(255, 255, 255, .18); }
+/* Premoves (while the bot thinks): the destinations, and the premove that is set. */
+cg-board square.premove-dest { background: radial-gradient(rgba(20, 30, 85, .3) 19%, rgba(0, 0, 0, 0) 20%); }
+cg-board square.oc.premove-dest { background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 30, 85, .3) 80%); }
+cg-board square.current-premove { background-color: rgba(20, 30, 85, .45); }
+.no-dots cg-board square.premove-dest, .no-dots cg-board square.oc.premove-dest { background: none; }
 .no-dots cg-board square.move-dest, .no-dots cg-board square.oc.move-dest { background: none; }
 cg-board square.check { background: radial-gradient(ellipse at center, rgba(255, 0, 0, 1) 0%, rgba(231, 0, 0, 1) 25%, rgba(169, 0, 0, 0) 89%, rgba(158, 0, 0, 0) 100%); }
 .cg-wrap coords { font-size: max(10px, calc(var(--board) / 48)); font-weight: 700; opacity: 1; font-family: inherit; }

@@ -581,18 +581,38 @@ export function startApp(): AppHandle {
       });
   }
 
+  /** True while the bot's move is being played (its position keeps the player's premove). */
+  let landingBotMove = false;
+
   function playBot(uci: Uci): void {
-    const rec = store.play(uci);
+    landingBotMove = true;
+    let rec;
+    try {
+      rec = store.play(uci);
+    } finally {
+      landingBotMove = false;
+    }
     if (rec) {
       moveSound(rec);
       announce(`${persona.name} played ${rec.san}.`);
+      // The player's premove is played the moment the bot's move lands, or dropped if it is not legal now.
+      const pre = board.premove;
+      if (pre && !board.playPremove()) announce(`Premove ${pre[0]} to ${pre[1]} is not legal; cancelled.`);
     }
+  }
+
+  /** The colour the player may premove: theirs, while the bot is to move at the end of a game. */
+  function premoveColor(): Color | undefined {
+    if (!settings.premoves || settings.mode !== 'bot' || !store.atEnd || store.result().over) return undefined;
+    return store.turn() === store.userColor ? undefined : store.userColor;
   }
 
   // Store events --------------------------------------------------------------
 
   function onPosition(): void {
     preview = null;
+    // A new game, a takeback or a jump in the history drops a premove; the bot's move keeps it.
+    if (!landingBotMove) board.cancelPremove();
     if (thinking && botFen !== endFen()) abortBot();
     if (botPending && botPending.fen !== endFen()) botPending = null;
     startAnalysis();
@@ -704,6 +724,7 @@ export function startApp(): AppHandle {
       orientation,
       lastMove: cur ? [cur.uci.slice(0, 2), cur.uci.slice(2, 4)] : undefined,
       movable,
+      premove: premoveColor(),
       showDests: settings.dots,
     });
     board.setShapes(shapes());
@@ -1206,7 +1227,7 @@ export function startApp(): AppHandle {
 
   document.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) =>
     b.addEventListener('click', () => {
-      const k = b.dataset.set as 'dots' | 'labels' | 'evalBar' | 'alwaysQueen' | 'sound' | 'commentary';
+      const k = b.dataset.set as 'dots' | 'labels' | 'evalBar' | 'alwaysQueen' | 'premoves' | 'sound' | 'commentary';
       if (k === 'sound') {
         setSound(!settings.sound);
         return;

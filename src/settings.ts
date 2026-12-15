@@ -32,6 +32,8 @@ export interface Settings {
   evalBar: boolean;
   multiPv: number;
   alwaysQueen: boolean;
+  /** Moves set while the bot thinks, played as soon as its move lands. */
+  premoves: boolean;
   /** Game sounds on or off (the mute button). */
   sound: boolean;
   /** Sound volume, 0..1. */
@@ -62,6 +64,7 @@ export const DEFAULTS: Settings = {
   evalBar: true,
   multiPv: 3,
   alwaysQueen: false,
+  premoves: true,
   sound: true,
   volume: 0.6,
   persona: DEFAULT_PERSONA.id,
@@ -108,6 +111,7 @@ export function sanitize(raw: unknown): Settings {
     evalBar: bool(r.evalBar, DEFAULTS.evalBar),
     multiPv: Number.isFinite(mpv) && mpv >= 1 && mpv <= 5 ? mpv : DEFAULTS.multiPv,
     alwaysQueen: bool(r.alwaysQueen, DEFAULTS.alwaysQueen),
+    premoves: bool(r.premoves, DEFAULTS.premoves),
     sound: bool(r.sound, DEFAULTS.sound),
     volume: typeof r.volume === 'number' && Number.isFinite(r.volume) ? Math.min(1, Math.max(0, r.volume)) : DEFAULTS.volume,
     persona: typeof r.persona === 'string' && personaById(r.persona) ? r.persona : DEFAULTS.persona,
