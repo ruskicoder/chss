@@ -176,14 +176,28 @@ await step('stockfishWasm', async () => {
   );
 });
 
-/** The app's native engine, through the plugin (the app is idle meanwhile). */
+/**
+ * The app's native engine, through the plugin. The app keeps its own analysis
+ * running there (`go infinite`), and a new `go` would wait behind it, so the
+ * engine is stopped and started again: a fresh session for the benchmark, with
+ * the app's default threads and hash. The app's own session is gone afterwards;
+ * this runs after the e2e test, and the app is uninstalled after it.
+ */
 async function nativeStockfish(threads) {
   return page.evaluate(
     async ({ fen, ms, threads }) => {
       const cap = window.Capacitor;
       const lines = [];
-      const h = cap.addListener('ChssEngines', 'stockfishLine', (e) => lines.push(e.line));
+      await cap.nativePromise('ChssEngines', 'stockfishStop', {});
+      let session = -1;
+      const early = [];
+      const h = cap.addListener('ChssEngines', 'stockfishLine', (e) => {
+        if (session < 0) early.push(e);
+        else if (e.session === session) lines.push(e.line);
+      });
       const info = await cap.nativePromise('ChssEngines', 'stockfishStart', {});
+      session = info.session;
+      for (const e of early) if (e.session === session) lines.push(e.line);
       const send = (line) => cap.nativePromise('ChssEngines', 'stockfishSend', { line });
       const waitFor = async (pred, timeout) => {
         const end = Date.now() + timeout;
@@ -195,7 +209,6 @@ async function nativeStockfish(threads) {
         }
       };
       try {
-        await send('stop');
         await send(`setoption name Threads value ${threads ?? info.threads}`);
         await send('isready');
         await waitFor((l) => l === 'readyok', 30_000);
@@ -215,9 +228,8 @@ async function nativeStockfish(threads) {
           bestmove: best.split(' ')[1],
         };
       } finally {
-        // Back to the app's default threads.
-        await send(`setoption name Threads value ${info.threads}`);
         h.remove();
+        await cap.nativePromise('ChssEngines', 'stockfishStop', {});
       }
     },
     { fen: FEN, ms: MOVETIME_MS, threads },

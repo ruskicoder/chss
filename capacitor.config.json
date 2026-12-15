@@ -3,6 +3,7 @@
   "appName": "CHSS",
   "webDir": "dist-android",
   "backgroundColor": "#302e2b",
+  "loggingBehavior": "none",
   "android": {
     "path": "android",
     "allowMixedContent": false,

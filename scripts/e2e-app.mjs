@@ -213,10 +213,17 @@ async function systemBars() {
 
 /** The WebView's rectangle on the screen, in pixels (uiautomator). */
 async function webViewOnScreen() {
-  const xml = text(await device.shell('uiautomator dump /sdcard/chss-ui.xml >/dev/null && cat /sdcard/chss-ui.xml'));
-  const node = xml.match(/<node [^>]*class="android\.webkit\.WebView"[^>]*>/)?.[0];
-  const b = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-  if (!b) throw new Error('the WebView is not in the uiautomator dump');
+  // uiautomator waits for the UI to be idle and gives up while the engine's
+  // analysis keeps updating the page on a busy emulator: a few tries.
+  let b = null;
+  let said = '';
+  for (let i = 0; i < 4 && !b; i++) {
+    if (i) await page.waitForTimeout(3000);
+    said = text(await device.shell('rm -f /sdcard/chss-ui.xml; uiautomator dump /sdcard/chss-ui.xml 2>&1; cat /sdcard/chss-ui.xml'));
+    const node = said.match(/<node [^>]*class="android\.webkit\.WebView"[^>]*>/)?.[0];
+    b = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/) ?? null;
+  }
+  if (!b) throw new Error(`the WebView is not in the uiautomator dump (${said.slice(0, 200).trim()})`);
   const [x1, y1, x2, y2] = b.slice(1).map(Number);
   return { x1, y1, x2, y2 };
 }
