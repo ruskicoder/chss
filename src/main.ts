@@ -5,13 +5,29 @@ import './ui/pieces-chss-classic.css';
 import './ui/pieces-chss-flat.css';
 import './ui/pieces-chss-outline.css';
 import './style.css';
+import { MAIA_DOWNLOAD_SIZE } from './engine/maia';
+import { FLAVOUR } from './flavour';
 import { startApp } from './ui/app';
 import { initLayout } from './ui/layout';
 
 const app = startApp();
 initLayout();
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// The Android apps say what they are in Settings, About.
+if (FLAVOUR !== 'web') {
+  const credits = document.getElementById('appCredits');
+  if (credits) {
+    credits.textContent =
+      (FLAVOUR === 'offline'
+        ? 'Android app, offline edition: everything is inside the app, and it never uses the internet.'
+        : `Android app, lite edition: the human model and ONNX Runtime (${MAIA_DOWNLOAD_SIZE}) are downloaded from the CHSS site when first used, and kept on this device.`) +
+      ' Built with Capacitor (MIT).';
+    credits.hidden = false;
+  }
+}
+
+// The Android apps have no service worker: their files are on the device.
+if (FLAVOUR === 'web' && 'serviceWorker' in navigator && import.meta.env.PROD) {
   const sw = navigator.serviceWorker;
   // When a new worker takes over after a deploy, reload once into the new
   // version, keeping the game. On a first visit the first worker claiming

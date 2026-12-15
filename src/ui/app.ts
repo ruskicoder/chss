@@ -4,7 +4,7 @@ import type { DrawShape } from 'chessground/draw';
 import type { Color, Key } from 'chessground/types';
 import { Chess } from 'chess.js';
 import type { HumanEngine, HumanEngineStatus } from '../engine/human';
-import { createMaiaEngine } from '../engine/maia';
+import { MAIA_DOWNLOAD_SIZE, MAIA_SOURCE, createMaiaEngine } from '../engine/maia';
 import { ArrowStabilizer, MAX_ARROWS } from '../engine/stableArrows';
 import { EngineQueue } from '../engine/stockfish';
 import { formatScore, toWhite, type Line, type Uci } from '../engine/uci';
@@ -877,7 +877,7 @@ export function startApp(): AppHandle {
     if (savedNote && !fallback) {
       msg.textContent = humanState.message!;
     } else if (s === 'downloading') {
-      msg.textContent = `Downloading the human model (45.7 MB)… ${Math.round(humanState.progress ?? 0)}%`;
+      msg.textContent = `Downloading the human model (${MAIA_DOWNLOAD_SIZE})… ${Math.round(humanState.progress ?? 0)}%`;
       prog.hidden = false;
       (prog.firstElementChild as HTMLElement).style.width = `${humanState.progress ?? 0}%`;
       actions.innerHTML = '<button type="button" class="btn sm" data-maia="cancel">Cancel</button>';
@@ -904,7 +904,8 @@ export function startApp(): AppHandle {
     if (!note.hidden) {
       if (s === 'error') note.innerHTML = `Human move arrow unavailable: ${esc(humanState.message ?? 'model failed to load')}.`;
       else if (s === 'downloading' || s === 'loading') note.textContent = 'Human move arrow: loading the model…';
-      else note.innerHTML = 'The human move arrow needs the human model (45.7 MB download). <button type="button" class="btn sm" data-maia="load">Load model</button>';
+      else
+        note.innerHTML = `The human move arrow needs the human model${MAIA_SOURCE.kind === 'bundled' ? '' : ` (${MAIA_DOWNLOAD_SIZE} download)`}. <button type="button" class="btn sm" data-maia="load">Load model</button>`;
     }
     renderPlayers();
   }

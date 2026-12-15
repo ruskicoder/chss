@@ -16,14 +16,21 @@
     "check:brilliant": "npm run copy-engine && CHSS_ENGINE=1 vitest run test/brilliant-engine.test.ts",
     "openings": "node scripts/build-openings.mjs",
     "vendor:ort": "node scripts/vendor-ort.mjs",
-    "smoke:maia": "node scripts/maia-smoke.mjs"
+    "smoke:maia": "node scripts/maia-smoke.mjs",
+    "build:android:offline": "npm run copy-engine && tsc --noEmit && vite build --mode android-offline && node scripts/check-android-web.mjs offline",
+    "build:android:lite": "npm run copy-engine && tsc --noEmit && vite build --mode android-lite && node scripts/check-android-web.mjs lite",
+    "android:sync": "cap sync android",
+    "android:icons": "node scripts/android-icons.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
     "chess.js": "1.4.0",
     "chessground": "9.2.1",
     "onnxruntime-web": "1.31.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.0",
     "fake-indexeddb": "^6.2.9",
     "sharp": "0.35.6",
     "stockfish": "19.0.2",

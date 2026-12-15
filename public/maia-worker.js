@@ -8,7 +8,13 @@
  * 'basic' graph optimisation level. CHSS is GPL-3.0 as well.
  *
  * Messages from the page:
- *   { type: 'load', modelUrl, modelVersion, expectedBytes }
+ *   { type: 'load', modelUrl, modelVersion, expectedBytes, bundled?, ort? }
+ *       bundled: the model and runtime are files of the app (the offline
+ *         Android app): read where they are, never downloaded or saved
+ *       ort: { base, version, files: [{ name, bytes }] }: ONNX Runtime is
+ *         downloaded from base and saved in IndexedDB like the model (the
+ *         lite Android app). Without it the runtime is in ort/ next to this
+ *         worker.
  *   { type: 'inference', id, tokens, eloSelf, eloOppo }   (batch size 1)
  *
  * Messages to the page:
@@ -40,14 +46,30 @@ WebAssembly.Memory = function Memory(descriptor) {
 }
 WebAssembly.Memory.prototype = NativeMemory.prototype
 
-// ort/ sits next to this worker (public/ort/ in the repository).
+// ort/ sits next to this worker (public/ort/ in the repository), except in
+// the lite Android app, which downloads it (see startOrt).
 const ORT_BASE = new URL('ort/', self.location.href).href
-importScripts(ORT_BASE + 'ort.wasm.min.js')
+let ORT = null
 
-const ORT = self.ort
-ORT.env.wasm.wasmPaths = ORT_BASE
-ORT.env.wasm.numThreads = 1
-ORT.env.wasm.proxy = false
+// Loads ONNX Runtime from ort/ next to this worker, or from saved files
+// ({ name: ArrayBuffer }) through blob: URLs.
+function startOrt(files) {
+  if (ORT) return
+  if (files) {
+    const url = (name, type) => URL.createObjectURL(new Blob([files[name]], { type }))
+    importScripts(url('ort.wasm.min.js', 'text/javascript'))
+    self.ort.env.wasm.wasmPaths = {
+      mjs: url('ort-wasm-simd-threaded.mjs', 'text/javascript'),
+      wasm: url('ort-wasm-simd-threaded.wasm', 'application/wasm'),
+    }
+  } else {
+    importScripts(ORT_BASE + 'ort.wasm.min.js')
+    self.ort.env.wasm.wasmPaths = ORT_BASE
+  }
+  ORT = self.ort
+  ORT.env.wasm.numThreads = 1
+  ORT.env.wasm.proxy = false
+}
 
 // A one-node model (y = Identity(x)) starts ORT's WebAssembly runtime while
 // the real model is read from IndexedDB. Started only once a saved model is
@@ -91,7 +113,16 @@ function openDB() {
 }
 
 // The saved model if it has the version asked for; an older one is deleted.
+// The runtime starts as soon as a saved model is found.
 async function getCachedModel(modelVersion) {
+  const data = await getCached(MODEL_KEY, modelVersion)
+  if (!data) return null
+  startRuntime()
+  return data
+}
+
+// A saved file (an ArrayBuffer) if it has the version asked for; an older one is deleted.
+async function getCached(key, version) {
   let db
   try {
     db = await openDB()
@@ -102,16 +133,15 @@ async function getCachedModel(modelVersion) {
     const req = db
       .transaction([STORE_NAME], 'readonly')
       .objectStore(STORE_NAME)
-      .get(MODEL_KEY)
+      .get(key)
     req.onsuccess = () => resolve(req.result || null)
     req.onerror = () => reject(req.error)
   }).catch(() => null)
   if (!data) return null
-  if (data.version !== modelVersion) {
-    db.transaction([STORE_NAME], 'readwrite').objectStore(STORE_NAME).delete(MODEL_KEY)
+  if (data.version !== version) {
+    db.transaction([STORE_NAME], 'readwrite').objectStore(STORE_NAME).delete(key)
     return null
   }
-  startRuntime()
   // Saved as a Blob, or as the bytes themselves where the Blob was refused.
   return data.data instanceof Blob ? await data.data.arrayBuffer() : data.data
 }
@@ -136,10 +166,10 @@ function putModel(db, record) {
 
 // Saves the model as a Blob, or as plain bytes where the Blob is refused
 // (Safari can refuse a large Blob in IndexedDB but take the same bytes).
-async function storeModel(modelUrl, modelVersion, buffer) {
+async function storeModel(modelUrl, modelVersion, buffer, key = MODEL_KEY) {
   const db = await openDB()
   const record = {
-    id: MODEL_KEY,
+    id: key,
     url: modelUrl,
     version: modelVersion,
     timestamp: Date.now(),
@@ -163,7 +193,27 @@ async function storeModel(modelUrl, modelVersion, buffer) {
 
 class DownloadError extends Error {}
 
-async function downloadModel(url, expectedBytes) {
+// Progress over one or more downloads of known total size, posted at most
+// every 250 ms and below 100 until all of them are done.
+function progressTracker(total) {
+  let received = 0
+  let lastProgress = 0
+  let lastAt = 0
+  return (bytes) => {
+    received += bytes
+    if (total > 0) {
+      const progress = Math.min(99, Math.floor((received / total) * 100))
+      const now = Date.now()
+      if (progress > lastProgress && now - lastAt >= 250) {
+        postMessage({ type: 'progress', progress })
+        lastProgress = progress
+        lastAt = now
+      }
+    }
+  }
+}
+
+async function downloadModel(url, expectedBytes, onBytes = progressTracker(expectedBytes)) {
   let response
   try {
     // 'no-cache' revalidates, so a model replaced at the same URL (with a
@@ -179,29 +229,15 @@ async function downloadModel(url, expectedBytes) {
     buffer = new Uint8Array(await response.arrayBuffer())
   } else {
     const reader = response.body.getReader()
-    // A compressed response's length is not the file's: use the known size.
-    const total = response.headers.get('Content-Encoding')
-      ? expectedBytes || 0
-      : +(response.headers.get('Content-Length') || 0) || expectedBytes || 0
     const chunks = []
     let received = 0
-    let lastProgress = 0
-    let lastAt = 0
     try {
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
         chunks.push(value)
         received += value.length
-        if (total > 0) {
-          const progress = Math.min(99, Math.floor((received / total) * 100))
-          const now = Date.now()
-          if (progress > lastProgress && now - lastAt >= 250) {
-            postMessage({ type: 'progress', progress })
-            lastProgress = progress
-            lastAt = now
-          }
-        }
+        onBytes(value.length)
       }
     } catch (error) {
       throw new DownloadError(`download broke off: ${describeError(error)}`)
@@ -245,28 +281,94 @@ const errorKind = (error) => {
     : 'other'
 }
 
-async function load({ modelUrl, modelVersion, expectedBytes }) {
+// The offline app: the model is a file of the app, read from the app's own
+// local server like any other file. Not saved in IndexedDB (it is already on
+// the device), and a failure is not a download error.
+async function readBundled(url, expectedBytes) {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`)
+  const buffer = await response.arrayBuffer()
+  if (expectedBytes && buffer.byteLength !== expectedBytes) {
+    throw new Error(`size mismatch: got ${buffer.byteLength} bytes, expected ${expectedBytes}`)
+  }
+  return buffer
+}
+
+const reportStoreFailed = (error) =>
+  postMessage({
+    type: 'store-failed',
+    message: error instanceof Error ? error.message : String(error),
+  })
+
+// The lite app: ONNX Runtime from IndexedDB ({ name: ArrayBuffer }), or null
+// if any file is missing or of another version.
+async function getCachedOrt(ort) {
+  const files = {}
+  for (const { name } of ort.files) {
+    const data = await getCached(`ort/${name}`, ort.version)
+    if (!data) return null
+    files[name] = data
+  }
+  return files
+}
+
+async function load({ modelUrl, modelVersion, expectedBytes, bundled, ort }) {
   postMessage({ type: 'status', status: 'loading' })
-  const cached = await getCachedModel(modelVersion)
-  if (cached) {
+  if (bundled) {
+    startOrt()
+    startRuntime()
+    await initSession(await readBundled(modelUrl, expectedBytes))
+    postMessage({ type: 'status', status: 'ready', memoryBytes: memoryBytes() })
+    return
+  }
+  let ortFiles = null
+  if (ort) {
+    ortFiles = await getCachedOrt(ort)
+    if (ortFiles) startOrt(ortFiles)
+  } else {
+    startOrt()
+  }
+  // Starts the runtime if a saved model is found and the runtime is here.
+  let cached = ORT ? await getCachedModel(modelVersion) : await getCached(MODEL_KEY, modelVersion)
+  if (cached && ORT) {
     await initSession(cached)
   } else {
     postMessage({ type: 'status', status: 'downloading' })
     postMessage({ type: 'progress', progress: 0 })
-    const buffer = await downloadModel(modelUrl, expectedBytes)
+    const missingOrt = ort && !ortFiles ? ort.files : []
+    const total = missingOrt.reduce((n, f) => n + f.bytes, 0) + (cached ? 0 : expectedBytes)
+    const onBytes = progressTracker(total)
     // Saved before the runtime starts, so a retry after running out of
-    // memory reads it from IndexedDB instead of downloading it again.
-    try {
-      await storeModel(modelUrl, modelVersion, buffer.buffer)
-    } catch (error) {
-      postMessage({
-        type: 'store-failed',
-        message: error instanceof Error ? error.message : String(error),
-      })
+    // memory reads them from IndexedDB instead of downloading them again.
+    let storeError = null
+    if (missingOrt.length) {
+      const files = {}
+      for (const { name, bytes } of missingOrt) {
+        files[name] = (await downloadModel(ort.base + name, bytes, onBytes)).buffer
+      }
+      for (const { name } of missingOrt) {
+        try {
+          await storeModel(ort.base + name, ort.version, files[name], `ort/${name}`)
+        } catch (error) {
+          storeError = storeError || error
+        }
+      }
+      ortFiles = files
+      startOrt(ortFiles)
     }
+    if (!cached) {
+      const buffer = await downloadModel(modelUrl, expectedBytes, onBytes)
+      try {
+        await storeModel(modelUrl, modelVersion, buffer.buffer)
+      } catch (error) {
+        storeError = storeError || error
+      }
+      cached = buffer.buffer
+    }
+    if (storeError) reportStoreFailed(storeError)
     postMessage({ type: 'progress', progress: 100 })
     postMessage({ type: 'status', status: 'loading' })
-    await initSession(buffer.buffer)
+    await initSession(cached)
   }
   postMessage({ type: 'status', status: 'ready', memoryBytes: memoryBytes() })
 }

@@ -4,6 +4,7 @@
 // and the one-request-at-a-time queue follow CSSLab/maia-platform-frontend,
 // src/lib/engine/maia.ts (GPL-3.0). CHSS is GPL-3.0 as well.
 
+import { FLAVOUR, MAIA_REMOTE_BASE, ORT_FILES, ORT_VERSION } from '../flavour';
 import type { HumanEngine, HumanEngineStatus, HumanPolicy } from './human';
 
 /** Size of public/maia3/maia3_simplified.onnx, checked after download. */
@@ -13,9 +14,34 @@ export const MAIA_MODEL_VERSION = 'maia3_simplified-45683801';
 /** Delays before starting a new worker after running out of memory. */
 export const MAIA_RESTART_DELAYS_MS = [1000, 3000, 8000];
 
+/**
+ * Where the model and ONNX Runtime come from:
+ *   site     files of the site next to the worker; the model is saved in IndexedDB (web)
+ *   bundled  files of the app, read where they are: nothing is downloaded or saved (offline app)
+ *   remote   downloaded from another site and saved in IndexedDB, runtime included (lite app)
+ */
+export type MaiaSource =
+  | { kind: 'site' }
+  | { kind: 'bundled' }
+  | { kind: 'remote'; base: string; ortVersion: string; ortFiles: readonly { name: string; bytes: number }[] };
+
+/** The source for this build (src/flavour.ts). */
+export const MAIA_SOURCE: MaiaSource =
+  FLAVOUR === 'offline'
+    ? { kind: 'bundled' }
+    : FLAVOUR === 'lite'
+      ? { kind: 'remote', base: MAIA_REMOTE_BASE, ortVersion: ORT_VERSION, ortFiles: ORT_FILES }
+      : { kind: 'site' };
+
+/** What a first use downloads, in bytes: the model, and in the lite app ONNX Runtime too. */
+export const MAIA_DOWNLOAD_BYTES =
+  MAIA_MODEL_BYTES + (MAIA_SOURCE.kind === 'remote' ? MAIA_SOURCE.ortFiles.reduce((n, f) => n + f.bytes, 0) : 0);
+/** MAIA_DOWNLOAD_BYTES for people, such as '45.7 MB'. */
+export const MAIA_DOWNLOAD_SIZE = `${(MAIA_DOWNLOAD_BYTES / 1e6).toFixed(1)} MB`;
+
 /** Messages passed to onStatus, shown to the user as they are. */
 export const MAIA_MESSAGES = {
-  download: "Couldn't download the human model (45.7 MB).",
+  download: `Couldn't download the human model (${MAIA_DOWNLOAD_SIZE}).`,
   memory: 'Not enough memory for the human model on this device.',
   other: "The human model couldn't start.",
   notSaved: "The human model works for this visit, but it won't be saved for offline use.",
@@ -36,14 +62,23 @@ const log = (...args: unknown[]) => console.error('[chss]', ...args);
 /** Resolves a site base such as '/chss/' or './' against the page's address. */
 function resolveBase(baseUrl: string): URL {
   const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const here = typeof location !== 'undefined' ? location.href : 'http://localhost/';
+  const here = typeof location !== 'undefined' ? location.href : 'file:///';
   return new URL(base, here);
 }
 
-export function createMaiaEngine(baseUrl: string): HumanEngine {
+export function createMaiaEngine(baseUrl: string, source: MaiaSource = MAIA_SOURCE): HumanEngine {
   const base = resolveBase(baseUrl);
+  // The worker is a file of the site or app in every build.
   const workerUrl = new URL('maia-worker.js', base).href;
-  const modelUrl = new URL('maia3/maia3_simplified.onnx', base).href;
+  const modelBase = source.kind === 'remote' ? new URL(source.base) : base;
+  const modelUrl = new URL('maia3/maia3_simplified.onnx', modelBase).href;
+  // Extra fields of the load message; the site's message has none.
+  const loadExtra =
+    source.kind === 'bundled'
+      ? { bundled: true }
+      : source.kind === 'remote'
+        ? { ort: { base: new URL('ort/', modelBase).href, version: source.ortVersion, files: source.ortFiles } }
+        : {};
 
   let status: HumanEngineStatus = 'idle';
   const listeners = new Set<StatusListener>();
@@ -200,6 +235,7 @@ export function createMaiaEngine(baseUrl: string): HumanEngine {
       modelUrl,
       modelVersion: MAIA_MODEL_VERSION,
       expectedBytes: MAIA_MODEL_BYTES,
+      ...loadExtra,
     });
   }
 

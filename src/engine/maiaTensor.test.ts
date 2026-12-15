@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Chess } from 'chess.js';
-import { MAIA_MESSAGES, MAIA_MODEL_BYTES, createMaiaEngine } from './maia';
+import { MAIA_DOWNLOAD_SIZE, MAIA_MESSAGES, MAIA_MODEL_BYTES, MAIA_MODEL_VERSION, MAIA_SOURCE, createMaiaEngine } from './maia';
 import type { HumanEngineStatus } from './human';
 import {
   MAIA3_MOVE_COUNT,
@@ -312,6 +312,45 @@ describe('Maia client with a fake worker', () => {
       // A second load() is a no-op.
       await engine.load();
       expect(FakeWorker.instances).toHaveLength(1);
+    });
+
+    it('reads the model from the app in the offline app, and nothing else is asked of the worker', async () => {
+      vi.stubGlobal('location', { href: 'https://localhost/' });
+      const engine = createMaiaEngine('/', { kind: 'bundled' });
+      await engine.load();
+      const [w] = FakeWorker.instances;
+      expect(w.url).toBe('https://localhost/maia-worker.js');
+      expect(w.received[0]).toEqual({
+        type: 'load',
+        modelUrl: 'https://localhost/maia3/maia3_simplified.onnx',
+        modelVersion: MAIA_MODEL_VERSION,
+        expectedBytes: MAIA_MODEL_BYTES,
+        bundled: true,
+      });
+    });
+
+    it('downloads the model and runtime from the site in the lite app, with a local worker', async () => {
+      vi.stubGlobal('location', { href: 'https://localhost/' });
+      const files = [{ name: 'ort.wasm.min.js', bytes: 10 }];
+      const engine = createMaiaEngine('/', { kind: 'remote', base: 'https://example.net/chss/', ortVersion: 'ort-1', ortFiles: files });
+      await engine.load();
+      const [w] = FakeWorker.instances;
+      expect(w.url).toBe('https://localhost/maia-worker.js');
+      expect(w.received[0]).toEqual({
+        type: 'load',
+        modelUrl: 'https://example.net/chss/maia3/maia3_simplified.onnx',
+        modelVersion: MAIA_MODEL_VERSION,
+        expectedBytes: MAIA_MODEL_BYTES,
+        ort: { base: 'https://example.net/chss/ort/', version: 'ort-1', files },
+      });
+    });
+
+    it('sends the site build no app fields', async () => {
+      const engine = createMaiaEngine('/chss/');
+      await engine.load();
+      expect(Object.keys(FakeWorker.instances[0].received[0]).sort()).toEqual(['expectedBytes', 'modelUrl', 'modelVersion', 'type']);
+      expect(MAIA_SOURCE).toEqual({ kind: 'site' });
+      expect(MAIA_DOWNLOAD_SIZE).toBe('45.7 MB');
     });
 
     it('returns the policy un-mirrored, with clamped ratings sent to the worker', async () => {
