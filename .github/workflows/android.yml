@@ -258,12 +258,10 @@ jobs:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    # API 37 is tried for its newer WebView; its image may not be available yet.
-    continue-on-error: ${{ matrix.api-level == 37 }}
     strategy:
       fail-fast: false
       matrix:
-        api-level: [34, 36, 37]
+        api-level: [34, 36]
     steps:
       - uses: actions/checkout@v5
 

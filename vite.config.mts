@@ -63,8 +63,12 @@ function androidOutput(flavour: Flavour): Plugin {
     },
     transformIndexHtml(html) {
       const meta = `<meta name="viewport" content="${VIEWPORT_SITE}">`;
+      // Capacitor answers /favicon.ico with an empty response, which the WebView logs as a 404;
+      // an app has no use for it.
+      const ico = '<link rel="icon" href="/favicon.ico" sizes="48x48">\n';
       if (!html.includes(meta)) throw new Error(`index.html: expected ${meta}`);
-      return html.replace(meta, `<meta name="viewport" content="${VIEWPORT_APP}">`);
+      if (!html.includes(ico)) throw new Error(`index.html: expected ${ico}`);
+      return html.replace(meta, `<meta name="viewport" content="${VIEWPORT_APP}">`).replace(ico, '');
     },
     closeBundle() {
       const drop = ['sw.js', ...(flavour === 'lite' ? ['maia3', 'ort'] : [])];

@@ -42,19 +42,34 @@ let close;
 const outside = [];
 const logs = [];
 
+const t0 = Date.now();
+const at = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
+
+let lastPid = -1;
+
+/** Android: (re)starts the app and attaches to its WebView page. */
+async function attachApp() {
+  await device.shell(`am force-stop ${args.android}`);
+  await device.shell(`monkey -p ${args.android} -c android.intent.category.LAUNCHER 1`);
+  // After a restart, wait for the new process's WebView, not the old one's.
+  let webview = await device.webView({ pkg: args.android }, { timeout: 120_000 });
+  for (let i = 0; i < 60 && webview.pid() === lastPid; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    webview = await device.webView({ pkg: args.android }, { timeout: 120_000 });
+  }
+  lastPid = webview.pid();
+  console.log(`  (WebView process ${webview.pid()}, ${at()})`);
+  webview.on('close', () => console.log(`  (WebView process ${webview.pid()} closed, ${at()})`));
+  page = await webview.page();
+  page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
+  page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
+}
+
 if (args.android) {
   [device] = await _android.devices();
   if (!device) throw new Error('no Android device found over adb');
   console.log(`device ${device.model()} ${device.serial()}`);
-  await device.shell(`am force-stop ${args.android}`);
-  await device.shell(`monkey -p ${args.android} -c android.intent.category.LAUNCHER 1`);
-  const t0 = Date.now();
-  const at = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
-  device.on('webview', (w) => console.log(`  (webview opened: pid ${w.pid()}, ${at()})`));
-  const webview = await device.webView({ pkg: args.android }, { timeout: 120_000 });
-  webview.on('close', () => console.log(`  (webview pid ${webview.pid()} closed, ${at()})`));
-  page = await webview.page();
-  page.on('close', () => console.log(`  (page closed, ${at()})`));
+  await attachApp();
   screenshot = async (name) => {
     const png = await device.screenshot();
     const { writeFileSync } = await import('node:fs');
@@ -87,11 +102,11 @@ if (args.android) {
   close = () => browser.close();
 }
 
-page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
+if (!args.android) page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
 page.on('response', (r) => {
   if (r.status() >= 400) logs.push(`[http ${r.status()}] ${r.url()}`);
 });
-page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
+if (!args.android) page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
 page.on('crash', () => logs.push('[crash] the page crashed'));
 const step = (what) => console.log(`- ${what}`);
 
@@ -335,8 +350,9 @@ try {
   } catch (error) {
     // The app gives Stockfish 5 s to start; a loaded emulator can miss that. Say so and try once more.
     if (!logs.some((l) => /no uciok/.test(l))) throw error;
-    console.log('Stockfish did not start within the app\'s 5 s (slow emulator): reloading once and trying again');
-    await page.reload();
+    console.log('Stockfish did not start within the app\'s 5 s (slow emulator): starting the app again and trying once more');
+    if (args.android) await attachApp();
+    else await page.reload();
     await page.waitForSelector('#history', { timeout: 60_000 });
     await page.waitForTimeout(8000);
     await watchMaiaBox();
