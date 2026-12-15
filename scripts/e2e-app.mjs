@@ -6,7 +6,10 @@
 //       except that with --maia-site requests to the live site's maia3/ and
 //       ort/ are answered from that local folder (a lite build, offline)
 //   node scripts/e2e-app.mjs --android io.github.ruskicoder.chss [--out dir]
-//       the app's WebView on a device or emulator over adb (a debuggable build)
+//       the app's WebView on a device or emulator over adb (a debuggable build);
+//       also checks, in portrait and landscape, that nothing the user can tap
+//       lies under the status bar, the navigation bar or a display cutout, and
+//       taps the mute button on the screen
 //
 // Needs the playwright package (not a dependency of CHSS: install it with
 // `npm install --no-save playwright` where it is not already available).
@@ -31,6 +34,7 @@ const { chromium, _android } = createRequire(import.meta.url)('playwright');
 const LIVE_SITE = 'https://ruskicoder.github.io/chss/';
 
 let page;
+let device;
 let context;
 let siteOpen = true;
 let screenshot;
@@ -39,7 +43,7 @@ const outside = [];
 const logs = [];
 
 if (args.android) {
-  const [device] = await _android.devices();
+  [device] = await _android.devices();
   if (!device) throw new Error('no Android device found over adb');
   console.log(`device ${device.model()} ${device.serial()}`);
   await device.shell(`am force-stop ${args.android}`);
@@ -148,11 +152,157 @@ async function newGame(style) {
   await page.waitForTimeout(500);
 }
 
+// ── Android: system bars ────────────────────────────────────────────────────
+
+const text = (b) => (Buffer.isBuffer(b) ? b.toString('utf8') : String(b));
+
+/**
+ * The visible status bar, navigation bar and display cutout rectangles on the
+ * screen, in pixels, from the display's InsetsStateController in dumpsys.
+ */
+async function systemBars() {
+  const dump = text(await device.shell('dumpsys window displays'));
+  const lines = dump.split('\n');
+  const start = lines.findIndex((l) => /InsetsStateController/.test(l));
+  const block = [];
+  for (const l of lines.slice(start + 1)) {
+    if (block.length && /^\s{0,4}\S/.test(l)) break;
+    block.push(l);
+  }
+  const types = {
+    statusBars: 'status bar', ITYPE_STATUS_BAR: 'status bar',
+    navigationBars: 'navigation bar', ITYPE_NAVIGATION_BAR: 'navigation bar',
+    displayCutout: 'display cutout',
+    ITYPE_LEFT_DISPLAY_CUTOUT: 'display cutout', ITYPE_TOP_DISPLAY_CUTOUT: 'display cutout',
+    ITYPE_RIGHT_DISPLAY_CUTOUT: 'display cutout', ITYPE_BOTTOM_DISPLAY_CUTOUT: 'display cutout',
+  };
+  const bars = [];
+  const seen = new Set();
+  for (const l of start >= 0 ? block : lines) {
+    const m = l.match(/InsetsSource\b.*?type=(\w+).*?frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\].*?visible=(true|false)/);
+    if (!m || !types[m[1]] || m[6] !== 'true') continue;
+    const [x1, y1, x2, y2] = m.slice(2, 6).map(Number);
+    if (x2 <= x1 || y2 <= y1) continue;
+    const key = `${types[m[1]]} ${x1},${y1},${x2},${y2}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    bars.push({ name: types[m[1]], x1, y1, x2, y2 });
+  }
+  return bars;
+}
+
+/** The WebView's rectangle on the screen, in pixels (uiautomator). */
+async function webViewOnScreen() {
+  const xml = text(await device.shell('uiautomator dump /sdcard/chss-ui.xml >/dev/null && cat /sdcard/chss-ui.xml'));
+  const node = xml.match(/<node [^>]*class="android\.webkit\.WebView"[^>]*>/)?.[0];
+  const b = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  if (!b) throw new Error('the WebView is not in the uiautomator dump');
+  const [x1, y1, x2, y2] = b.slice(1).map(Number);
+  return { x1, y1, x2, y2 };
+}
+
+const fmt = (r) => `[${r.x1},${r.y1}][${r.x2},${r.y2}]`;
+const overlaps = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+
+/** Checks the layout against the system bars in the current orientation and taps the mute button. */
+async function checkSystemBars(label, shot) {
+  await page.waitForTimeout(2500);
+  const bars = await systemBars();
+  const wv = await webViewOnScreen();
+  const { dpr, items, ua } = await page.evaluate(() => {
+    const vis = (el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return null;
+      if (el.closest('[hidden], [inert]')) return null;
+      const st = getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.display === 'none' || Number(st.opacity) === 0) return null;
+      if (r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return null;
+      return r;
+    };
+    const items = [];
+    const name = (el) => el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''}${el.textContent ? ` "${el.textContent.trim().slice(0, 20)}"` : ''}`;
+    for (const el of document.querySelectorAll('.topbar, .tabs, button, [role="tab"], input, select, a[href], cg-board')) {
+      const r = vis(el);
+      // Only the part inside the page's viewport can be on the screen.
+      if (r) items.push({ name: name(el), left: Math.max(0, r.left), top: Math.max(0, r.top), right: Math.min(innerWidth, r.right), bottom: Math.min(innerHeight, r.bottom) });
+    }
+    return { dpr: devicePixelRatio, items, ua: navigator.userAgent };
+  });
+  const chrome = ua.match(/Chrome\/([\d.]+)/)?.[1];
+  console.log(`\n${label}: WebView ${chrome}, devicePixelRatio ${dpr}`);
+  console.log(`  system bars: ${bars.map((b) => `${b.name} ${fmt(b)}`).join(', ') || 'none found'}`);
+  console.log(`  WebView on screen: ${fmt(wv)}`);
+  const toScreen = (i) => ({ x1: wv.x1 + i.left * dpr, y1: wv.y1 + i.top * dpr, x2: wv.x1 + i.right * dpr, y2: wv.y1 + i.bottom * dpr });
+  let ok = true;
+  if (!bars.some((b) => b.name === 'status bar')) {
+    ok = false;
+    console.log('  FAIL: no status bar found in dumpsys');
+  }
+  const status = bars.find((b) => b.name === 'status bar' && b.y1 === 0);
+  const topbar = items.find((i) => i.name.startsWith('div.topbar') || i.name.startsWith('header.topbar'));
+  if (status && topbar) {
+    const top = Math.round(toScreen(topbar).y1);
+    const good = top >= status.y2;
+    ok &&= good;
+    console.log(`  ${good ? 'ok  ' : 'FAIL'} top bar starts at y=${top} px on the screen; the status bar ends at y=${status.y2} px`);
+  } else if (!topbar) {
+    ok = false;
+    console.log('  FAIL: no .topbar found');
+  }
+  let under = 0;
+  for (const i of items) {
+    const r = toScreen(i);
+    for (const b of bars) {
+      if (!overlaps(r, b)) continue;
+      under++;
+      ok = false;
+      console.log(`  FAIL ${i.name} at ${fmt({ x1: Math.round(r.x1), y1: Math.round(r.y1), x2: Math.round(r.x2), y2: Math.round(r.y2) })} is under the ${b.name} ${fmt(b)}`);
+    }
+  }
+  if (!under) console.log(`  ok   none of ${items.length} visible controls and bars of the page is under a system bar or cutout`);
+  const wvUnder = bars.filter((b) => overlaps(wv, b));
+  console.log(`  ${wvUnder.length ? 'note' : 'ok  '} WebView overlaps ${wvUnder.length ? wvUnder.map((b) => b.name).join(', ') : 'no system bar'}`);
+
+  // Tap the mute button where it is on the screen, twice, and see it change each time.
+  for (let n = 0; n < 2; n++) {
+    const mute = items.find((i) => i.name === '#muteBtn');
+    if (!mute) {
+      ok = false;
+      console.log('  FAIL: no visible mute button');
+      break;
+    }
+    const r = toScreen(mute);
+    const before = await page.getAttribute('#muteBtn', 'aria-pressed');
+    const x = Math.round((r.x1 + r.x2) / 2);
+    const y = Math.round((r.y1 + r.y2) / 2);
+    await device.shell(`input tap ${x} ${y}`);
+    await page.waitForTimeout(700);
+    const after = await page.getAttribute('#muteBtn', 'aria-pressed');
+    const good = before !== after;
+    ok &&= good;
+    console.log(`  ${good ? 'ok  ' : 'FAIL'} tapped the mute button at (${x}, ${y}) on the screen: aria-pressed ${before} -> ${after}`);
+  }
+  await screenshot(shot);
+  if (!ok) failed = true;
+  return ok;
+}
+
+async function rotate(landscape) {
+  await device.shell('settings put system accelerometer_rotation 0');
+  await device.shell(`settings put system user_rotation ${landscape ? 1 : 0}`);
+  await page.waitForFunction((l) => (innerWidth > innerHeight) === l, landscape, { timeout: 20_000 });
+}
+
 let failed = false;
 try {
   await page.waitForSelector('#history', { timeout: 60_000 });
   await page.waitForTimeout(1000);
   await watchMaiaBox();
+
+  if (args.android) {
+    await rotate(false);
+    await checkSystemBars('System bars, portrait', '0-portrait.png');
+  }
 
   await newGame('god');
   await playE4AndWait('Stockfish (God)', 60_000);
@@ -173,6 +323,12 @@ try {
   if (maiaMoves.length < 2) failed = true;
   console.log(`human model box showed: ${JSON.stringify(await maiaTexts())}`);
   await screenshot('2-maia.png');
+
+  if (args.android) {
+    await rotate(true);
+    await checkSystemBars('System bars, landscape', '3-landscape.png');
+    await rotate(false);
+  }
 
   if (args['maia-site']) {
     // Saved in IndexedDB: a reload with the site unreachable still plays Maia.

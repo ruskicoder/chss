@@ -246,14 +246,22 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "CHSS $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
             "out/chss-$VERSION-offline.apk" "out/chss-$VERSION-lite.apk" out/SHA256SUMS.txt
 
-  # The offline app on an Android emulator with networking off: one move
-  # against Stockfish and one against a Maia bot, with screenshots. Then the
-  # lite app with networking on, which downloads Maia from the CHSS site.
+  # On Android emulators (API 34, and API 36 where edge-to-edge is enforced),
+  # with a tall display cutout: the offline app with networking off and
+  # gesture navigation, then the lite app with networking on (it downloads
+  # Maia from the CHSS site) and three-button navigation. Each plays a move
+  # against Stockfish and against a Maia bot, and checks in portrait and
+  # landscape that nothing tappable is under a system bar or the cutout and
+  # that the mute button can be tapped. Screenshots are kept as artifacts.
   emulator:
     needs: apk
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [34, 36]
     steps:
       - uses: actions/checkout@v5
 
@@ -279,52 +287,54 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Play on the emulator, networking off
+      - name: Play on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
+            mkdir -p e2e-out/offline e2e-out/lite
+            adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall || echo "no cutout emulation on this image"
+            adb shell dumpsys webviewupdate | grep -iE 'current webview package' || true
             adb install -r apk/*-offline-debuggable.apk
             adb shell svc wifi disable
             adb shell svc data disable
             adb shell cmd connectivity airplane-mode enable
-            adb shell dumpsys package io.github.ruskicoder.chss | grep -iE 'permission|versionName' | tee e2e-permissions.txt
-            mkdir -p e2e-out && mv e2e-permissions.txt e2e-out/
-            adb shell ping -c 1 -W 3 8.8.8.8 > e2e-out/ping.txt 2>&1 || echo "no network (expected)" >> e2e-out/ping.txt
-            node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out 2>&1 | tee e2e-out/e2e.txt
-            adb logcat -d -v brief 2>/dev/null | grep -iE 'chromium|capacitor|crash|fatal|lowmemory|killing' | tail -80 > e2e-out/logcat.txt; cat e2e-out/logcat.txt
+            adb shell dumpsys package io.github.ruskicoder.chss | grep -iE 'permission|versionName' | tee e2e-out/offline/permissions.txt
+            node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out/offline 2>&1 | tee e2e-out/e2e-offline.txt
+            adb logcat -d -v brief 2>/dev/null | grep -iE 'chromium|capacitor|crash|fatal' | tail -60 > e2e-out/offline/logcat.txt || true
             adb uninstall io.github.ruskicoder.chss
             adb shell cmd connectivity airplane-mode disable
             adb shell svc wifi enable
             adb shell svc data enable
+            adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || echo "no three-button navigation overlay on this image"
             adb install -r apk/*-lite-debuggable.apk
             sleep 10
             node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out/lite 2>&1 | tee e2e-out/e2e-lite.txt
-            for f in e2e-out/*.png e2e-out/lite/*.png; do echo "== $f (base64, for reading from the log)"; base64 -w0 "$f"; echo; done
+            for f in e2e-out/*/*.png; do echo "== $f (base64, for reading from the log)"; base64 -w0 "$f"; echo; done
 
       - name: Job summary
         if: always()
         run: |
           {
-            echo "## Offline app on the emulator (API 34), networking off"
+            echo "## Emulator API ${{ matrix.api-level }}: offline app, networking off, gesture navigation"
             echo '```'
-            cat e2e-out/e2e.txt 2>/dev/null || echo "no output"
+            cat e2e-out/e2e-offline.txt 2>/dev/null || echo "no output"
             echo '```'
-            echo "## Lite app on the emulator, networking on (Maia downloaded from the CHSS site)"
+            echo "## Emulator API ${{ matrix.api-level }}: lite app, networking on, three-button navigation"
             echo '```'
             cat e2e-out/e2e-lite.txt 2>/dev/null || echo "no output"
             echo '```'
-            echo "Screenshots: the e2e-screenshots artifact."
+            echo "Screenshots: the e2e-screenshots-api${{ matrix.api-level }} artifact."
           } >> "$GITHUB_STEP_SUMMARY"
-          grep -q '^e2e: passed' e2e-out/e2e.txt
+          grep -q '^e2e: passed' e2e-out/e2e-offline.txt
           grep -q '^e2e: passed' e2e-out/e2e-lite.txt
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e2e-screenshots
+          name: e2e-screenshots-api${{ matrix.api-level }}
           path: e2e-out

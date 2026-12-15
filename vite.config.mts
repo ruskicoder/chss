@@ -37,10 +37,21 @@ function ortFiles(): { files: { name: string; bytes: number }[]; version: string
   return { files, version: `ort-${hash.digest('hex').slice(0, 12)}` };
 }
 
+/** The viewport of index.html, and the same without viewport-fit=cover for the Android builds. */
+const VIEWPORT_SITE = 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content';
+const VIEWPORT_APP = 'width=device-width, initial-scale=1, interactive-widget=resizes-content';
+
 /**
  * The Android builds: no service worker (the app's files are already on the
  * device), and in the lite build no Maia model or ONNX Runtime, which it
  * downloads from the site when first used.
+ *
+ * Their viewport has no viewport-fit=cover. Capacitor's SystemBars (insets
+ * handling "native") pads the WebView by the status bar, navigation bar and
+ * display cutout, so the page never lies under them, except when the page
+ * asks for viewport-fit=cover and the WebView is version 140 or later: then
+ * it hands the insets to the page instead (env(safe-area-inset-*)), which
+ * would put the top bar under the status bar.
  */
 function androidOutput(flavour: Flavour): Plugin {
   let outDir = '';
@@ -49,6 +60,11 @@ function androidOutput(flavour: Flavour): Plugin {
     apply: 'build',
     configResolved(c) {
       outDir = c.build.outDir;
+    },
+    transformIndexHtml(html) {
+      const meta = `<meta name="viewport" content="${VIEWPORT_SITE}">`;
+      if (!html.includes(meta)) throw new Error(`index.html: expected ${meta}`);
+      return html.replace(meta, `<meta name="viewport" content="${VIEWPORT_APP}">`);
     },
     closeBundle() {
       const drop = ['sw.js', ...(flavour === 'lite' ? ['maia3', 'ort'] : [])];

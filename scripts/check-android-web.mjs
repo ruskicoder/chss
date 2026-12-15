@@ -65,6 +65,11 @@ for (const f of MAIA) {
 if (flavour === 'offline' && !failed) console.log(`ok   Maia model and ONNX Runtime are inside (${MAIA.join(', ')})`);
 if (flavour === 'lite' && !failed) console.log('ok   no Maia model or ONNX Runtime inside');
 if (existsSync(join(dir, 'sw.js'))) fail('sw.js is there: the app has no service worker');
+// With viewport-fit=cover Capacitor stops padding the WebView for the system
+// bars on WebView 140 and later (see androidOutput in vite.config.mts).
+const viewport = readFileSync(join(dir, 'index.html'), 'utf8').match(/<meta name="viewport" content="([^"]*)"/)?.[1] ?? '';
+if (/viewport-fit\s*=\s*cover/.test(viewport)) fail(`index.html asks for viewport-fit=cover (${viewport}): the system bars would cover the app`);
+else console.log(`ok   viewport without viewport-fit=cover: ${viewport}`);
 
 // Every http:// and https:// in every file, text or binary (the .wasm files included).
 const URL_RE = /https?:\/\/[A-Za-z0-9.\-_~:/?#@!$&+,;=%]+/g;

@@ -356,6 +356,8 @@ Stockfish is inside both. The lite app downloads the Maia model and ONNX Runtime
 
 The lite app checks the size of each file it downloads against the files it was built with. If the site later ships a different Maia model or ONNX Runtime, older lite APKs can no longer download them (they say the model is not available and offer Stockfish instead): publish new APKs when those files change.
 
+The system bars stay dark with light icons, and the app is laid out between them: Capacitor's SystemBars plugin (`insetsHandling: "native"`) pads the WebView by the status bar, the navigation bar and any display cutout, on all four sides and in both orientations. It does so only if the page does not ask for `viewport-fit=cover` (with that, and WebView 140 or later, it hands the insets to the page instead), so the Android builds leave `viewport-fit=cover` out of the viewport; the site keeps it.
+
 ### Installing (sideloading)
 
 The APKs are not in an app store. On the phone, open the APK file (from the GitHub Release or from the workflow artifacts below) and allow the browser or file manager to install unknown apps when Android asks. Or, with USB debugging on:
@@ -368,7 +370,7 @@ An APK signed with another key (for example a debug-signed test build over a rel
 
 ### How the APKs are built
 
-APKs are built only by GitHub Actions, never on a developer's machine: `.github/workflows/android.yml` builds the web part in both flavours, copies each into the Android project (`npx cap sync android`), assembles both release APKs, signs them, verifies the signatures with `apksigner`, and checks them: `aapt2 dump permissions` must show no `android.permission.INTERNET` in the offline APK, the offline APK must contain the Maia model and ONNX Runtime and the lite APK must not, and every `http://` or `https://` in the web part of each APK must be a known one (`scripts/check-android-web.mjs`). The job summary lists both APKs with their sizes and SHA-256 sums. A second job installs the offline app on an Android emulator with networking off and plays a move against Stockfish and against a Maia bot (screenshots in the `e2e-screenshots` artifact).
+APKs are built only by GitHub Actions, never on a developer's machine: `.github/workflows/android.yml` builds the web part in both flavours, copies each into the Android project (`npx cap sync android`), assembles both release APKs, signs them, verifies the signatures with `apksigner`, and checks them: `aapt2 dump permissions` must show no `android.permission.INTERNET` in the offline APK, the offline APK must contain the Maia model and ONNX Runtime and the lite APK must not, and every `http://` or `https://` in the web part of each APK must be a known one (`scripts/check-android-web.mjs`). The job summary lists both APKs with their sizes and SHA-256 sums. A second job runs both apps on Android emulators (API 34, and API 36 where edge-to-edge is enforced) with a tall display cutout: the offline app with networking off and gesture navigation, the lite app with networking on and three-button navigation. Each plays a move against Stockfish and against a Maia bot, and in portrait and landscape checks that no control of the page lies under the status bar, the navigation bar or the cutout and taps the mute button on the screen (output in the job summary, screenshots in the `e2e-screenshots-api*` artifacts).
 
 The workflow runs:
 
