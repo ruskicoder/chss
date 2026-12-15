@@ -305,12 +305,26 @@ try {
   await watchMaiaBox();
 
   if (args.android) {
+    // Let Stockfish start before uiautomator and the screen taps load the (slow) emulator.
+    await page.waitForTimeout(8000);
     await rotate(false);
     await checkSystemBars('System bars, portrait', '0-portrait.png');
   }
 
   await newGame('god');
-  await playE4AndWait('Stockfish (God)', 60_000);
+  try {
+    await playE4AndWait('Stockfish (God)', 60_000);
+  } catch (error) {
+    // The app gives Stockfish 5 s to start; a loaded emulator can miss that. Say so and try once more.
+    if (!logs.some((l) => /no uciok/.test(l))) throw error;
+    console.log('Stockfish did not start within the app\'s 5 s (slow emulator): reloading once and trying again');
+    await page.reload();
+    await page.waitForSelector('#history', { timeout: 60_000 });
+    await page.waitForTimeout(8000);
+    await watchMaiaBox();
+    await newGame('god');
+    await playE4AndWait('Stockfish (God), second try', 60_000);
+  }
   await screenshot('1-stockfish.png');
 
   step('new game against the Human style (Maia)');
