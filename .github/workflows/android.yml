@@ -2,7 +2,9 @@ name: Android APKs
 
 # Builds the two Android apps from one Capacitor project (android/):
 #   chss-<version>-offline.apk  everything inside, Maia included; no INTERNET permission
-#   chss-<version>-lite.apk     without Maia; downloads it from the CHSS site when first used
+#   chss-<version>-lite.apk     without the Maia model; downloads it from the CHSS site when first used
+# Both run Stockfish 19 and Maia natively (android-plugins/chss-engines): Stockfish
+# is built here with the Android NDK, Maia runs on ONNX Runtime for Android.
 # Signed with the release key from the repository secrets, or, where they are
 # missing (forks, first runs), with the runner's debug key and only uploaded
 # as workflow artifacts. A v* tag also publishes a GitHub Release.
@@ -23,7 +25,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: write # the GitHub Release on a tag
     outputs:
@@ -71,6 +73,13 @@ jobs:
           npm run build:android:lite
           npx cap sync android
           cd android && ./gradlew --no-daemon --stacktrace assembleLiteRelease assembleLiteDebug
+
+      # The engine thread of the native Stockfish (src/main/cpp/chss_stockfish.cpp),
+      # built for the runner and run through its queues: start, search, stop, restart.
+      - name: Stockfish shim test (desktop)
+        run: |
+          sf=android-plugins/chss-engines/build/stockfish
+          android-plugins/chss-engines/test/run_shim_test.sh "$sf/sf_19" "$sf/assets/stockfish"
 
       - name: Build tools
         run: |
@@ -136,7 +145,9 @@ jobs:
           lite="out/chss-$VERSION-lite.apk"
           debuggable="out/chss-$VERSION-offline-debuggable.apk"
           fail() { echo "::error::$1"; exit 1; }
-          maia="assets/public/maia3/maia3_simplified.onnx assets/public/ort/ort.wasm.min.js assets/public/ort/ort-wasm-simd-threaded.mjs assets/public/ort/ort-wasm-simd-threaded.wasm"
+          maia="assets/public/maia3/maia3_simplified.onnx"
+          wasm="assets/public/engine/stockfish-19-lite-single.js assets/public/engine/stockfish-19-lite-single.wasm assets/public/ort/ort.wasm.min.js assets/public/ort/ort-wasm-simd-threaded.mjs assets/public/ort/ort-wasm-simd-threaded.wasm assets/public/maia-worker.js"
+          native="assets/stockfish/nn-1a298aa575a0.nnue lib/arm64-v8a/libchss_stockfish.so lib/arm64-v8a/libchss_stockfish_dotprod.so lib/armeabi-v7a/libchss_stockfish.so lib/arm64-v8a/libonnxruntime.so lib/arm64-v8a/libonnxruntime4j_jni.so"
 
           echo "== aapt2 dump permissions (offline)"
           aapt2 dump permissions "$offline" | tee "$RUNNER_TEMP/perm-offline.txt"
@@ -148,13 +159,34 @@ jobs:
           echo "== aapt2 dump permissions (lite)"
           aapt2 dump permissions "$lite" | tee "$RUNNER_TEMP/perm-lite.txt"
           grep -q 'android.permission.INTERNET' "$RUNNER_TEMP/perm-lite.txt" || fail "The lite APK has no android.permission.INTERNET, so it cannot download Maia."
+          # ONNX Runtime for Android asks for ACCESS_NETWORK_STATE and starts a telemetry provider: both are removed.
+          ! grep -q 'android.permission.ACCESS_NETWORK_STATE' "$RUNNER_TEMP/perm-offline.txt" "$RUNNER_TEMP/perm-lite.txt" || fail "An APK asks for android.permission.ACCESS_NETWORK_STATE."
+          for apk in "$offline" "$lite"; do
+            aapt2 dump xmltree --file AndroidManifest.xml "$apk" > "$RUNNER_TEMP/manifest.txt"
+            ! grep -q 'TelemetryInitializer' "$RUNNER_TEMP/manifest.txt" || fail "$apk has ONNX Runtime's telemetry provider."
+          done
+          echo "ok: no ACCESS_NETWORK_STATE and no ONNX Runtime telemetry provider in either APK"
 
           for f in $maia; do
             unzip -l "$offline" "$f" > /dev/null || fail "The offline APK has no $f."
             ! unzip -l "$lite" "$f" > /dev/null || fail "The lite APK contains $f."
           done
-          echo "ok: the offline APK contains the Maia model and ONNX Runtime; the lite APK does not"
-          unzip -lv "$offline" $maia
+          echo "ok: the offline APK contains the Maia model; the lite APK does not"
+          for apk in "$offline" "$lite"; do
+            for f in $wasm; do
+              ! unzip -l "$apk" "$f" > /dev/null || fail "$apk contains $f: the app runs its engines natively."
+            done
+            for f in $native; do
+              unzip -l "$apk" "$f" > /dev/null || fail "$apk has no $f."
+            done
+            ! unzip -l "$apk" 'lib/x86_64/*' > /dev/null || fail "$apk (release) contains x86_64 libraries: they are for the emulator builds only."
+            ! unzip -l "$apk" 'lib/armeabi-v7a/libonnxruntime*' > /dev/null || fail "$apk contains ONNX Runtime for armeabi-v7a."
+          done
+          for f in offline lite; do
+            unzip -l "out/chss-$VERSION-$f-debuggable.apk" lib/x86_64/libchss_stockfish.so lib/x86_64/libonnxruntime.so > /dev/null || fail "The debuggable $f APK has no x86_64 engines for the emulator."
+          done
+          echo "ok: no WebAssembly engines in either APK; native Stockfish (arm64-v8a, its dot-product build, armeabi-v7a), its network and ONNX Runtime (arm64-v8a) in both"
+          unzip -lv "$offline" $maia 'assets/stockfish/*' 'lib/*' | tee "$RUNNER_TEMP/native-offline.txt"
 
           # The web part as packed in each APK: every http(s) address, and Maia there or not.
           for f in offline lite; do
@@ -187,8 +219,17 @@ jobs:
             echo
             echo "### Checks"
             echo "- aapt2: no \`android.permission.INTERNET\` in the offline APK; the lite APK has it"
-            echo "- the offline APK contains the Maia model and ONNX Runtime; the lite APK does not"
+            echo "- aapt2: no \`ACCESS_NETWORK_STATE\` and no ONNX Runtime telemetry provider in either APK"
+            echo "- the offline APK contains the Maia model; the lite APK does not"
+            echo "- neither APK contains the WebAssembly engines (\`engine/\`, \`ort/\`, \`maia-worker.js\`); both contain native Stockfish 19 (arm64-v8a, arm64-v8a dot product, armeabi-v7a), its network and ONNX Runtime for Android (arm64-v8a); the debuggable APKs add x86_64 for the emulator"
             echo "- the web part of each APK: every http(s) address is known (scripts/check-android-web.mjs)"
+            echo
+            echo "<details><summary>Native libraries and the Stockfish network in the offline APK</summary>"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/native-offline.txt"
+            echo '```'
+            echo "</details>"
             echo
             echo "<details><summary>aapt2 dump permissions</summary>"
             echo
@@ -207,6 +248,17 @@ jobs:
             out/chss-*-offline.apk
             out/chss-*-lite.apk
             out/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Upload the site's WebAssembly engines (for the benchmark on the emulator)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-wasm
+          path: |
+            public/engine/stockfish-19-lite-single.js
+            public/engine/stockfish-19-lite-single.wasm
+            public/ort/
+          retention-days: 7
           if-no-files-found: error
 
       - name: Upload the debuggable APKs (for the emulator test)
@@ -253,6 +305,8 @@ jobs:
   # against Stockfish and against a Maia bot, and checks in portrait and
   # landscape that nothing tappable is under a system bar or the cutout and
   # that the mute button can be tapped. Screenshots are kept as artifacts.
+  # In the offline app it also measures the engines: the old WebAssembly ones
+  # against the native ones (scripts/bench-app.mjs), in the job summary.
   emulator:
     needs: apk
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -273,6 +327,11 @@ jobs:
         with:
           name: chss-debuggable
           path: apk
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: bench-wasm
+          path: bench-wasm
 
       - name: Playwright (drives the app's WebView over adb)
         run: |
@@ -310,6 +369,7 @@ jobs:
             adb shell cmd connectivity airplane-mode enable
             adb shell dumpsys package io.github.ruskicoder.chss | grep -iE 'permission|versionName' | tee e2e-out/offline/permissions.txt
             node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out/offline 2>&1 | tee e2e-out/e2e-offline.txt
+            node scripts/bench-app.mjs --android io.github.ruskicoder.chss --wasm bench-wasm --out e2e-out/bench 2>&1 | tee e2e-out/bench.txt
             timeout 30 adb logcat -d -v time -b main,system,crash > e2e-out/offline/logcat-all.txt 2>&1 || true
             grep -iE 'ruskicoder|chromium|cr_|webview|crash|fatal|died|killing|lowmemorykiller|ActivityTaskManager' e2e-out/offline/logcat-all.txt | tail -120 | tee e2e-out/offline/logcat.txt || true
             adb uninstall io.github.ruskicoder.chss
@@ -337,6 +397,9 @@ jobs:
             echo '```'
             cat e2e-out/e2e-lite.txt 2>/dev/null || echo "no output"
             echo '```'
+            echo "## Emulator API ${{ matrix.api-level }}: engine speed, old (WebAssembly) and new (native), offline app"
+            cat e2e-out/bench/bench.md 2>/dev/null || { echo '```'; cat e2e-out/bench.txt 2>/dev/null || echo "no output"; echo '```'; }
+            echo
             echo "Screenshots: the e2e-screenshots-api${{ matrix.api-level }} artifact."
           } >> "$GITHUB_STEP_SUMMARY"
           grep -q '^e2e: passed' e2e-out/e2e-offline.txt
