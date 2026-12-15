@@ -217,11 +217,18 @@ async function webViewOnScreen() {
   // analysis keeps updating the page on a busy emulator: a few tries.
   let b = null;
   let said = '';
-  for (let i = 0; i < 4 && !b; i++) {
+  for (let i = 0; i < 6 && !b; i++) {
     if (i) await page.waitForTimeout(3000);
     said = text(await device.shell('rm -f /sdcard/chss-ui.xml; uiautomator dump /sdcard/chss-ui.xml 2>&1; cat /sdcard/chss-ui.xml'));
     const node = said.match(/<node [^>]*class="android\.webkit\.WebView"[^>]*>/)?.[0];
     b = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/) ?? null;
+    // A loaded emulator can show a system "isn't responding" dialog (often for the launcher) over the app: wait it out.
+    const anr = said.match(/text="([^"]*isn't responding[^"]*)"/)?.[1];
+    if (!b && anr) {
+      const wait = said.match(/<node [^>]*text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+      console.log(`  (a system dialog covers the app: "${anr}"; ${wait ? 'tapping Wait' : 'no Wait button'})`);
+      if (wait) await device.shell(`input tap ${(+wait[1] + +wait[3]) >> 1} ${(+wait[2] + +wait[4]) >> 1}`);
+    }
   }
   if (!b) throw new Error(`the WebView is not in the uiautomator dump (${said.slice(0, 200).trim()})`);
   const [x1, y1, x2, y2] = b.slice(1).map(Number);

@@ -380,7 +380,7 @@ jobs:
             adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall || echo "no cutout emulation on this image"
             adb shell dumpsys webviewupdate | grep -iE 'current webview package' || true
             adb logcat -c || true
-            adb install -r apk/*-offline-debuggable.apk
+            timeout 300 adb install -r apk/*-offline-debuggable.apk
             adb shell svc wifi disable
             adb shell svc data disable
             adb shell cmd connectivity airplane-mode enable
@@ -389,16 +389,16 @@ jobs:
             node scripts/bench-app.mjs --android io.github.ruskicoder.chss --wasm bench-wasm --out e2e-out/bench 2>&1 | tee e2e-out/bench.txt
             timeout 30 adb logcat -d -v time -b main,system,crash > e2e-out/offline/logcat-all.txt 2>&1 || true
             grep -iE 'ruskicoder|chromium|cr_|webview|crash|fatal|died|killing|lowmemorykiller|ActivityTaskManager' e2e-out/offline/logcat-all.txt | tail -120 | tee e2e-out/offline/logcat.txt || true
-            CHSS_HEAD=$(git rev-parse --short=7 HEAD) node scripts/bot-timing.mjs --android io.github.ruskicoder.chss --label new --out e2e-out/timing/new.json 2>&1 | tee e2e-out/timing-new.txt
-            adb uninstall io.github.ruskicoder.chss
-            if ls apk-old/*-offline-debuggable.apk; then adb install -r apk-old/*-offline-debuggable.apk && CHSS_HEAD=01a992a node scripts/bot-timing.mjs --android io.github.ruskicoder.chss --label old --out e2e-out/timing/old.json 2>&1 | tee e2e-out/timing-old.txt; else echo "no APK of the old head" | tee e2e-out/timing-old.txt; fi
-            adb uninstall io.github.ruskicoder.chss || true
+            CHSS_HEAD=$(git rev-parse --short=7 HEAD) timeout 1200 node scripts/bot-timing.mjs --android io.github.ruskicoder.chss --label new --out e2e-out/timing/new.json 2>&1 | tee e2e-out/timing-new.txt
+            timeout 120 adb uninstall io.github.ruskicoder.chss
+            if ls apk-old/*-offline-debuggable.apk; then timeout 300 adb install -r apk-old/*-offline-debuggable.apk && CHSS_HEAD=01a992a timeout 1500 node scripts/bot-timing.mjs --android io.github.ruskicoder.chss --label old --out e2e-out/timing/old.json 2>&1 | tee e2e-out/timing-old.txt; else echo "no APK of the old head" | tee e2e-out/timing-old.txt; fi
+            timeout 120 adb uninstall io.github.ruskicoder.chss || true
             adb shell cmd connectivity airplane-mode disable
             adb shell svc wifi enable
             adb shell svc data enable
             adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || echo "no three-button navigation overlay on this image"
             adb logcat -c || true
-            adb install -r apk/*-lite-debuggable.apk
+            timeout 300 adb install -r apk/*-lite-debuggable.apk
             sleep 10
             node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out/lite 2>&1 | tee e2e-out/e2e-lite.txt
             timeout 30 adb logcat -d -v time -b main,system,crash > e2e-out/lite/logcat-all.txt 2>&1 || true

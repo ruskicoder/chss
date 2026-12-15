@@ -180,31 +180,54 @@ async function clickSquare(sq) {
 
 const historySans = () => page.locator('#history button.mv').allTextContents();
 
-/** Opens the app on a position, the player White against Stockfish (God), labels on. */
+/**
+ * The player White against Stockfish (God), labels on, commentary and sounds
+ * off: set through the page's own controls, so the app is not reloaded (a
+ * reload is not part of a game, and older builds lose their engine on one).
+ */
+async function configure() {
+  await page.waitForSelector('#history', { timeout: 60_000 });
+  await closeDrawer();
+  await page.locator('#tab-play').click();
+  await page.locator('[data-mode="bot"]').first().waitFor({ state: 'visible' });
+  await page.locator('[data-mode="bot"]').first().click();
+  await page.locator('#botPicker button[data-id="stockfish"]').first().click();
+  await page.locator('[data-color="white"]').first().click();
+  await page.locator('[data-style="god"]').first().click();
+  await page.locator('#tab-settings').click();
+  for (const [k, on] of [['labels', true], ['commentary', false], ['sound', false]]) {
+    const b = page.locator(`[data-set="${k}"]`).first();
+    await b.waitFor({ state: 'visible' });
+    if (((await b.getAttribute('aria-checked')) === 'true') !== on) await b.click();
+  }
+  await page.locator('#tab-play').click();
+  await closeDrawer();
+}
+
+/** In the phone layouts the panels are drawers over the board: closes the one that is open. */
+async function closeDrawer() {
+  for (let i = 0; i < 3; i++) {
+    const open = await page.evaluate(() => document.getElementById('drawer')?.classList.contains('open') ?? false);
+    if (!open) return;
+    await page.locator('#tab-play').click();
+    await sleep(500);
+  }
+}
+
+/** Starts a game from a position with the Setup tab's FEN field. */
 async function open(fen) {
-  await page.waitForSelector('#history', { timeout: 60_000 });
-  await page.evaluate((fen) => {
-    const KEY = 'chss.settings.v1';
-    let s = {};
-    try {
-      s = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
-    } catch {
-      s = {};
-    }
-    Object.assign(s, { mode: 'bot', persona: 'stockfish', style: 'god', rating: 2600, userColor: 'white', labels: true, commentary: false, sound: false });
-    localStorage.setItem(KEY, JSON.stringify(s));
-    const game = { startFen: fen, moves: [], cursor: -1, mode: 'bot', userColor: 'white' };
-    sessionStorage.setItem('chss.resume.v1', JSON.stringify({ game, orientation: 'white' }));
-  }, fen);
-  await page.reload();
-  await page.waitForSelector('#history', { timeout: 60_000 });
-  // The engines start; the live evaluation of the position runs, as in a game.
-  await sleep(4000);
+  await page.locator('#tab-setup').click();
+  await page.locator('#setupFen').fill(fen);
+  await page.locator('#setupLoad').click();
+  await page.locator('#setupDone').click();
+  await closeDrawer();
+  await page.waitForFunction(() => document.querySelectorAll('#history button.mv').length === 0 && !!document.querySelector('cg-board'), null, { timeout: 20_000 });
+  // The live evaluation of the position runs a little, as in a game.
+  await sleep(3000);
   await page.evaluate(() => {
-    const close = document.getElementById('toastClose');
-    if (close && !document.getElementById('toast').hidden) close.click();
     // The time each move appears in the move list.
     const w = window;
+    w.__moveObserver?.disconnect();
     w.__moveTimes = {};
     const el = document.getElementById('history');
     const note = () => {
@@ -212,7 +235,8 @@ async function open(fen) {
       if (!(n in w.__moveTimes)) w.__moveTimes[n] = performance.now();
     };
     note();
-    new MutationObserver(note).observe(el, { childList: true, subtree: true, characterData: true });
+    w.__moveObserver = new MutationObserver(note);
+    w.__moveObserver.observe(el, { childList: true, subtree: true, characterData: true });
   });
 }
 
@@ -227,6 +251,9 @@ try {
     const cpus = (await device.shell('nproc')).toString().trim();
     deviceText = `${model}, API ${sdk}, ${cpus} cores`;
   }
+  await configure();
+  // The engines start before the first position.
+  await sleep(5000);
   for (const [pi, pos] of POSITIONS.entries()) {
     const random = rng(1000 + pi);
     let played = 0;
@@ -246,7 +273,9 @@ try {
         try {
           await page.waitForFunction((n) => document.querySelectorAll('#history button.mv').length > n, n0, { timeout: 5000 });
         } catch {
-          throw new Error(`${pos.name}: the move ${mv.san} did not register`);
+          if (!args.android) await page.screenshot({ path: (args.out ?? 'bot-timing.json').replace(/\.json$/, '') + '-error.png' });
+          const state = await page.evaluate(() => ({ fen: document.getElementById('anFen')?.value, err: document.getElementById('setupErr')?.textContent, status: document.getElementById('status')?.textContent }));
+          throw new Error(`${pos.name}: the move ${mv.san} did not register (${JSON.stringify(state)})`);
         }
         chess.move(mv);
         if (chess.isGameOver()) break;
