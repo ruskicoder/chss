@@ -70,7 +70,7 @@ jobs:
         run: |
           npm run build:android:lite
           npx cap sync android
-          cd android && ./gradlew --no-daemon --stacktrace assembleLiteRelease
+          cd android && ./gradlew --no-daemon --stacktrace assembleLiteRelease assembleLiteDebug
 
       - name: Build tools
         run: |
@@ -113,6 +113,7 @@ jobs:
           done
           rm -f "$ks" out/*.idsig
           cp android/app/build/outputs/apk/offline/debug/app-offline-debug.apk "out/chss-$VERSION-offline-debuggable.apk"
+          cp android/app/build/outputs/apk/lite/debug/app-lite-debug.apk "out/chss-$VERSION-lite-debuggable.apk"
 
       - name: Delete the keystore
         if: always()
@@ -208,11 +209,11 @@ jobs:
             out/SHA256SUMS.txt
           if-no-files-found: error
 
-      - name: Upload the debuggable offline APK (for the emulator test)
+      - name: Upload the debuggable APKs (for the emulator test)
         uses: actions/upload-artifact@v4
         with:
-          name: chss-offline-debuggable
-          path: out/chss-*-offline-debuggable.apk
+          name: chss-debuggable
+          path: out/chss-*-debuggable.apk
           retention-days: 7
           if-no-files-found: error
 
@@ -246,7 +247,8 @@ jobs:
             "out/chss-$VERSION-offline.apk" "out/chss-$VERSION-lite.apk" out/SHA256SUMS.txt
 
   # The offline app on an Android emulator with networking off: one move
-  # against Stockfish and one against a Maia bot, with screenshots.
+  # against Stockfish and one against a Maia bot, with screenshots. Then the
+  # lite app with networking on, which downloads Maia from the CHSS site.
   emulator:
     needs: apk
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -261,7 +263,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: chss-offline-debuggable
+          name: chss-debuggable
           path: apk
 
       - name: Playwright (drives the app's WebView over adb)
@@ -286,7 +288,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            adb install -r apk/*.apk
+            adb install -r apk/*-offline-debuggable.apk
             adb shell svc wifi disable
             adb shell svc data disable
             adb shell cmd connectivity airplane-mode enable
@@ -295,7 +297,14 @@ jobs:
             adb shell ping -c 1 -W 3 8.8.8.8 > e2e-out/ping.txt 2>&1 || echo "no network (expected)" >> e2e-out/ping.txt
             node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out 2>&1 | tee e2e-out/e2e.txt
             adb logcat -d -v brief 2>/dev/null | grep -iE 'chromium|capacitor|crash|fatal|lowmemory|killing' | tail -80 > e2e-out/logcat.txt; cat e2e-out/logcat.txt
-            for f in e2e-out/*.png; do echo "== $f (base64, for reading from the log)"; base64 -w0 "$f"; echo; done
+            adb uninstall io.github.ruskicoder.chss
+            adb shell cmd connectivity airplane-mode disable
+            adb shell svc wifi enable
+            adb shell svc data enable
+            adb install -r apk/*-lite-debuggable.apk
+            sleep 10
+            node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out/lite 2>&1 | tee e2e-out/e2e-lite.txt
+            for f in e2e-out/*.png e2e-out/lite/*.png; do echo "== $f (base64, for reading from the log)"; base64 -w0 "$f"; echo; done
 
       - name: Job summary
         if: always()
@@ -305,9 +314,14 @@ jobs:
             echo '```'
             cat e2e-out/e2e.txt 2>/dev/null || echo "no output"
             echo '```'
+            echo "## Lite app on the emulator, networking on (Maia downloaded from the CHSS site)"
+            echo '```'
+            cat e2e-out/e2e-lite.txt 2>/dev/null || echo "no output"
+            echo '```'
             echo "Screenshots: the e2e-screenshots artifact."
           } >> "$GITHUB_STEP_SUMMARY"
           grep -q '^e2e: passed' e2e-out/e2e.txt
+          grep -q '^e2e: passed' e2e-out/e2e-lite.txt
 
       - uses: actions/upload-artifact@v4
         if: always()

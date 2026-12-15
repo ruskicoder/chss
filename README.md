@@ -349,8 +349,8 @@ CHSS is also an Android app, made with [Capacitor](https://capacitorjs.com/) fro
 
 | APK | What is inside | Permissions | Size |
 |---|---|---|---|
-| `chss-<version>-offline.apk` | Everything: the app, Stockfish, the opening book, pieces, sounds, the Maia human model and ONNX Runtime | none: no internet permission, so it never uses the network | about 60 MB |
-| `chss-<version>-lite.apk` | The same app without the Maia model and ONNX Runtime | internet | about 4 MB |
+| `chss-<version>-offline.apk` | Everything: the app, Stockfish, the opening book, pieces, sounds, the Maia human model and ONNX Runtime | none: no internet permission, so it never uses the network | about 49 MB |
+| `chss-<version>-lite.apk` | The same app without the Maia model and ONNX Runtime | internet | about 3 MB |
 
 Stockfish is inside both. The lite app downloads the Maia model and ONNX Runtime (60.6 MB) from this site (`https://ruskicoder.github.io/chss/maia3/` and `/ort/`) the first time a Human, Balanced or Speed bot or the human move arrow is used, with the usual progress bar and Cancel button, and keeps them in the app's storage; if the app's data is cleared it downloads them again. The offline app reads them from inside the APK and never downloads anything, also after its data is cleared. Both are the same app (`io.github.ruskicoder.chss`), so installing one replaces the other.
 
