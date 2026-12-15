@@ -294,26 +294,32 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             mkdir -p e2e-out/offline e2e-out/lite
             adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall || echo "no cutout emulation on this image"
             adb shell dumpsys webviewupdate | grep -iE 'current webview package' || true
+            adb logcat -c || true
             adb install -r apk/*-offline-debuggable.apk
             adb shell svc wifi disable
             adb shell svc data disable
             adb shell cmd connectivity airplane-mode enable
             adb shell dumpsys package io.github.ruskicoder.chss | grep -iE 'permission|versionName' | tee e2e-out/offline/permissions.txt
             node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out/offline 2>&1 | tee e2e-out/e2e-offline.txt
-            adb logcat -d -v brief 2>/dev/null | grep -iE 'chromium|capacitor|crash|fatal' | tail -60 > e2e-out/offline/logcat.txt || true
+            timeout 30 adb logcat -d -v time -b main,system,crash > e2e-out/offline/logcat-all.txt 2>&1 || true
+            grep -iE 'ruskicoder|chromium|cr_|webview|crash|fatal|died|killing|lowmemorykiller|ActivityTaskManager' e2e-out/offline/logcat-all.txt | tail -120 | tee e2e-out/offline/logcat.txt || true
             adb uninstall io.github.ruskicoder.chss
             adb shell cmd connectivity airplane-mode disable
             adb shell svc wifi enable
             adb shell svc data enable
             adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || echo "no three-button navigation overlay on this image"
+            adb logcat -c || true
             adb install -r apk/*-lite-debuggable.apk
             sleep 10
             node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out/lite 2>&1 | tee e2e-out/e2e-lite.txt
+            timeout 30 adb logcat -d -v time -b main,system,crash > e2e-out/lite/logcat-all.txt 2>&1 || true
+            grep -iE 'ruskicoder|chromium|cr_|webview|crash|fatal|died|killing|lowmemorykiller|ActivityTaskManager' e2e-out/lite/logcat-all.txt | tail -120 | tee e2e-out/lite/logcat.txt || true
             for f in e2e-out/*/*.png; do echo "== $f (base64, for reading from the log)"; base64 -w0 "$f"; echo; done
 
       - name: Job summary

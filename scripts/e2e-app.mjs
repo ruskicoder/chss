@@ -48,8 +48,13 @@ if (args.android) {
   console.log(`device ${device.model()} ${device.serial()}`);
   await device.shell(`am force-stop ${args.android}`);
   await device.shell(`monkey -p ${args.android} -c android.intent.category.LAUNCHER 1`);
+  const t0 = Date.now();
+  const at = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
+  device.on('webview', (w) => console.log(`  (webview opened: pid ${w.pid()}, ${at()})`));
   const webview = await device.webView({ pkg: args.android }, { timeout: 120_000 });
+  webview.on('close', () => console.log(`  (webview pid ${webview.pid()} closed, ${at()})`));
   page = await webview.page();
+  page.on('close', () => console.log(`  (page closed, ${at()})`));
   screenshot = async (name) => {
     const png = await device.screenshot();
     const { writeFileSync } = await import('node:fs');
