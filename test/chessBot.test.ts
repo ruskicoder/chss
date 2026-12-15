@@ -69,7 +69,7 @@ describe('repertoire (fixture gambit-ghost)', () => {
     expect(calls[0]).toMatchObject({ go: 'go movetime 1500', multiPv: 5 });
     // Out of the repertoire: depth 12, the 5 best lines.
     await bot.ownMove(fenAfter('c4'), { ...ghost, forcing: { ...rules, thinkMs: [0, 0] } }, own(false));
-    expect(calls[1]).toMatchObject({ go: 'go depth 12', multiPv: 5 });
+    expect(calls[1]).toMatchObject({ go: 'go depth 12 movetime 1500', multiPv: 5 });
   });
 });
 

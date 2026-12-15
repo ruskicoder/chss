@@ -63,7 +63,7 @@ describe('BotController', () => {
     const { sf, calls } = fakeSf(() => ({ best: 'g1f3', lines: [{ pv: ['g1f3'] }, { pv: ['e2e4'] }] }));
     const bot = new BotController(sf, fakeHuman({ moves, wdl: [0.3, 0.3, 0.4] }));
     expect((await bot.move(FEN, 'balanced', 1500, null)).uci).toBe('g1f3');
-    expect(calls[0].go).toBe('go depth 10 searchmoves e2e4 d2d4 g1f3');
+    expect(calls[0].go).toBe('go depth 10 movetime 1500 searchmoves e2e4 d2d4 g1f3');
     expect(calls[0].multiPv).toBe(3);
   });
 

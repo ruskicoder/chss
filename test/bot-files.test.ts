@@ -323,7 +323,7 @@ describe('a new bot added with files only (test/fixtures/new-bot)', () => {
     const c = new Chess();
     c.move('c4');
     expect((await bot.ownMove(c.fen(), play, opts)).uci).toBe('g1f3');
-    expect(calls[0]).toMatchObject({ go: 'go depth 12', multiPv: 5 });
+    expect(calls[0]).toMatchObject({ go: 'go depth 12 movetime 1500', multiPv: 5 });
   });
 
   it('is served by the build like any other bot', async () => {

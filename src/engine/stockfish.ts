@@ -16,6 +16,12 @@
 // Each engine is a lane. Before a lane's next `position` it sends `stop` if
 // needed and waits for `bestmove`, so engine output always belongs to the job
 // that is running on it.
+//
+// Watchdog: every finite search has a time cap (the movetime of its `go`, or
+// FALLBACK_CAP_MS). If `bestmove` has not come CAP_MARGIN_MS after the cap, the
+// lane sends `stop`; if it still has not come STOP_GRACE_MS after any `stop`,
+// the engine is stuck: it is restarted, and the running search fails with an
+// EngineStuckError instead of holding up every later search.
 
 import { NATIVE_ENGINES, nativeStockfishInfo, nativeStockfishWorker, type NativeEngine } from './native';
 import { parseBestMove, parseInfo, type Line, type Uci } from './uci';
@@ -55,12 +61,39 @@ const BASE_OPTIONS: Record<string, string> = { UCI_LimitStrength: 'false' };
 /** Tries at starting the evaluation engine again after it ended, per page. */
 const EVAL_RESTARTS = 3;
 
+/** The cap of a finite search whose `go` has no movetime. */
+export const FALLBACK_CAP_MS = 15_000;
+/** How long past its cap a search may run before the lane sends `stop`. */
+export const CAP_MARGIN_MS = 1000;
+/** How long an engine has to answer `stop` with `bestmove` before it is restarted. */
+export const STOP_GRACE_MS = 2000;
+
+/** A search the engine did not end in time: the engine was restarted. */
+export class EngineStuckError extends Error {
+  constructor() {
+    super('Stockfish did not finish its search in time and was restarted.');
+    this.name = 'EngineStuckError';
+  }
+}
+
+/** The time cap of a finite search: its movetime, if its `go` has one. */
+export function searchCap(go: string): number {
+  const m = /\bmovetime (\d+)/.exec(go);
+  return m ? Number(m[1]) : FALLBACK_CAP_MS;
+}
+
 class Lane {
   worker: Worker | null = null;
   ready = false;
   current: Job | null = null;
   stopSent = false;
   sentOptions = new Map<string, string>();
+  /** The engine's start options, for a restart. */
+  opts: { threads?: number; hash?: number } = {};
+  /** Sends `stop` when the running search passes its cap. */
+  capTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Restarts the engine when `stop` gets no `bestmove`. */
+  stopTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(readonly name: NativeEngine) {}
 
@@ -68,7 +101,14 @@ class Lane {
     this.worker?.postMessage(cmd);
   }
 
+  clearTimers(): void {
+    if (this.capTimer) clearTimeout(this.capTimer);
+    if (this.stopTimer) clearTimeout(this.stopTimer);
+    this.capTimer = this.stopTimer = null;
+  }
+
   terminate(): void {
+    this.clearTimers();
     this.worker?.terminate();
     this.worker = null;
     this.ready = false;
@@ -141,6 +181,7 @@ export class EngineQueue {
 
   /** Starts one engine. Resolves on `readyok`. */
   private startLane(lane: Lane, opts: { threads?: number; hash?: number }): Promise<void> {
+    lane.opts = opts;
     return new Promise((resolve, reject) => {
       let w: Worker;
       try {
@@ -224,6 +265,40 @@ export class EngineQueue {
     this.pump();
   }
 
+  /**
+   * The engine did not answer `stop`: it is restarted, and its running search
+   * fails (a stopped evaluation is asked for again by the Coach later).
+   */
+  private stuck(lane: Lane): void {
+    const job = lane.current;
+    console.error(`[chss] Stockfish${lane.name === 'eval' ? ' (evaluations)' : ''}: no bestmove after stop; restarting the engine`);
+    if (lane === this.evalLane) {
+      lane.current = null;
+      this.dropEval(lane, 'stuck', true);
+    } else if (lane === this.main) {
+      lane.terminate();
+      this.setStatus('starting');
+      this.startLane(lane, lane.opts).catch(() => {});
+    } else {
+      return;
+    }
+    if (job && job.kind !== 'analyse') job.reject?.(new EngineStuckError());
+    this.pump();
+  }
+
+  /** Sends `stop` to a lane's running search, and watches for its `bestmove`. */
+  private sendStop(lane: Lane): void {
+    if (lane.stopSent) return;
+    lane.stopSent = true;
+    if (lane.capTimer) clearTimeout(lane.capTimer);
+    lane.capTimer = null;
+    lane.post('stop');
+    lane.stopTimer = setTimeout(() => {
+      lane.stopTimer = null;
+      this.stuck(lane);
+    }, STOP_GRACE_MS);
+  }
+
   private crash(msg: string): void {
     const pending = [this.main.current, this.evalLane?.current, ...this.queue].filter(
       (j): j is Job => !!j && j.kind !== 'analyse',
@@ -305,10 +380,7 @@ export class EngineQueue {
         cur.requeue = true;
         stop = true;
       }
-      if (stop) {
-        lane.stopSent = true;
-        lane.post('stop');
-      }
+      if (stop) this.sendStop(lane);
       return;
     }
     const i = this.queue.findIndex((j) => this.accepts(lane, j.kind));
@@ -328,6 +400,13 @@ export class EngineQueue {
     }
     lane.post('position fen ' + next.fen);
     lane.post(next.go);
+    if (next.kind !== 'analyse') {
+      const job = next;
+      lane.capTimer = setTimeout(() => {
+        lane.capTimer = null;
+        if (lane.current === job) this.sendStop(lane);
+      }, searchCap(next.go) + CAP_MARGIN_MS);
+    }
   }
 
   private running(job: Job): boolean {
@@ -347,6 +426,7 @@ export class EngineQueue {
     const bm = parseBestMove(line);
     if (!bm) return;
     const stopped = lane.stopSent;
+    lane.clearTimers();
     lane.current = null;
     lane.stopSent = false;
     const lines = job.lines.filter(Boolean);

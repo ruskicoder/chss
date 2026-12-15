@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Line } from '../src/engine/uci';
-import { Coach } from '../src/game/coach';
+import { Coach, labelGo } from '../src/game/coach';
 import { bookKey, START_FEN } from '../src/game/fen';
 import { GameStore } from '../src/game/store';
 
@@ -48,6 +48,36 @@ describe('Coach pipeline', () => {
     coach.update(null);
     expect(e4.label).toBe('book');
     expect(e4.opening?.name).toBe("King's Pawn Game");
+  });
+
+  it('caps label searches in time', () => {
+    expect(labelGo(14)).toBe('go depth 14 movetime 1000');
+    expect(labelGo(16)).toBe('go depth 16 movetime 1500');
+  });
+
+  it('fixes a label at the depth a capped search reached', async () => {
+    const store = new GameStore();
+    store.mode = 'manual';
+    const pending: (() => void)[] = [];
+    let searched = 0;
+    const coach = new Coach(
+      store,
+      () => new Promise<void>((resolve) => pending.push(resolve)),
+      () => searched++,
+    );
+    // A late-game position: the searches stop at their time cap at depth 11.
+    coach.record(START_FEN, [line(1, 11, 30, ['e2e4', 'e7e5']), line(2, 11, 25, ['d2d4'])]);
+    const rec = store.play('e2e4')!;
+    coach.record(rec.fenAfter, [line(1, 11, -28, ['e7e5'])]);
+    coach.update(null);
+    expect(rec.label).toBe('best');
+    expect(rec.provisional).toBe(true);
+    expect(pending).toHaveLength(2);
+    for (const done of pending) done();
+    await Promise.resolve();
+    expect(searched).toBe(2);
+    coach.update(null);
+    expect(rec.provisional).toBe(false);
   });
 
   it('requests a search for positions it has no evaluation for', () => {

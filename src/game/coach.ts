@@ -17,6 +17,21 @@ export const FIRM_DEPTH = 14;
  */
 export const SAC_FIRM_DEPTH = 16;
 
+/**
+ * Time caps of the label searches (`go depth N movetime M`), so a label lands
+ * within about a second on a phone even where depth 14 would take long (late
+ * endgames). A capped search keeps the deepest result it reached, and its
+ * label is then fixed at that depth. The deeper check of a sacrifice gets a
+ * little longer.
+ */
+export const LABEL_MOVETIME_MS = 1000;
+export const SAC_LABEL_MOVETIME_MS = 1500;
+
+/** The `go` command of a label search to `depth`. */
+export function labelGo(depth: number): string {
+  return `go depth ${depth} movetime ${depth > FIRM_DEPTH ? SAC_LABEL_MOVETIME_MS : LABEL_MOVETIME_MS}`;
+}
+
 /** Win chance (0..100) for the side the score belongs to. Lichess formula; mate counts as 100 or 0. */
 export function winChance(s: Score): number {
   if (s.mate !== undefined) return s.mate > 0 ? 100 : 0;
@@ -313,6 +328,8 @@ export class Coach {
   /** Deepest complete evaluation seen per position (book key). */
   readonly evals = new Map<string, EvalEntry>();
   private requested = new Set<string>();
+  /** Searches that have ended (at their depth, or at their time cap): what they found is final. */
+  private searched = new Set<string>();
   /** Sacrifice inputs that need no engine: capture search per move, forced loss per position. */
   private staticMemo = new Map<string, MaterialLoss>();
   private forcedMemo = new Map<string, MaterialLoss>();
@@ -321,6 +338,8 @@ export class Coach {
   constructor(
     private store: GameStore,
     private request: EvalRequester,
+    /** Called when one of the Coach's searches has ended (the labels can be updated). */
+    private onSearched: () => void = () => {},
   ) {}
 
   /** Records engine lines for a position; keeps the deepest. */
@@ -337,6 +356,7 @@ export class Coach {
   clear(): void {
     this.evals.clear();
     this.requested.clear();
+    this.searched.clear();
     this.staticMemo.clear();
     this.forcedMemo.clear();
   }
@@ -383,13 +403,28 @@ export class Coach {
     return !!e && e.depth >= depth && (e.lines.length >= multiPv || e.lines.length >= legalCount(fen));
   }
 
+  /**
+   * True if the entry is final: deep enough, or the search for it ended at its
+   * time cap (the deepest it reached is what there is).
+   */
+  private settled(e: EvalEntry | undefined, fen: string, multiPv: number, depth: number): boolean {
+    if (this.enough(e, fen, multiPv, depth)) return true;
+    return !!e && e.lines.length > 0 && this.searched.has(bookKey(fen) + '|' + multiPv + '|' + depth);
+  }
+
   private entry(fen: string, liveFen: string | null, multiPv: number, depth = FIRM_DEPTH): EvalEntry | undefined {
     const e = this.evals.get(bookKey(fen));
     if (!this.enough(e, fen, multiPv, depth) && (!liveFen || bookKey(liveFen) !== bookKey(fen))) {
       const k = bookKey(fen) + '|' + multiPv + '|' + depth;
       if (!this.requested.has(k)) {
         this.requested.add(k);
-        this.request(fen, depth, multiPv).catch(() => this.requested.delete(k));
+        this.request(fen, depth, multiPv).then(
+          () => {
+            this.searched.add(k);
+            this.onSearched();
+          },
+          () => this.requested.delete(k),
+        );
       }
     }
     return e;
@@ -410,16 +445,15 @@ export class Coach {
     if (!before || !before.lines.length) return false;
     const res = this.store.result(i);
     let wAfter: number;
-    let afterDepth = 99;
+    let after: EvalEntry | undefined;
     let pvAfter: Uci[] = [];
     if (res.over) {
       wAfter = res.reason === 'checkmate' ? 100 : 50;
       rec.evalAfter = res.reason === 'checkmate' ? { depth: 0, mate: 0 } : { depth: 0, cp: 0 };
     } else {
-      const after = this.entry(rec.fenAfter, liveFen, 1);
+      after = this.entry(rec.fenAfter, liveFen, 1);
       if (!after || !after.lines.length) return false;
       wAfter = 100 - winChance(after.lines[0]);
-      afterDepth = after.depth;
       pvAfter = after.lines[0].pv;
       const whiteToMoveAfter = rec.color === 'black';
       rec.evalAfter = { depth: after.depth, ...toWhite(after.lines[0], whiteToMoveAfter) };
@@ -445,7 +479,9 @@ export class Coach {
       this.entry(rec.fenBefore, liveFen, 2, firm);
       if (!res.over) this.entry(rec.fenAfter, liveFen, 1, firm);
     }
-    const provisional = !this.enough(before, rec.fenBefore, 2, firm) || afterDepth < firm;
+    // A search that ended at its time cap is final at the depth it reached.
+    const provisional =
+      !this.settled(before, rec.fenBefore, 2, firm) || (!!after && !this.settled(after, rec.fenAfter, 1, firm));
     const whiteToMoveBefore = rec.color === 'white';
     const bestBefore = { uci: best.pv[0], san: sanOf(rec.fenBefore, best.pv[0]), ...toWhite(best, whiteToMoveBefore) };
     rec.label = label;

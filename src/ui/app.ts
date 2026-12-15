@@ -6,11 +6,11 @@ import { Chess } from 'chess.js';
 import type { HumanEngine, HumanEngineStatus } from '../engine/human';
 import { MAIA_DOWNLOAD_SIZE, MAIA_SOURCE, createMaiaEngine } from '../engine/maia';
 import { ArrowStabilizer, MAX_ARROWS } from '../engine/stableArrows';
-import { EngineQueue } from '../engine/stockfish';
+import { EngineQueue, EngineStuckError } from '../engine/stockfish';
 import { formatScore, toWhite, type Line, type Uci } from '../engine/uci';
 import { loadBook, type Book } from '../game/book';
 import { BotController, HumanUnavailableError, MAIA_STYLES, type Fallback } from '../game/bot';
-import { BAD_LABELS, Coach, feedbackText, LABEL_NAME, labelCounts, winChance } from '../game/coach';
+import { BAD_LABELS, Coach, feedbackText, LABEL_NAME, labelCounts, labelGo, winChance } from '../game/coach';
 import { bookKey, nullMoveFen } from '../game/fen';
 import { GameStore, parseUci, type Label, type MoveRecord } from '../game/store';
 import { avatarView, createCommentator, creditsLine, personaById, PERSONAS, profileOf, type BotProfile, type CommentEvent, type Persona, type PersonaCommentator } from '../persona';
@@ -108,8 +108,11 @@ export function startApp(): AppHandle {
   const engine = new EngineQueue(BASE + 'engine/stockfish-19-lite-single.js');
   const human = managedHuman(() => createMaiaEngine(BASE));
   const bot = new BotController(engine, human);
-  const coach = new Coach(store, (fen, depth, multiPv) =>
-    engine.search('label', { fen, go: `go depth ${depth}`, multiPv }).then(() => coachUpdate()),
+  // Label searches are capped in time (labelGo); the Coach calls back when one has ended.
+  const coach = new Coach(
+    store,
+    (fen, depth, multiPv) => engine.search('label', { fen, go: labelGo(depth), multiPv }).then(() => {}),
+    () => coachUpdate(),
   );
   engine.onLines = (fen, lines) => coach.record(fen, lines);
 
@@ -138,6 +141,8 @@ export function startApp(): AppHandle {
   let botFen: string | null = null;
   let botAbort: AbortController | null = null;
   let botPending: { fen: string; uci: Uci } | null = null;
+  /** The position where the engine was restarted during the bot's search: one automatic retry, then the player decides. */
+  let botStuckFen: string | null = null;
   let fallback: Fallback | null = null;
   let humanState: { status: HumanEngineStatus; progress?: number; message?: string } = { status: human.status() };
   let book: Book | null = null;
@@ -397,7 +402,7 @@ export function startApp(): AppHandle {
     const nf = nullMoveFen(fen);
     if (!nf) return;
     engine
-      .search('threat', { fen: nf, go: 'go movetime 150', multiPv: 1 })
+      .search('threat', { fen: nf, go: 'go depth 12 movetime 150', multiPv: 1 })
       .then((r) => {
         if (store.fen === fen && r.best) {
           threat = { fen, uci: r.best };
@@ -548,7 +553,31 @@ export function startApp(): AppHandle {
           return;
         }
         if ((e as Error)?.message === 'cancelled') return;
+        if (e instanceof EngineStuckError) {
+          // The engine was restarted: try once more on its own, then tell the player.
+          if (botStuckFen !== fen) {
+            botStuckFen = fen;
+            maybeBotMove();
+            return;
+          }
+          botStuckFen = null;
+          notice(`${e.message} The bot has not moved.`, {
+            label: 'Try again',
+            run: () => {
+              $('toast').hidden = true;
+              maybeBotMove();
+            },
+          });
+          return;
+        }
         console.error('[chss] bot:', e);
+        notice(`The bot could not find a move: ${(e as Error)?.message ?? e}`, {
+          label: 'Try again',
+          run: () => {
+            $('toast').hidden = true;
+            maybeBotMove();
+          },
+        });
       });
   }
 

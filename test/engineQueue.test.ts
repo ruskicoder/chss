@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EngineQueue } from '../src/engine/stockfish';
+import { EngineQueue, EngineStuckError, searchCap } from '../src/engine/stockfish';
 
 // A UCI engine in a fake Worker: `go depth N` and `go movetime M` end after
 // `ms(go)` of fake time, `go infinite` and stuck searches only on `stop`.
@@ -144,5 +144,67 @@ describe('EngineQueue with one engine', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(done).toEqual(['bot', 'label A', 'label C']);
     expect(sf.gos()[0]).toBe('aaaaaaa go depth 14');
+  });
+});
+
+describe('EngineQueue watchdog', () => {
+  it('reads the cap of a search from its movetime', () => {
+    expect(searchCap('go depth 14 movetime 1000')).toBe(1000);
+    expect(searchCap('go depth 10 movetime 1500 searchmoves e2e4 d2d4')).toBe(1500);
+    expect(searchCap('go depth 14')).toBe(15_000);
+  });
+
+  it('stops a search that runs past its cap and keeps what it found', async () => {
+    // An engine that ignores movetime: only `stop` ends its search.
+    FakeEngine.ms = () => Infinity;
+    const { q, sf } = await started();
+    let result: unknown = null;
+    void q.search('label', { fen: FEN_A, go: 'go depth 14 movetime 1000' }).then((r) => (result = r));
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(sf.sent).not.toContain('stop');
+    await vi.advanceTimersByTimeAsync(2);
+    expect(sf.sent.at(-1)).toBe('stop');
+    expect(result).toMatchObject({ best: 'e2e4', lines: [{ depth: 14 }] });
+  });
+
+  it('restarts an engine that does not answer stop and fails its search', async () => {
+    FakeEngine.ms = () => Infinity;
+    FakeEngine.deaf = true;
+    const { q } = await started();
+    const statuses: string[] = [];
+    q.onStatus((st) => statuses.push(st));
+    let err: unknown = null;
+    void q.search('bot', { fen: FEN_B, go: 'go depth 20 movetime 1500' }).catch((e) => (err = e));
+    await vi.advanceTimersByTimeAsync(2500 + 1999);
+    expect(err).toBeNull();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(err).toBeInstanceOf(EngineStuckError);
+    expect((err as Error).message).toMatch(/restarted/);
+    expect(FakeEngine.all).toHaveLength(2);
+    expect(FakeEngine.all[0].terminated).toBe(true);
+    // The new engine runs the next search.
+    FakeEngine.deaf = false;
+    FakeEngine.ms = () => 100;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(statuses).toEqual(['starting', 'ready']);
+    const r = await Promise.all([q.search('bot', { fen: FEN_C, go: 'go movetime 100' }), vi.advanceTimersByTimeAsync(200)]);
+    expect(r[0].best).toBe('e2e4');
+    expect(FakeEngine.all[1].gos()).toEqual(['ccccccc go movetime 100']);
+  });
+
+  it('restarts an engine whose live analysis does not stop, and runs the waiting search on the new one', async () => {
+    FakeEngine.deaf = true;
+    const { q, sf } = await started();
+    q.analyse(FEN_C, 1, () => {});
+    await vi.advanceTimersByTimeAsync(10);
+    const label = q.search('label', { fen: FEN_A, go: 'go depth 14 movetime 1000' });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(sf.sent.at(-1)).toBe('stop');
+    FakeEngine.deaf = false;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(FakeEngine.all).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(200);
+    expect((await label).best).toBe('e2e4');
+    expect(FakeEngine.all[1].gos()).toEqual(['aaaaaaa go depth 14 movetime 1000', 'ccccccc go infinite']);
   });
 });

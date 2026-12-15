@@ -29,8 +29,15 @@ export type Fallback = 'limited' | 'god';
 //   the best (a narrower margin and a full-strength search once the player has blundered).
 // - "fullStrengthAfterBlunder": after the player's first blunder, full strength to the end.
 
+/**
+ * The time budget of one bot search. A full-strength search uses all of it;
+ * a search to a fixed depth stops at it (late in a game a depth can take far
+ * longer than its budget), so the bot always replies within it.
+ */
+export const BOT_SEARCH_MS = 1500;
+
 /** The search for a full-strength move: the same as the God style. */
-const FULL_STRENGTH_GO = 'go movetime 1500';
+const FULL_STRENGTH_GO = `go movetime ${BOT_SEARCH_MS}`;
 
 const repertoires = new WeakMap<RepertoireEntry[], Map<string, Uci>>();
 
@@ -294,7 +301,7 @@ export class BotController {
       return { uci: book, source: 'stockfish' };
     }
     if (!f) return this.move(fen, opts.full ? 'god' : opts.style, opts.rating, opts.full ? null : opts.fallback, signal);
-    const r = await this.sf.search('bot', { fen, go: opts.full ? FULL_STRENGTH_GO : `go depth ${f.depth}`, multiPv: f.lines });
+    const r = await this.sf.search('bot', { fen, go: opts.full ? FULL_STRENGTH_GO : `go depth ${f.depth} movetime ${BOT_SEARCH_MS}`, multiPv: f.lines });
     if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
     const uci = forcingPick(fen, r.lines, { margin: opts.full ? f.marginAfterBlunder : f.margin, rules: f, seen: opts.seen }) ?? r.best;
     if (!uci) throw new Error('no legal move');
@@ -349,7 +356,8 @@ export class BotController {
     if (cands.length > 1) {
       const r = await this.sf.search('bot', {
         fen,
-        go: 'go depth 10 searchmoves ' + cands.join(' '),
+        // movetime before searchmoves: Stockfish reads every word after searchmoves as a move.
+        go: `go depth 10 movetime ${BOT_SEARCH_MS} searchmoves ` + cands.join(' '),
         multiPv: cands.length,
       });
       const top = r.lines.find((l) => cands.includes(l.pv[0]));

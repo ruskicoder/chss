@@ -8,6 +8,8 @@ class FakeEngine {
   onmessage: ((e: MessageEvent) => void) | null = null;
   onerror: ((e: ErrorEvent) => void) | null = null;
   sent: string[] = [];
+  /** Ignores `stop` and never ends a search (a hung engine). */
+  hung = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(readonly opts: { threads?: number; hash?: number }) {}
@@ -28,8 +30,9 @@ class FakeEngine {
     this.sent.push(cmd);
     if (cmd === 'uci') this.say('uciok');
     else if (cmd === 'isready') this.say('readyok');
-    else if (cmd === 'stop') this.finish();
-    else if (cmd.startsWith('go')) this.timer = setTimeout(() => this.finish(), cmd === 'go infinite' ? 1e9 : 500);
+    else if (cmd === 'stop') {
+      if (!this.hung) this.finish();
+    } else if (cmd.startsWith('go')) this.timer = setTimeout(() => this.finish(), cmd === 'go infinite' || this.hung ? 1e9 : 500);
   }
 
   terminate(): void {}
@@ -113,6 +116,24 @@ describe('EngineQueue with two native engines', () => {
     expect(engines.eval).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(500);
     await label;
+    expect(q.twoEngines).toBe(true);
+  });
+
+  it('restarts a hung evaluation engine and fails its search, while the bot plays on', async () => {
+    const q = await started();
+    engines.eval[0].hung = true;
+    let err: unknown = null;
+    void q.search('label', { fen: 'fen-label', go: 'go depth 14 movetime 1000' }).catch((e) => (err = e));
+    await vi.advanceTimersByTimeAsync(0);
+    const bot = q.search('bot', { fen: 'fen-bot', go: 'go movetime 500' });
+    await vi.advanceTimersByTimeAsync(500);
+    expect((await bot).best).toBe('e2e4');
+    // Cap 1000 + margin 1000: stop; no bestmove within 2000: restart.
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(engines.eval[0].sent.at(-1)).toBe('stop');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((err as Error)?.name).toBe('EngineStuckError');
+    expect(engines.eval).toHaveLength(2);
     expect(q.twoEngines).toBe(true);
   });
 
