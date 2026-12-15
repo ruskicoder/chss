@@ -307,11 +307,18 @@ jobs:
   # that the mute button can be tapped. Screenshots are kept as artifacts.
   # In the offline app it also measures the engines: the old WebAssembly ones
   # against the native ones (scripts/bench-app.mjs), in the job summary.
+  # And it times the bot's replies late in a game, labels on, this head against
+  # the old head 01a992a (its debuggable APK from run 49588207402), and fails
+  # when one reply of this head takes longer than the bot's budget plus 2 s
+  # (scripts/bot-timing.mjs).
   emulator:
     needs: apk
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      actions: read # the old head's APK, from another run
     strategy:
       fail-fast: false
       matrix:
@@ -333,11 +340,21 @@ jobs:
           name: bench-wasm
           path: bench-wasm
 
-      - name: Playwright (drives the app's WebView over adb)
+      - name: The old head's debuggable APKs (01a992a, run 49588207402), for the bot timing
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: chss-debuggable
+          path: apk-old
+          run-id: 49588207402
+          github-token: ${{ github.token }}
+
+      - name: Playwright (drives the app's WebView over adb) and chess.js (the bot timing)
         run: |
+          CHESS_JS=$(node -p "require('./package.json').dependencies['chess.js']")
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y > /dev/null
-          npm install --no-audit --no-fund playwright@1
+          npm install --no-audit --no-fund playwright@1 "chess.js@$CHESS_JS"
           echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
 
       - name: Enable KVM
@@ -372,7 +389,10 @@ jobs:
             node scripts/bench-app.mjs --android io.github.ruskicoder.chss --wasm bench-wasm --out e2e-out/bench 2>&1 | tee e2e-out/bench.txt
             timeout 30 adb logcat -d -v time -b main,system,crash > e2e-out/offline/logcat-all.txt 2>&1 || true
             grep -iE 'ruskicoder|chromium|cr_|webview|crash|fatal|died|killing|lowmemorykiller|ActivityTaskManager' e2e-out/offline/logcat-all.txt | tail -120 | tee e2e-out/offline/logcat.txt || true
+            CHSS_HEAD=$(git rev-parse --short=7 HEAD) node scripts/bot-timing.mjs --android io.github.ruskicoder.chss --label new --out e2e-out/timing/new.json 2>&1 | tee e2e-out/timing-new.txt
             adb uninstall io.github.ruskicoder.chss
+            if ls apk-old/*-offline-debuggable.apk; then adb install -r apk-old/*-offline-debuggable.apk && CHSS_HEAD=01a992a node scripts/bot-timing.mjs --android io.github.ruskicoder.chss --label old --out e2e-out/timing/old.json 2>&1 | tee e2e-out/timing-old.txt; else echo "no APK of the old head" | tee e2e-out/timing-old.txt; fi
+            adb uninstall io.github.ruskicoder.chss || true
             adb shell cmd connectivity airplane-mode disable
             adb shell svc wifi enable
             adb shell svc data enable
@@ -400,10 +420,23 @@ jobs:
             echo "## Emulator API ${{ matrix.api-level }}: engine speed, old (WebAssembly) and new (native), offline app"
             cat e2e-out/bench/bench.md 2>/dev/null || { echo '```'; cat e2e-out/bench.txt 2>/dev/null || echo "no output"; echo '```'; }
             echo
+            echo "## Emulator API ${{ matrix.api-level }}: bot reply time late in a game, old head 01a992a against this head, offline app"
+            node scripts/bot-timing.mjs --report e2e-out/timing/old.json e2e-out/timing/new.json --md e2e-out/timing/timing.md > /dev/null || true
+            cat e2e-out/timing/timing.md 2>/dev/null || echo "no output"
+            echo
+            echo '<details><summary>The moves played</summary>'
+            echo
+            echo '```'
+            cat e2e-out/timing-old.txt 2>/dev/null || echo "old: no output"
+            cat e2e-out/timing-new.txt 2>/dev/null || echo "new: no output"
+            echo '```'
+            echo '</details>'
+            echo
             echo "Screenshots: the e2e-screenshots-api${{ matrix.api-level }} artifact."
           } >> "$GITHUB_STEP_SUMMARY"
           grep -q '^e2e: passed' e2e-out/e2e-offline.txt
           grep -q '^e2e: passed' e2e-out/e2e-lite.txt
+          node scripts/bot-timing.mjs --report e2e-out/timing/old.json e2e-out/timing/new.json --check
 
       - uses: actions/upload-artifact@v4
         if: always()
