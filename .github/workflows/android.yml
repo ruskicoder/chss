@@ -171,6 +171,7 @@ jobs:
           cd out
           sha256sum "chss-$VERSION-offline.apk" "chss-$VERSION-lite.apk" > SHA256SUMS.txt
           cat SHA256SUMS.txt
+          ls -l "chss-$VERSION-offline.apk" "chss-$VERSION-lite.apk"
           {
             echo "## CHSS $VERSION APKs (versionCode $CHSS_VERSION_CODE)"
             echo
@@ -293,6 +294,7 @@ jobs:
             mkdir -p e2e-out && mv e2e-permissions.txt e2e-out/
             adb shell ping -c 1 -W 3 8.8.8.8 > e2e-out/ping.txt 2>&1 || echo "no network (expected)" >> e2e-out/ping.txt
             node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out 2>&1 | tee e2e-out/e2e.txt
+            for f in e2e-out/*.png; do echo "== $f (base64, for reading from the log)"; base64 -w0 "$f"; echo; done
 
       - name: Job summary
         if: always()
