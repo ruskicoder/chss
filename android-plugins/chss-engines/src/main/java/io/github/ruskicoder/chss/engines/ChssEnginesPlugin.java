@@ -13,8 +13,16 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.nio.channels.FileChannel;
+import java.util.Base64;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * CHSS's engines, native in the app: Stockfish 19 (in a thread of the app
@@ -51,6 +59,11 @@ public class ChssEnginesPlugin extends Plugin {
 
     private final Stockfish stockfish = new Stockfish();
     private final ExecutorService stockfishThread = Executors.newSingleThreadExecutor();
+
+    private final Maia maia = new Maia();
+    private final ExecutorService maiaThread = Executors.newSingleThreadExecutor();
+    /** Bumped by maiaDispose(): a download or load of an older generation stops. */
+    private final AtomicInteger maiaGeneration = new AtomicInteger();
 
     // ── Stockfish ───────────────────────────────────────────────────────────
 
@@ -131,25 +144,226 @@ public class ChssEnginesPlugin extends Plugin {
     }
 
     // ── Maia ────────────────────────────────────────────────────────────────
-    // ONNX Runtime comes in the next step.
+
+    private static final class Cancelled extends Exception {}
+
+    private static final class DownloadFailed extends IOException {
+        DownloadFailed(String m) {
+            super(m);
+        }
+    }
 
     @PluginMethod
     public void maiaLoad(PluginCall call) {
-        call.unimplemented("Maia is not built into this app yet");
+        final int generation = maiaGeneration.get();
+        final String asset = call.getString("asset");
+        final String url = call.getString("url");
+        final String version = call.getString("version", "");
+        final long bytes = call.getData().optLong("bytes", 0L);
+        maiaThread.execute(() -> {
+            try {
+                long t = System.nanoTime();
+                int threads = CpuInfo.engineThreads();
+                String ortVersion = Maia.ortVersion();
+                boolean downloaded = false;
+                boolean notSaved = false;
+                if (asset != null) {
+                    maia.open(readAsset(asset, bytes), threads);
+                } else if (url != null) {
+                    File dir = new File(getContext().getNoBackupFilesDir(), "maia");
+                    File model = new File(dir, safeName(version) + ".onnx");
+                    if (model.length() != bytes) {
+                        ByteBuffer data = download(url, bytes, generation);
+                        downloaded = true;
+                        notSaved = !save(dir, model, data);
+                        checkGeneration(generation);
+                        if (notSaved) maia.open(data, threads);
+                    }
+                    if (!notSaved) maia.open(model.getPath(), threads);
+                } else {
+                    throw new IllegalArgumentException("maiaLoad needs an asset or a url");
+                }
+                checkGeneration(generation);
+                long ms = (System.nanoTime() - t) / 1_000_000;
+                Log.i(TAG, "Maia ready: ONNX Runtime " + ortVersion + ", " + maia.provider() + ", " + threads + " threads, " + ms + " ms");
+                JSObject r = new JSObject();
+                r.put("ortVersion", ortVersion);
+                r.put("provider", maia.provider());
+                r.put("threads", threads);
+                r.put("downloaded", downloaded);
+                r.put("notSaved", notSaved);
+                r.put("ms", ms);
+                call.resolve(r);
+            } catch (Cancelled e) {
+                maia.close();
+                call.reject("cancelled", "cancelled");
+            } catch (Throwable e) {
+                maia.close();
+                Log.e(TAG, "Maia did not load", e);
+                call.reject(String.valueOf(e.getMessage() != null ? e.getMessage() : e), errorKind(e));
+            }
+        });
     }
 
     @PluginMethod
     public void maiaRun(PluginCall call) {
-        call.unimplemented("Maia is not built into this app yet");
+        final String tokens64 = call.getString("tokens");
+        final double eloSelf = call.getData().optDouble("eloSelf", 1500.0);
+        final double eloOppo = call.getData().optDouble("eloOppo", 1500.0);
+        maiaThread.execute(() -> {
+            try {
+                if (tokens64 == null) throw new IllegalArgumentException("no tokens");
+                FloatBuffer fb = ByteBuffer.wrap(Base64.getDecoder().decode(tokens64)).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+                float[] tokens = new float[fb.remaining()];
+                fb.get(tokens);
+                if (tokens.length != 64 * 12) throw new IllegalArgumentException("tokens: " + tokens.length + " floats, expected 768");
+                long t = System.nanoTime();
+                float[][] out = maia.run(tokens, (float) eloSelf, (float) eloOppo);
+                double ms = (System.nanoTime() - t) / 1e6;
+                JSObject r = new JSObject();
+                r.put("logitsMove", base64(out[0]));
+                r.put("logitsValue", base64(out[1]));
+                r.put("ms", ms);
+                call.resolve(r);
+            } catch (Throwable e) {
+                call.reject(String.valueOf(e.getMessage() != null ? e.getMessage() : e), errorKind(e));
+            }
+        });
     }
 
     @PluginMethod
     public void maiaDispose(PluginCall call) {
-        call.resolve();
+        maiaGeneration.incrementAndGet();
+        maiaThread.execute(() -> {
+            maia.close();
+            call.resolve();
+        });
+    }
+
+    private void checkGeneration(int generation) throws Cancelled {
+        if (maiaGeneration.get() != generation) throw new Cancelled();
+    }
+
+    /** The offline app: the model as a file of the app (assets/public/maia3/), read into native memory. */
+    private ByteBuffer readAsset(String name, long expected) throws IOException {
+        try (InputStream in = getContext().getAssets().open(name, AssetManager.ACCESS_STREAMING)) {
+            ByteBuffer buf = ByteBuffer.allocateDirect((int) expected);
+            byte[] chunk = new byte[1 << 16];
+            int n;
+            while ((n = in.read(chunk)) > 0) {
+                if (n > buf.remaining()) throw new IOException(name + " is larger than " + expected + " bytes");
+                buf.put(chunk, 0, n);
+            }
+            if (buf.hasRemaining()) throw new IOException(name + ": " + buf.position() + " bytes, expected " + expected);
+            buf.flip();
+            return buf;
+        }
+    }
+
+    /**
+     * The lite app: downloads the model into native memory, with progress
+     * events (0..99, at most every 250 ms), and checks its size.
+     */
+    private ByteBuffer download(String address, long expected, int generation) throws IOException, Cancelled {
+        HttpURLConnection c;
+        try {
+            c = (HttpURLConnection) new URL(address).openConnection();
+            c.setConnectTimeout(30_000);
+            c.setReadTimeout(60_000);
+            c.setUseCaches(false);
+            c.connect();
+            if (c.getResponseCode() != 200) throw new DownloadFailed("HTTP " + c.getResponseCode() + " for " + address);
+        } catch (DownloadFailed e) {
+            throw e;
+        } catch (IOException e) {
+            throw new DownloadFailed("fetch failed: " + e);
+        }
+        ByteBuffer buf = ByteBuffer.allocateDirect((int) expected);
+        progress(0);
+        int last = 0;
+        long lastAt = 0;
+        try (InputStream in = c.getInputStream()) {
+            byte[] chunk = new byte[1 << 16];
+            int n;
+            while ((n = in.read(chunk)) > 0) {
+                checkGeneration(generation);
+                if (n > buf.remaining()) throw new DownloadFailed("size mismatch: more than " + expected + " bytes");
+                buf.put(chunk, 0, n);
+                int p = (int) Math.min(99, buf.position() * 100L / expected);
+                long now = System.nanoTime();
+                if (p > last && now - lastAt >= 250_000_000L) {
+                    progress(p);
+                    last = p;
+                    lastAt = now;
+                }
+            }
+        } catch (DownloadFailed e) {
+            throw e;
+        } catch (IOException e) {
+            throw new DownloadFailed("download broke off: " + e);
+        } finally {
+            c.disconnect();
+        }
+        if (buf.hasRemaining()) throw new DownloadFailed("size mismatch: got " + buf.position() + " bytes, expected " + expected);
+        progress(100);
+        buf.flip();
+        return buf;
+    }
+
+    private void progress(int p) {
+        JSObject e = new JSObject();
+        e.put("progress", p);
+        notifyListeners("maiaProgress", e);
+    }
+
+    /**
+     * Keeps the downloaded model in app storage (removed with the app's data,
+     * after which it is downloaded again). Other versions are deleted.
+     * False if it could not be written: it works now, but is not kept.
+     */
+    private static boolean save(File dir, File model, ByteBuffer data) {
+        try {
+            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot create " + dir);
+            File[] old = dir.listFiles();
+            if (old != null) for (File f : old) f.delete();
+            File part = new File(dir, model.getName() + ".part");
+            try (FileOutputStream out = new FileOutputStream(part); FileChannel ch = out.getChannel()) {
+                ByteBuffer b = data.duplicate();
+                while (b.hasRemaining()) ch.write(b);
+                out.getFD().sync();
+            }
+            if (!part.renameTo(model)) throw new IOException("cannot rename " + part);
+            return true;
+        } catch (IOException e) {
+            Log.w(TAG, "Maia model not saved", e);
+            new File(dir, model.getName() + ".part").delete();
+            return false;
+        }
+    }
+
+    private static String safeName(String s) {
+        String n = s.replaceAll("[^A-Za-z0-9._-]", "_");
+        return n.isEmpty() ? "maia3" : n;
+    }
+
+    private static String errorKind(Throwable e) {
+        if (e instanceof DownloadFailed) return "download";
+        if (e instanceof OutOfMemoryError) return "memory";
+        String text = String.valueOf(e.getMessage());
+        if (text.matches("(?is).*(out of memory|alloc|bad_alloc).*")) return "memory";
+        return "other";
+    }
+
+    private static String base64(float[] values) {
+        ByteBuffer b = ByteBuffer.allocate(values.length * 4).order(ByteOrder.LITTLE_ENDIAN);
+        b.asFloatBuffer().put(values);
+        return Base64.getEncoder().encodeToString(b.array());
     }
 
     @Override
     protected void handleOnDestroy() {
+        maiaGeneration.incrementAndGet();
         stockfishThread.execute(stockfish::stop);
+        maiaThread.execute(maia::close);
     }
 }

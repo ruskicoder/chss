@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -33,8 +34,19 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- ONNX Runtime for Android (Maia) brings a telemetry provider that starts with
+             the app; CHSS sends nothing anywhere, so it is left out. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
     </application>
 
+    <!-- ONNX Runtime also asks for ACCESS_NETWORK_STATE (for that telemetry), and for
+         INTERNET, which only the lite app has (src/lite/AndroidManifest.xml). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
     <!-- Permissions: none here. The lite app adds INTERNET (src/lite/AndroidManifest.xml);
-         the offline app removes it, should a library ask for it (src/offline/AndroidManifest.xml). -->
+         the offline app removes it, as ONNX Runtime asks for it (src/offline/AndroidManifest.xml). -->
 </manifest>

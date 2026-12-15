@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# ONNX Runtime for Android (Maia, android-plugins/chss-engines): its JNI code
+# looks up its Java classes, fields and methods by name, so R8 must keep them.
+-keep class ai.onnxruntime.** { *; }

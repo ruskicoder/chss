@@ -44,8 +44,10 @@ android {
         }
     }
 
-    // Native code (android-plugins/chss-engines): Stockfish 19.
-    //   release:  arm64-v8a (phones) and armeabi-v7a.
+    // Native code (android-plugins/chss-engines): Stockfish 19 and ONNX Runtime.
+    //   release:  arm64-v8a (phones) and armeabi-v7a. On armeabi-v7a only
+    //             Stockfish is there: ONNX Runtime's 32-bit library would add
+    //             12.5 MB for few phones, so Maia is not available on them.
     //   debug:    also x86_64, for the emulator (the debuggable APKs are the
     //             ones the Android workflow plays on emulators).
     buildTypes {
@@ -63,8 +65,9 @@ android {
     packaging {
         jniLibs {
             // Compressed in the APK (and unpacked when installed): a smaller
-            // APK to download.
+            // APK to download. ONNX Runtime alone is 36 MB a library unpacked.
             useLegacyPackaging = true
+            excludes += ['lib/armeabi-v7a/libonnxruntime.so', 'lib/armeabi-v7a/libonnxruntime4j_jni.so']
         }
     }
 

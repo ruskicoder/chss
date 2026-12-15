@@ -1,7 +1,7 @@
 // CHSS's native engines for the Android app: a local Capacitor plugin
 // (ChssEnginesPlugin, registered by the app's MainActivity) with
-//   Stockfish 19, built here with the NDK (src/main/cpp/CMakeLists.txt).
-// (Maia comes next.)
+//   Stockfish 19, built here with the NDK (src/main/cpp/CMakeLists.txt), and
+//   the Maia-3 model on ONNX Runtime for Android (XNNPACK execution provider).
 // A library module, so the native code is built once per build type and
 // shared by both app flavours (offline and lite).
 
@@ -21,6 +21,7 @@ def netUrls = [
     "https://github.com/official-stockfish/networks/raw/master/${netName}",
     "https://tests.stockfishchess.org/api/nn/${netName}",
 ]
+def ortVersion = '1.32.0'
 
 def stockfishDir = new File(layout.buildDirectory.get().asFile, "stockfish/${stockfishTag}")
 def netAssetsDir = new File(layout.buildDirectory.get().asFile, 'stockfish/assets')
@@ -34,6 +35,7 @@ android {
         consumerProguardFiles 'consumer-rules.pro'
         buildConfigField 'String', 'STOCKFISH_NET', "\"${netName}\""
         buildConfigField 'long', 'STOCKFISH_NET_BYTES', "${netBytes}L"
+        buildConfigField 'String', 'ORT_VERSION', "\"${ortVersion}\""
         externalNativeBuild {
             cmake {
                 arguments "-DSTOCKFISH_SRC=${stockfishDir.path}"
@@ -41,8 +43,8 @@ android {
         }
     }
 
-    // Phones: arm64-v8a and armeabi-v7a. The debuggable builds add x86_64
-    // for the emulator.
+    // Phones: arm64-v8a (and armeabi-v7a, Stockfish only: see the app's
+    // build.gradle). The debuggable builds add x86_64 for the emulator.
     buildTypes {
         release {
             ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
@@ -76,6 +78,7 @@ android {
 
 dependencies {
     implementation project(':capacitor-android')
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:${ortVersion}"
 }
 
 // ── Sources and network, fetched before the build ────────────────────────────
