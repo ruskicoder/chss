@@ -342,3 +342,102 @@ The site needs no backend, but it serves about 63 MB of files in total, most of 
 ## Offline use
 
 A service worker caches the app, Stockfish and the opening book on the first visit. The human model's runtime is cached after its first download, never before, and the model itself is kept in the browser's IndexedDB storage (not a second time in the cache). If the browser refuses to store the model (for example in private mode), it works for that visit and the app says so. After that the site works with no network on the same device and browser. A new deploy replaces the cached app files on the next visit.
+
+## Android app
+
+CHSS is also an Android app, made with [Capacitor](https://capacitorjs.com/) from the same code (the project is in `android/`). There are two APKs:
+
+| APK | What is inside | Permissions | Size |
+|---|---|---|---|
+| `chss-<version>-offline.apk` | Everything: the app, Stockfish, the opening book, pieces, sounds, the Maia human model and ONNX Runtime | none: no internet permission, so it never uses the network | about 60 MB |
+| `chss-<version>-lite.apk` | The same app without the Maia model and ONNX Runtime | internet | about 4 MB |
+
+Stockfish is inside both. The lite app downloads the Maia model and ONNX Runtime (60.6 MB) from this site (`https://ruskicoder.github.io/chss/maia3/` and `/ort/`) the first time a Human, Balanced or Speed bot or the human move arrow is used, with the usual progress bar and Cancel button, and keeps them in the app's storage; if the app's data is cleared it downloads them again. The offline app reads them from inside the APK and never downloads anything, also after its data is cleared. Both are the same app (`io.github.ruskicoder.chss`), so installing one replaces the other.
+
+The lite app checks the size of each file it downloads against the files it was built with. If the site later ships a different Maia model or ONNX Runtime, older lite APKs can no longer download them (they say the model is not available and offer Stockfish instead): publish new APKs when those files change.
+
+### Installing (sideloading)
+
+The APKs are not in an app store. On the phone, open the APK file (from the GitHub Release or from the workflow artifacts below) and allow the browser or file manager to install unknown apps when Android asks. Or, with USB debugging on:
+
+```bash
+adb install chss-0.1.0-offline.apk
+```
+
+An APK signed with another key (for example a debug-signed test build over a release build) cannot install over the app: uninstall it first.
+
+### How the APKs are built
+
+APKs are built only by GitHub Actions, never on a developer's machine: `.github/workflows/android.yml` builds the web part in both flavours, copies each into the Android project (`npx cap sync android`), assembles both release APKs, signs them, verifies the signatures with `apksigner`, and checks them: `aapt2 dump permissions` must show no `android.permission.INTERNET` in the offline APK, the offline APK must contain the Maia model and ONNX Runtime and the lite APK must not, and every `http://` or `https://` in the web part of each APK must be a known one (`scripts/check-android-web.mjs`). The job summary lists both APKs with their sizes and SHA-256 sums. A second job installs the offline app on an Android emulator with networking off and plays a move against Stockfish and against a Maia bot (screenshots in the `e2e-screenshots` artifact).
+
+The workflow runs:
+
+- on a version tag `v*`: it also publishes a GitHub Release with both APKs, `SHA256SUMS.txt` and release notes. The tag must match the version in `package.json`:
+
+  ```bash
+  git tag v0.1.0
+  ```
+
+  ```bash
+  git push origin v0.1.0
+  ```
+
+- by hand: Actions, *Android APKs*, *Run workflow*, or
+
+  ```bash
+  gh workflow run android.yml --ref main
+  ```
+
+- on every push to the `build/apk` branch.
+
+To download the APKs of a run, open the run in the Actions tab and download the `chss-<version>-apks` artifact (a zip with both APKs and `SHA256SUMS.txt`), or:
+
+```bash
+gh run download <run-id> --name chss-0.1.0-apks
+```
+
+The version name is the `version` in `package.json` (with `-offline` or `-lite` added); the version code is the workflow's run number, which grows with every run, tags included, so a newer APK always installs over an older one.
+
+### Release key and secrets
+
+The workflow signs with the release key stored in four repository secrets. Without them (in forks, or before they are set) it signs with the runner's debug key, uploads the APKs as workflow artifacts only and publishes no release.
+
+Make the key once and keep the keystore file and its passwords safe and private: updates to the app must be signed with the same key.
+
+```bash
+keytool -genkeypair -v -keystore chss-release.jks -alias chss -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=CHSS"
+```
+
+Then store it in the repository's secrets (`gh` asks for each password, so it is not saved in the shell history):
+
+```bash
+base64 -w0 chss-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+```
+
+```bash
+gh secret set ANDROID_KEYSTORE_PASSWORD
+```
+
+```bash
+gh secret set ANDROID_KEY_ALIAS --body chss
+```
+
+```bash
+gh secret set ANDROID_KEY_PASSWORD
+```
+
+(On macOS, `base64 -i chss-release.jks | gh secret set ANDROID_KEYSTORE_BASE64`.) A keystore made by `keytool` today is PKCS12, whose key password is the keystore password: set both secrets to the same value. The workflow decodes the keystore into the runner's temporary folder, never prints it, and deletes it after signing.
+
+### The web part on your machine
+
+The web part of each app can be built and checked locally with the npm scripts below; they need no Android tools. `npx cap sync android` (the Capacitor CLI) needs Node.js 24.
+
+```bash
+npm run build:android:offline
+```
+
+```bash
+npm run build:android:lite
+```
+
+Both write `dist-android/` (base `/`, no service worker) and run `scripts/check-android-web.mjs` on it. The flavour is fixed at build time (`src/flavour.ts`): the offline bundle contains no remote address for Maia at all. The GitHub Pages build (`npm run build`) is not affected. `npm run android:icons` remakes the launcher and splash icons in `android/app/src/main/res/` from `public/icon-512.png` and `public/favicon.svg`.
