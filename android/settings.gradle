@@ -1,3 +1,7 @@
 include ':app'
 
 apply from: 'capacitor.settings.gradle'
+
+// CHSS's native engines: a local Capacitor plugin (Stockfish 19 and Maia on ONNX Runtime).
+include ':chss-engines'
+project(':chss-engines').projectDir = new File('../android-plugins/chss-engines')

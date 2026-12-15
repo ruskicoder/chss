@@ -1,0 +1,26 @@
+// CHSS's native engines for the Android app: a local Capacitor plugin
+// (ChssEnginesPlugin, registered by the app's MainActivity) for Stockfish 19
+// and the Maia-3 model.
+// A library module, so its native code will be built once per build type
+// and shared by both app flavours (offline and lite).
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'io.github.ruskicoder.chss.engines'
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+}
+
