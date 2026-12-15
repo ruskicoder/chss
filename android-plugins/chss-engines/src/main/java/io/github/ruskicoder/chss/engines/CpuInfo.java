@@ -43,8 +43,13 @@ final class CpuInfo {
         return Math.max(1, Math.min(4, bigCores() - 1));
     }
 
-    /** Total memory a phone needs before CHSS runs a second engine for evaluations. */
-    static final long TWO_ENGINES_MIN_MEMORY = 3584L << 20;
+    /**
+     * Total memory (as Android reports it) a phone needs before CHSS runs a
+     * second engine for evaluations: phones sold with 6 GB or more. Each
+     * engine holds about 240 MB besides Maia and the WebView, which is too
+     * much on a 4 GB phone (on a 4 GB emulator the system stopped responding).
+     */
+    static final long TWO_ENGINES_MIN_MEMORY = 5L << 30;
 
     /**
      * How the engines share the phone. With enough memory (each engine holds
