@@ -1,0 +1,313 @@
+name: Android APKs
+
+# Builds the two Android apps from one Capacitor project (android/):
+#   chss-<version>-offline.apk  everything inside, Maia included; no INTERNET permission
+#   chss-<version>-lite.apk     without Maia; downloads it from the CHSS site when first used
+# Signed with the release key from the repository secrets, or, where they are
+# missing (forks, first runs), with the runner's debug key and only uploaded
+# as workflow artifacts. A v* tag also publishes a GitHub Release.
+
+on:
+  push:
+    branches: [build/apk]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # the GitHub Release on a tag
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      # Grows with every run of this workflow, tags included, so a newer APK
+      # always installs over an older one.
+      CHSS_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Version
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version in package.json ($version)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "CHSS $version, versionCode $CHSS_VERSION_CODE"
+
+      - name: Offline app (web build, sync, APK)
+        run: |
+          npm run build:android:offline
+          npx cap sync android
+          cd android && ./gradlew --no-daemon --stacktrace assembleOfflineRelease assembleOfflineDebug
+
+      - name: Lite app (web build, sync, APK)
+        run: |
+          npm run build:android:lite
+          npx cap sync android
+          cd android && ./gradlew --no-daemon --stacktrace assembleLiteRelease
+
+      - name: Build tools
+        run: |
+          bt=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          echo "$ANDROID_HOME/build-tools/$bt" >> "$GITHUB_PATH"
+          echo "build-tools $bt"
+
+      - name: Sign
+        id: sign
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          ks="$RUNNER_TEMP/chss-release.jks"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ks"
+            alias="$ANDROID_KEY_ALIAS"
+            [ -n "$ANDROID_KEY_PASSWORD" ] || export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+            echo "signing=release" >> "$GITHUB_OUTPUT"
+            echo "Signing with the release key from the repository secrets."
+          else
+            # The debug key Gradle made for assembleOfflineDebug (standard passwords).
+            cp "$HOME/.android/debug.keystore" "$ks"
+            alias=androiddebugkey
+            export ANDROID_KEYSTORE_PASSWORD=android ANDROID_KEY_PASSWORD=android
+            echo "signing=debug" >> "$GITHUB_OUTPUT"
+            echo "::warning::No release key in the repository secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD): the APKs are signed with the runner's debug key and only uploaded as workflow artifacts."
+          fi
+          for f in offline lite; do
+            unsigned="android/app/build/outputs/apk/$f/release/app-$f-release-unsigned.apk"
+            zipalign -p -f 4 "$unsigned" "$RUNNER_TEMP/$f-aligned.apk"
+            apksigner sign --ks "$ks" --ks-key-alias "$alias" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+              --out "out/chss-$VERSION-$f.apk" "$RUNNER_TEMP/$f-aligned.apk"
+          done
+          rm -f "$ks" out/*.idsig
+          cp android/app/build/outputs/apk/offline/debug/app-offline-debug.apk "out/chss-$VERSION-offline-debuggable.apk"
+
+      - name: Delete the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/chss-release.jks"
+
+      - name: Verify signatures
+        run: |
+          set -euo pipefail
+          for apk in out/chss-*-offline.apk out/chss-*-lite.apk; do
+            echo "== $apk"
+            apksigner verify --verbose --print-certs "$apk" | grep -E '^(Verifies|Verified using|Signer #1 certificate (DN|SHA-256))'
+          done
+
+      - name: Check the APKs
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          offline="out/chss-$VERSION-offline.apk"
+          lite="out/chss-$VERSION-lite.apk"
+          debuggable="out/chss-$VERSION-offline-debuggable.apk"
+          fail() { echo "::error::$1"; exit 1; }
+          maia="assets/public/maia3/maia3_simplified.onnx assets/public/ort/ort.wasm.min.js assets/public/ort/ort-wasm-simd-threaded.mjs assets/public/ort/ort-wasm-simd-threaded.wasm"
+
+          echo "== aapt2 dump permissions (offline)"
+          aapt2 dump permissions "$offline" | tee "$RUNNER_TEMP/perm-offline.txt"
+          ! grep -q 'android.permission.INTERNET' "$RUNNER_TEMP/perm-offline.txt" || fail "The offline APK asks for android.permission.INTERNET."
+          aapt2 dump permissions "$debuggable" > "$RUNNER_TEMP/perm-debuggable.txt"
+          ! grep -q 'android.permission.INTERNET' "$RUNNER_TEMP/perm-debuggable.txt" || fail "The debuggable offline APK asks for android.permission.INTERNET."
+          echo "ok: no android.permission.INTERNET in the offline APKs"
+
+          echo "== aapt2 dump permissions (lite)"
+          aapt2 dump permissions "$lite" | tee "$RUNNER_TEMP/perm-lite.txt"
+          grep -q 'android.permission.INTERNET' "$RUNNER_TEMP/perm-lite.txt" || fail "The lite APK has no android.permission.INTERNET, so it cannot download Maia."
+
+          for f in $maia; do
+            unzip -l "$offline" "$f" > /dev/null || fail "The offline APK has no $f."
+            ! unzip -l "$lite" "$f" > /dev/null || fail "The lite APK contains $f."
+          done
+          echo "ok: the offline APK contains the Maia model and ONNX Runtime; the lite APK does not"
+          unzip -lv "$offline" $maia
+
+          # The web part as packed in each APK: every http(s) address, and Maia there or not.
+          for f in offline lite; do
+            rm -rf "$RUNNER_TEMP/web-$f" && mkdir -p "$RUNNER_TEMP/web-$f"
+            unzip -q "out/chss-$VERSION-$f.apk" 'assets/public/*' -d "$RUNNER_TEMP/web-$f"
+            node scripts/check-android-web.mjs "$f" "$RUNNER_TEMP/web-$f/assets/public" | tee "$RUNNER_TEMP/web-$f.txt"
+          done
+
+      - name: SHA-256 sums and job summary
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SIGNING: ${{ steps.sign.outputs.signing }}
+        run: |
+          set -euo pipefail
+          cd out
+          sha256sum "chss-$VERSION-offline.apk" "chss-$VERSION-lite.apk" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          {
+            echo "## CHSS $VERSION APKs (versionCode $CHSS_VERSION_CODE)"
+            echo
+            if [ "$SIGNING" = release ]; then echo "Signed with the release key."; else echo "**Signed with the runner's debug key** (no release key in the repository secrets): for testing only."; fi
+            echo
+            echo "| APK | Size | SHA-256 |"
+            echo "| --- | ---: | --- |"
+            for f in offline lite; do
+              apk="chss-$VERSION-$f.apk"
+              echo "| $apk | $(stat -c %s "$apk" | numfmt --grouping) bytes ($(numfmt --to=si --suffix=B "$(stat -c %s "$apk")")) | \`$(sha256sum "$apk" | cut -d' ' -f1)\` |"
+            done
+            echo
+            echo "### Checks"
+            echo "- aapt2: no \`android.permission.INTERNET\` in the offline APK; the lite APK has it"
+            echo "- the offline APK contains the Maia model and ONNX Runtime; the lite APK does not"
+            echo "- the web part of each APK: every http(s) address is known (scripts/check-android-web.mjs)"
+            echo
+            echo "<details><summary>aapt2 dump permissions</summary>"
+            echo
+            echo '```'
+            echo "offline:"; cat "$RUNNER_TEMP/perm-offline.txt"
+            echo; echo "lite:"; cat "$RUNNER_TEMP/perm-lite.txt"
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: chss-${{ steps.version.outputs.version }}-apks
+          path: |
+            out/chss-*-offline.apk
+            out/chss-*-lite.apk
+            out/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Upload the debuggable offline APK (for the emulator test)
+        uses: actions/upload-artifact@v4
+        with:
+          name: chss-offline-debuggable
+          path: out/chss-*-offline-debuggable.apk
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SIGNING: ${{ steps.sign.outputs.signing }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGNING" != release ]; then
+            echo "::warning::No release key in the repository secrets: no GitHub Release; the debug-signed APKs are in the workflow artifacts."
+            exit 0
+          fi
+          sums=$(cat out/SHA256SUMS.txt)
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          Two Android APKs of CHSS $VERSION. Install one (sideload); both are the same app, so one replaces the other.
+
+          - **chss-$VERSION-offline.apk**: everything is inside, the Maia human-like model and ONNX Runtime included. It never uses the internet: it has no internet permission at all.
+          - **chss-$VERSION-lite.apk**: smaller, without the Maia model. When a Human, Balanced or Speed bot or the human move arrow is first used, it downloads the model and ONNX Runtime (about 61 MB) from https://ruskicoder.github.io/chss/ and keeps them on the device. Stockfish is inside both.
+
+          SHA-256:
+          \`\`\`
+          $sums
+          \`\`\`
+
+          CHSS is free software under the GNU GPL v3. The source code for this build is the tag $GITHUB_REF_NAME: https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME
+          EOF
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "CHSS $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "out/chss-$VERSION-offline.apk" "out/chss-$VERSION-lite.apk" out/SHA256SUMS.txt
+
+  # The offline app on an Android emulator with networking off: one move
+  # against Stockfish and one against a Maia bot, with screenshots.
+  emulator:
+    needs: apk
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: chss-offline-debuggable
+          path: apk
+
+      - name: Playwright (drives the app's WebView over adb)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Play on the emulator, networking off
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r apk/*.apk
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell cmd connectivity airplane-mode enable
+            adb shell dumpsys package io.github.ruskicoder.chss | grep -iE 'permission|versionName' | tee e2e-permissions.txt
+            mkdir -p e2e-out && mv e2e-permissions.txt e2e-out/
+            adb shell ping -c 1 -W 3 8.8.8.8 > e2e-out/ping.txt 2>&1 || echo "no network (expected)" >> e2e-out/ping.txt
+            node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out 2>&1 | tee e2e-out/e2e.txt
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## Offline app on the emulator (API 34), networking off"
+            echo '```'
+            cat e2e-out/e2e.txt 2>/dev/null || echo "no output"
+            echo '```'
+            echo "Screenshots: the e2e-screenshots artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -q '^e2e: passed' e2e-out/e2e.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: e2e-out
