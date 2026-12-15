@@ -1397,7 +1397,7 @@ export function startApp(): AppHandle {
 
   // Layout --------------------------------------------------------------------
 
-  const phone = window.matchMedia('(max-width: 600px)');
+  const phone = window.matchMedia('(max-width: 600px) and (orientation: portrait)');
   const applyLayout = () => {
     const el = $('evalbar');
     el.classList.toggle('h', phone.matches);

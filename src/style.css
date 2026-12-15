@@ -1,6 +1,7 @@
 /* CHSS styles. Look follows mocks/a-classic-green.html (Draft A). */
 * { box-sizing: border-box; }
-html, body { margin: 0; }
+/* The page itself never scrolls: the app fills the viewport, and only the panel or drawer body scrolls. */
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
   --accent: #81b64c;
   --accent-text: #a3d16b;
@@ -13,40 +14,52 @@ body {
   --light: #ebecd0;
   --dark: #779556;
   --hl: rgba(255, 255, 51, .42);
-  --board: min(620px, calc(100vh - 226px), calc(100vw - 460px));
+  /* Board size. --bw is the width it may take (set per layout below); --fit-h the height left
+     after the header, player strips, history, nav and dock, measured by src/ui/layout.ts. */
+  --pad: 10px;
+  --evw: 34px;
+  --board-min: 160px;
+  --panel-w: 380px;
+  --layout: wide;
+  --bw: calc(100vw - var(--panel-w) - 14px - 2 * var(--pad) - var(--evw));
+  --board: max(var(--board-min), min(var(--bw), var(--fit-h, var(--bw))));
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
   color: var(--fg);
   background: var(--bg);
-  min-height: 100vh;
 }
+body.body-noeval { --evw: 0px; }
 body.theme-blue { --light: #dee3e6; --dark: #8ca2ad; --hl: rgba(155, 199, 0, .41); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent-text); }
 :focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
 [hidden] { display: none !important; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sr-only { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 4px; background: #000; color: #fff; padding: 6px 10px; z-index: 100; }
 .skip:focus { left: 4px; }
 
-/* Layout */
-.app { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; padding: 10px 14px 14px; align-items: flex-start; }
-.topbar { display: flex; flex: 0 0 100%; max-width: calc(var(--board) + 34px + 14px + 380px); align-items: center; gap: 10px; font-weight: 800; min-height: 30px; }
+/* Layout. Wide (default): header over the board column and the panel side by side, the whole
+   app one viewport tall. Narrower layouts are in the media queries at the end. */
+.app { position: relative; height: 100vh; height: 100dvh; overflow: hidden; display: grid; gap: 6px 14px; padding: var(--pad); grid-template-columns: auto var(--panel-w); grid-template-rows: auto auto; grid-template-areas: "top top" "board panel"; justify-content: center; align-content: center; }
+/* Only when even the smallest board does not fit (high zoom on a small window): the app area scrolls, never the page. */
+.app.cramped { overflow: auto; overscroll-behavior: contain; grid-template-rows: auto auto auto; align-content: start; }
+.app.cramped .boardcol { align-self: start; }
+.topbar { grid-area: top; display: flex; min-width: 0; align-items: center; gap: 10px; font-weight: 800; min-height: 30px; }
 .topbar .brand { letter-spacing: .04em; }
 .mode-chip { font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, .1); padding: 4px 8px; border-radius: 12px; }
 .mute { margin-left: auto; border: 0; background: transparent; min-width: 32px; min-height: 32px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; opacity: .85; }
 .mute:hover { background: rgba(255, 255, 255, .12); opacity: 1; }
 .mute .ic-off, .mute.muted .ic-on { display: none; }
 .mute.muted .ic-off { display: inline; }
-.boardcol { display: flex; flex-direction: column; min-width: 0; }
+.boardcol { grid-area: board; display: flex; flex-direction: column; min-width: 0; }
 .boardrow { display: flex; gap: 8px; }
 .boardrow .evalbar.v { height: var(--board); }
 .boardwrap { position: relative; width: var(--board); height: var(--board); flex: none; }
-#board { width: 100%; height: 100%; }
-.player, .under { margin-left: 34px; width: var(--board); }
+/* Dragging a piece or drawing an arrow never scrolls or zooms the page. */
+#board { width: 100%; height: 100%; touch-action: none; }
+.player, .under { margin-left: var(--evw); width: var(--board); }
 .under { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .under .history { background: var(--panel); border-radius: 6px; min-height: 40px; }
-.body-noeval .player, .body-noeval .under { margin-left: 0; }
 .body-noeval .evalbar { display: none; }
 
 /* Board (chessground) */
@@ -142,13 +155,16 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,
 @keyframes pulse { 50% { opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .thinking::before { animation: none; } .evalbar .white-part { transition: none; } }
 
-/* Panel */
-.panel { width: 380px; flex: none; background: var(--panel); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; max-height: calc(var(--board) + 150px); }
+/* Panel: as tall as the board column (size containment keeps its content from growing the row);
+   only the tab body scrolls. */
+.panel { grid-area: panel; width: var(--panel-w); min-width: 0; contain: size; align-self: stretch; background: var(--panel); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+.drawer { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.drawer-head, .scrim { display: none; }
 .tabs { display: flex; background: var(--panel-2); }
 .tabs button { flex: 1; border: 0; background: transparent; padding: 12px 0; font-weight: 700; opacity: .75; border-bottom: 3px solid transparent; display: flex; gap: 6px; justify-content: center; align-items: center; min-height: 44px; }
 .tabs button[aria-selected="true"] { opacity: 1; border-color: var(--accent); }
 .tabs .ti { font-size: 15px; }
-.pbody { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.pbody { padding: 12px 14px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; }
 .pbody[hidden] { display: none; }
 .pfoot { padding: 10px 14px; border-top: 1px solid rgba(255, 255, 255, .06); }
 .row2 { display: flex; gap: 8px; }
@@ -277,27 +293,83 @@ select option { background: #262421; }
 .toast-x { border: 0; background: transparent; min-width: 28px; min-height: 28px; border-radius: 4px; }
 .toast-x:hover { background: rgba(255, 255, 255, .12); }
 
-/* Narrow: panel under the board */
-@media (max-width: 900px) {
-  body { --board: min(620px, calc(100vw - 62px)); }
-  .app { flex-direction: column; align-items: center; flex-wrap: nowrap; }
-  .topbar { flex: none; width: calc(var(--board) + 34px); }
-  .panel { width: calc(var(--board) + 34px); max-height: none; }
+/* Narrow, portrait and phones: the board column fills the screen; under it a dock with the
+   latest move feedback, New game, Undo and Flip, and the tab bar. The panel's tabs open in a
+   drawer (a bottom sheet). Everything that is not the wide layout uses this. */
+@media not all and (min-width: 820px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
+  body { --layout: drawer; --bw: calc(100vw - 2 * var(--pad) - var(--evw)); }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top" "board" "panel"; justify-content: stretch; align-content: stretch; justify-items: center; gap: 4px; padding-bottom: 0; }
+  .topbar { width: calc(var(--board) + var(--evw)); max-width: 100%; min-height: 28px; }
+  .boardcol { align-self: center; }
+  .player { min-height: 40px; padding: 2px 0; }
+  .player .av { width: 28px; height: 28px; }
+  .botchat .pc-chat-slot { height: 36px; }
+  /* History and the move buttons share one row. */
+  .under { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .under .history { min-height: 36px; }
+  .navbtns { grid-template-columns: repeat(4, 34px); }
+  .navbtns button { min-height: 36px; }
+  .under .preview-bar { grid-column: 1 / -1; }
+
+  /* The dock: always visible, at the bottom of the app. */
+  .panel { grid-area: panel; justify-self: stretch; width: auto; contain: none; align-self: end; margin: 0 calc(-1 * var(--pad)); background: transparent; border-radius: 0; overflow: visible; }
+  .pfoot { order: 1; width: max(calc(var(--board) + var(--evw)), 480px); max-width: calc(100% - 2 * var(--pad)); align-self: center; padding: 2px 0 6px; border: 0; display: flex; flex-direction: column; gap: 4px; }
+  .pfoot .btn { min-height: 38px; padding: 6px 8px; white-space: nowrap; }
+  .pfoot .row2 { flex-wrap: wrap; }
+  .fbdock .feedback { align-items: center; gap: 8px; padding: 4px 8px; min-height: 44px; }
+  .fbdock .fb-text { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; }
+  .fbdock .feedback .t, .fbdock .feedback .s { grid-column: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fbdock .feedback .btn { grid-column: 2; grid-row: 1 / span 2; margin: 0; min-height: 34px; }
+  .tabs { order: 2; background: var(--panel-2); border-top: 1px solid rgba(255, 255, 255, .08); padding-bottom: env(safe-area-inset-bottom); position: relative; z-index: 45; }
+  .tabs button { flex-direction: column; gap: 0; padding: 3px 0 4px; min-height: 46px; font-size: 12px; line-height: 1.25; border-bottom: 0; border-top: 3px solid transparent; }
+  .tabs button[aria-selected="true"] { border-color: transparent; opacity: .9; }
+  .tabs button[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-text); opacity: 1; }
+  .tabs .ti { font-size: 18px; }
+
+  /* The drawer: a sheet above the tab bar; closed, it is hidden (and so not focusable). */
+  .drawer { position: fixed; z-index: 40; left: 0; right: 0; bottom: var(--tabs-h, 56px); top: clamp(0px, 10dvh, 72px); max-width: 640px; margin: 0 auto; background: var(--panel); border-radius: 12px 12px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .5); visibility: hidden; transform: translateY(calc(100% + var(--tabs-h, 56px))); }
+  .drawer.open { visibility: visible; transform: none; }
+  /* Animated only once the layout is in place (src/ui/layout.ts adds .anim), so it never slides on load or on a layout change. */
+  .drawer.anim { transition: transform .2s ease, visibility 0s linear .2s; }
+  .drawer.anim.open { transition: transform .2s ease; }
+  /* Analysis and Setup use the board: their sheet starts under it. */
+  .drawer.low { top: min(var(--board-bottom, 50dvh), calc(100dvh - var(--tabs-h, 56px) - 160px)); box-shadow: 0 -4px 12px rgba(0, 0, 0, .45); }
+  .drawer:focus { outline: none; }
+  .drawer-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; border-bottom: 1px solid rgba(255, 255, 255, .08); flex: none; }
+  .drawer-title { flex: 1; font-weight: 800; }
+  .drawer-x { border: 0; background: transparent; min-width: 40px; min-height: 40px; border-radius: 6px; font-size: 16px; }
+  .drawer-x:hover { background: rgba(255, 255, 255, .12); }
+  .drawer .pbody { padding-bottom: 20px; }
+  .scrim { display: block; position: fixed; z-index: 35; inset: 0 0 var(--tabs-h, 56px) 0; background: rgba(0, 0, 0, .5); }
+  .scrim[hidden] { display: none; }
+  .toast { bottom: auto; top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .drawer.anim, .drawer.anim.open { transition: none; } }
+
+/* Phone portrait: horizontal evaluation bar above the board (src/ui/app.ts uses the same query). */
+@media (max-width: 600px) and (orientation: portrait) {
+  body { --evw: 0px; }
+  .boardrow { flex-direction: column; gap: 4px; }
+  .evalbar.h { height: 18px; }
+  .evalbar.h .ev-txt { top: 1px; }
 }
 
-/* Phone: horizontal eval bar above the board, tabs as a bottom bar */
-@media (max-width: 600px) {
-  body { --board: calc(100vw - 20px); padding-bottom: 64px; }
-  .app { padding: 6px 10px; gap: 8px; }
-  .topbar { width: 100%; padding: 4px 0; }
-  .boardrow { flex-direction: column; gap: 6px; }
-  .player, .under { margin-left: 0; }
-  .player { min-height: 38px; padding: 2px 0; }
-  .player .av { width: 28px; height: 28px; }
-  .panel { width: 100%; border-radius: 8px; }
-  .toast { bottom: 72px; }
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; border-top: 1px solid rgba(255, 255, 255, .08); }
-  .tabs button { flex-direction: column; gap: 0; padding: 6px 0 10px; font-size: 11px; border-bottom: 0; border-top: 3px solid transparent; }
-  .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent-text); }
-  .tabs .ti { font-size: 18px; }
+/* Landscape phones and short windows: the board on the left at full height; the header,
+   player strips, history, dock and tab bar in a column on the right, where the drawer opens. */
+@media (max-height: 559px) and (min-width: 520px) and (min-aspect-ratio: 6/5) {
+  body {
+    --layout: land;
+    --pad: 8px;
+    --board: max(var(--board-min), min(calc(100dvh - 2 * var(--pad)), calc(100vw - 3 * var(--pad) - var(--evw) - 230px)));
+  }
+  .app { padding-left: calc(var(--board) + var(--evw) + 2 * var(--pad) + 4px); grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+  .topbar { width: auto; }
+  .boardcol { align-self: stretch; }
+  .boardrow { position: absolute; left: var(--pad); top: max(var(--pad), calc((100dvh - var(--board)) / 2)); }
+  .player, .under { width: auto; margin-left: 0; }
+  #playerBottom { margin-top: auto; }
+  .pfoot { width: auto; max-width: none; align-self: stretch; margin: 0 var(--pad); }
+  .panel { margin-left: calc(-1 * var(--pad)); }
+  .drawer, .drawer.low { left: calc(var(--board) + var(--evw) + var(--pad) + 4px); right: 0; top: 0; max-width: none; margin: 0; border-radius: 12px 0 0 0; transform: translateX(100%); box-shadow: -8px 0 24px rgba(0, 0, 0, .5); }
+  .drawer.open { transform: none; }
 }

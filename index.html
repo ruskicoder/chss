@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="Free offline chess practice: play a human-like bot or Stockfish, set up any position, and get live analysis and move feedback.">
 <meta name="theme-color" content="#302e2b">
 <title>CHSS: chess practice</title>
@@ -46,6 +46,10 @@
       <button type="button" role="tab" id="tab-setup" aria-controls="pane-setup" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">✎</span>Setup</button>
       <button type="button" role="tab" id="tab-settings" aria-controls="pane-settings" aria-selected="false" tabindex="-1"><span class="ti" aria-hidden="true">⚙</span>Settings</button>
     </div>
+
+    <div class="scrim" id="drawerScrim" hidden></div>
+    <div class="drawer" id="drawer">
+    <div class="drawer-head"><span class="drawer-title" id="drawerTitle"></span><button type="button" class="drawer-x" id="drawerClose" aria-label="Close panel">✕</button></div>
 
     <section class="pbody" role="tabpanel" id="pane-play" aria-labelledby="tab-play">
       <div class="banner err" id="engineBanner" hidden><span id="engineMsg">Analysis engine failed to start.</span> <button type="button" class="btn sm" id="engineRetry">Retry</button></div>
@@ -149,8 +153,10 @@
         <p><a href="https://github.com/ruskicoder/chss">Source code</a></p>
       </div>
     </section>
+    </div>
 
     <div class="pfoot">
+      <div class="fbdock" id="fbDock" hidden><div class="feedback"><span class="fb-badge"></span><div class="fb-text"><div class="t"></div><div class="s"></div><button type="button" class="btn sm" hidden></button></div></div></div>
       <div class="row2"><button type="button" class="btn primary" id="newGame">New game</button><button type="button" class="btn" id="undo">Undo</button><button type="button" class="btn" id="flip" aria-label="Flip board"><span aria-hidden="true">⇅</span> Flip</button></div>
     </div>
   </aside>

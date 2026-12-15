@@ -6,8 +6,10 @@ import './ui/pieces-chss-flat.css';
 import './ui/pieces-chss-outline.css';
 import './style.css';
 import { startApp } from './ui/app';
+import { initLayout } from './ui/layout';
 
 const app = startApp();
+initLayout();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   const sw = navigator.serviceWorker;
