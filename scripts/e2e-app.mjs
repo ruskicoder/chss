@@ -237,7 +237,14 @@ async function checkSystemBars(label, shot) {
   console.log(`\n${label}: WebView ${chrome}, devicePixelRatio ${dpr}`);
   console.log(`  system bars: ${bars.map((b) => `${b.name} ${fmt(b)}`).join(', ') || 'none found'}`);
   console.log(`  WebView on screen: ${fmt(wv)}`);
-  const toScreen = (i) => ({ x1: wv.x1 + i.left * dpr, y1: wv.y1 + i.top * dpr, x2: wv.x1 + i.right * dpr, y2: wv.y1 + i.bottom * dpr });
+  // On the screen, clipped to the WebView: the page draws nothing outside it (innerWidth and
+  // innerHeight are whole CSS pixels, so a full-width bar can end a pixel past the WebView).
+  const toScreen = (i) => ({
+    x1: Math.max(wv.x1, wv.x1 + i.left * dpr),
+    y1: Math.max(wv.y1, wv.y1 + i.top * dpr),
+    x2: Math.min(wv.x2, wv.x1 + i.right * dpr),
+    y2: Math.min(wv.y2, wv.y1 + i.bottom * dpr),
+  });
   let ok = true;
   if (!bars.some((b) => b.name === 'status bar')) {
     ok = false;
@@ -264,6 +271,17 @@ async function checkSystemBars(label, shot) {
       console.log(`  FAIL ${i.name} at ${fmt({ x1: Math.round(r.x1), y1: Math.round(r.y1), x2: Math.round(r.x2), y2: Math.round(r.y2) })} is under the ${b.name} ${fmt(b)}`);
     }
   }
+  const viewport = await page.evaluate(() => document.querySelector('meta[name=viewport]')?.content);
+  const inset = await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;top:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+    document.body.append(d);
+    const st = getComputedStyle(d);
+    const r = `top ${st.paddingTop}, bottom ${st.paddingBottom}`;
+    d.remove();
+    return r;
+  });
+  console.log(`  viewport meta: ${viewport}; env(safe-area-inset-*) in the page: ${inset}`);
   if (!under) console.log(`  ok   none of ${items.length} visible controls and bars of the page is under a system bar or cutout`);
   const wvUnder = bars.filter((b) => overlaps(wv, b));
   console.log(`  ${wvUnder.length ? 'note' : 'ok  '} WebView overlaps ${wvUnder.length ? wvUnder.map((b) => b.name).join(', ') : 'no system bar'}`);
@@ -387,6 +405,12 @@ if (!args.android) {
   console.log(`requests outside ${args.url}: ${outside.length ? outside.join(', ') : 'none'}`);
   const unexpected = outside.filter((u) => !(args['maia-site'] && u.startsWith(LIVE_SITE)));
   if (unexpected.length) failed = true;
+}
+if (page && !page.isClosed()) {
+  const bad = await page
+    .evaluate(() => performance.getEntriesByType('resource').filter((e) => e.responseStatus >= 400).map((e) => `${e.responseStatus} ${e.name}`))
+    .catch(() => []);
+  if (bad.length) console.log(`failed resources: ${bad.join(', ')}`);
 }
 const errors = logs.filter((l) => /^\[(error|http|pageerror|crash)/.test(l));
 if (errors.length) console.log(`console errors:\n  ${errors.join('\n  ')}`);
