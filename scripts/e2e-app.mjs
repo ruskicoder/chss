@@ -79,6 +79,12 @@ if (args.android) {
 }
 
 page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
+page.on('response', (r) => {
+  if (r.status() >= 400) logs.push(`[http ${r.status()}] ${r.url()}`);
+});
+page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
+page.on('crash', () => logs.push('[crash] the page crashed'));
+const step = (what) => console.log(`- ${what}`);
 
 // Every text the human model box shows, to see whether a download was shown.
 async function watchMaiaBox() {
@@ -152,7 +158,9 @@ try {
   await playE4AndWait('Stockfish (God)', 60_000);
   await screenshot('1-stockfish.png');
 
+  step('new game against the Human style (Maia)');
   await newGame('human');
+  step('playing 1.e4');
   const maiaMoves = await playE4AndWait('Maia (Human)', 300_000);
   const maiaBox = (await page.locator('#maiaBox').isVisible()) ? await page.locator('#maiaMsg').textContent() : '';
   if (maiaBox) console.log(`Maia box: ${maiaBox}`);
@@ -184,7 +192,19 @@ try {
   }
 } catch (error) {
   failed = true;
-  console.log(`FAIL: ${error.message}`);
+  console.log(`FAIL: ${error.message.split('\n')[0]}`);
+  const state = await page
+    .evaluate(() => ({
+      url: location.href,
+      ready: document.readyState,
+      boards: document.querySelectorAll('cg-board').length,
+      drawerOpen: document.getElementById('drawer')?.classList.contains('open'),
+      maia: document.getElementById('maiaMsg')?.textContent,
+      moves: document.querySelectorAll('#history button.mv').length,
+    }))
+    .catch((e) => `page not reachable: ${e.message.split('\n')[0]}`);
+  console.log('page state:', JSON.stringify(state));
+  console.log(`last console lines:\n  ${logs.slice(-30).join('\n  ')}`);
   await screenshot('error.png').catch(() => undefined);
 }
 
@@ -193,7 +213,7 @@ if (!args.android) {
   const unexpected = outside.filter((u) => !(args['maia-site'] && u.startsWith(LIVE_SITE)));
   if (unexpected.length) failed = true;
 }
-const errors = logs.filter((l) => l.startsWith('[error]'));
+const errors = logs.filter((l) => /^\[(error|http|pageerror|crash)/.test(l));
 if (errors.length) console.log(`console errors:\n  ${errors.join('\n  ')}`);
 await close();
 console.log(failed ? 'e2e: FAILED' : 'e2e: passed');
