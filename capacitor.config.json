@@ -1,0 +1,17 @@
+{
+  "appId": "io.github.ruskicoder.chss",
+  "appName": "CHSS",
+  "webDir": "dist-android",
+  "backgroundColor": "#302e2b",
+  "android": {
+    "path": "android",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "native"
+    }
+  }
+}

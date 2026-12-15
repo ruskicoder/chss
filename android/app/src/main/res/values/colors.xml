@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's background (--bg in src/style.css): splash screen, window and system bars. -->
+    <color name="chss_background">#302E2B</color>
+</resources>
