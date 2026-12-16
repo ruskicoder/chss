@@ -53,9 +53,13 @@ export interface MaiaLoaded {
   provider: string;
   threads: number;
   downloaded: boolean;
-  /** Works now, but could not be kept in app storage. */
+  /** Works now, but could not be kept in app storage (older plugin; now the 'maiaNotSaved' event). */
   notSaved: boolean;
   ms: number;
+  /** Of ms: reading the model from the app, or downloading it. */
+  readMs?: number;
+  /** Of ms: opening it in ONNX Runtime. */
+  openMs?: number;
 }
 
 /** The plugin (ChssEnginesPlugin.java). Floats travel as base64 of little-endian float32. */
@@ -82,6 +86,8 @@ export interface ChssEnginesPlugin {
   }>;
   maiaDispose(): Promise<void>;
   addListener(event: 'maiaProgress', cb: (e: { progress: number }) => void): Promise<PluginListenerHandle>;
+  /** A downloaded model, already open, could not be written to app storage. */
+  addListener(event: 'maiaNotSaved', cb: (e: { message: string }) => void): Promise<PluginListenerHandle>;
 }
 
 export const ChssEngines = registerPlugin<ChssEnginesPlugin>('ChssEngines');
@@ -220,6 +226,8 @@ export function nativeMaiaWorker(): Worker {
   const post = (data: unknown) => {
     if (!dead) w.onmessage?.({ data } as MessageEvent);
   };
+  // The model is written to app storage after it has opened: a failure comes later than the load.
+  const notSaved = ChssEngines.addListener('maiaNotSaved', (e) => post({ type: 'store-failed', message: e.message }));
   const kind = (e: unknown) => {
     const c = errorCode(e);
     return c === 'download' || c === 'memory' ? c : 'other';
@@ -253,9 +261,11 @@ export function nativeMaiaWorker(): Worker {
       if (dead) return;
       if (downloading) post({ type: 'status', status: 'loading' });
       if (r.notSaved) post({ type: 'store-failed', message: 'could not be written to app storage' });
+      const parts =
+        r.openMs != null ? ` (${msg.bundled ? 'read' : r.downloaded ? 'downloaded' : 'from app storage'}${r.readMs ? ` ${r.readMs} ms` : ''}, opened ${r.openMs} ms)` : '';
       console.info(
         `[chss] Maia ready, native ONNX Runtime ${r.ortVersion} (${r.provider}, ${r.threads} threads), ` +
-          `${r.downloaded ? 'downloaded and ' : ''}loaded in ${r.ms} ms`,
+          `${r.downloaded ? 'downloaded and ' : ''}loaded in ${r.ms} ms${parts}`,
       );
       post({ type: 'status', status: 'ready' });
     } catch (e) {
@@ -296,6 +306,7 @@ export function nativeMaiaWorker(): Worker {
       if (dead) return;
       dead = true;
       void progress?.then((h) => h.remove());
+      void notSaved.then((h) => h.remove());
       // Also cancels a download in progress.
       void ChssEngines.maiaDispose();
     },

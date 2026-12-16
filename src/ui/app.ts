@@ -313,6 +313,7 @@ export function startApp(): AppHandle {
     resetGameState();
     gameStart();
     renderAll();
+    preloadHuman();
     requestHuman();
     maybeBotMove();
   }
@@ -460,10 +461,41 @@ export function startApp(): AppHandle {
       });
   }
 
+  /** Set once the human model has loaded on this device: it is saved here, so loading it again costs no download. */
+  const HUMAN_LOADED_KEY = 'chss.maia.loaded';
+  const humanLoadedBefore = (): boolean => {
+    try {
+      return localStorage.getItem(HUMAN_LOADED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  };
+
+  /**
+   * Starts loading the human model as soon as a Maia style is chosen, so the
+   * download and the start overlap the player's first move instead of
+   * delaying the bot's first reply. At startup only when it costs no
+   * download (bundled, or loaded here before). Not after Cancel or a failure:
+   * those wait for the player's Retry.
+   */
+  function preloadHuman(startup = false): void {
+    if (settings.mode !== 'bot' || !MAIA_STYLES.includes(settings.style)) return;
+    if (fallback || human.status() !== 'idle') return;
+    if (startup && MAIA_SOURCE.kind !== 'bundled' && !humanLoadedBefore()) return;
+    loadHuman();
+  }
+
   human.onStatus((status, progress, message) => {
     humanState = { status, progress, message };
     renderPlayTab();
-    if (status === 'ready') requestHuman();
+    if (status === 'ready') {
+      try {
+        localStorage.setItem(HUMAN_LOADED_KEY, '1');
+      } catch {
+        // No localStorage: the next start loads the model when it is first needed.
+      }
+      requestHuman();
+    }
   });
 
   // Coach and book ------------------------------------------------------------
@@ -1263,6 +1295,7 @@ export function startApp(): AppHandle {
       else markAllCommented();
       if (analysisMultiPv() !== analysisPv) restartAnalysis();
       requestThreat();
+      preloadHuman();
       requestHuman();
       renderAll();
       maybeBotMove();
@@ -1281,6 +1314,7 @@ export function startApp(): AppHandle {
     b.addEventListener('click', () => {
       settings.style = b.dataset.style as BotStyle;
       save();
+      preloadHuman();
       renderPlayTab();
     }),
   );
@@ -1709,6 +1743,7 @@ export function startApp(): AppHandle {
     onPosition();
     gameStart();
   }
+  preloadHuman(true);
 
   return {
     canReloadNow: () => !setup.active && !board.promoting && humanState.status !== 'downloading' && humanState.status !== 'loading',

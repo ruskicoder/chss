@@ -403,7 +403,7 @@ jobs:
             node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out/offline 2>&1 | tee e2e-out/e2e-offline.txt
             node scripts/bench-app.mjs --android io.github.ruskicoder.chss --wasm bench-wasm --out e2e-out/bench 2>&1 | tee e2e-out/bench.txt
             timeout 30 adb logcat -d -v time -b main,system,crash > e2e-out/offline/logcat-all.txt 2>&1 || true
-            grep -iE 'ruskicoder|chromium|cr_|webview|crash|fatal|died|killing|lowmemorykiller|ActivityTaskManager' e2e-out/offline/logcat-all.txt | tail -120 | tee e2e-out/offline/logcat.txt || true
+            grep -iE 'ruskicoder|chss-engines|chss-stockfish|chromium|cr_|webview|crash|fatal|died|killing|lowmemorykiller|ActivityTaskManager' e2e-out/offline/logcat-all.txt | tail -120 | tee e2e-out/offline/logcat.txt || true
             timeout 120 adb uninstall io.github.ruskicoder.chss
             adb shell cmd connectivity airplane-mode disable
             adb shell svc wifi enable
@@ -414,7 +414,7 @@ jobs:
             sleep 10
             node scripts/e2e-app.mjs --android io.github.ruskicoder.chss --out e2e-out/lite 2>&1 | tee e2e-out/e2e-lite.txt
             timeout 30 adb logcat -d -v time -b main,system,crash > e2e-out/lite/logcat-all.txt 2>&1 || true
-            grep -iE 'ruskicoder|chromium|cr_|webview|crash|fatal|died|killing|lowmemorykiller|ActivityTaskManager' e2e-out/lite/logcat-all.txt | tail -120 | tee e2e-out/lite/logcat.txt || true
+            grep -iE 'ruskicoder|chss-engines|chss-stockfish|chromium|cr_|webview|crash|fatal|died|killing|lowmemorykiller|ActivityTaskManager' e2e-out/lite/logcat-all.txt | tail -120 | tee e2e-out/lite/logcat.txt || true
             for f in e2e-out/*/*.png; do echo "== $f (base64, for reading from the log)"; base64 -w0 "$f"; echo; done
 
       - name: Timing, this head (history steps, frames, bot replies)

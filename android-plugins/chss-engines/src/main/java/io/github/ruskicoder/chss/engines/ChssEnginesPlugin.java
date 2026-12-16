@@ -53,8 +53,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  *                           opens the model: from the app's assets (offline app), or
  *                           from app storage, downloading it first if it is not there
  *                           (lite app); 'maiaProgress' events { progress } while
- *                           downloading. Resolves { ortVersion, provider, threads,
- *                           downloaded, notSaved, ms }
+ *                           downloading. A downloaded model is opened from memory and
+ *                           written to app storage after; 'maiaNotSaved' { message } if
+ *                           that fails. Resolves { ortVersion, provider, threads,
+ *                           downloaded, notSaved (always false now), ms, readMs (reading
+ *                           or downloading), openMs }
  *   maiaRun({ tokens, eloSelf, eloOppo })
  *                           tokens: base64 of the 64x12 float32 input (little-endian);
  *                           resolves { logitsMove, logitsValue } as base64 float32, and
@@ -283,25 +286,41 @@ public class ChssEnginesPlugin extends Plugin {
                 String ortVersion = Maia.ortVersion();
                 boolean downloaded = false;
                 boolean notSaved = false;
+                // Where the time goes: reading or downloading the model, then opening it.
+                long readMs = 0;
+                long openMs;
                 if (asset != null) {
-                    maia.open(readAsset(asset, bytes), threads);
+                    ByteBuffer data = readAsset(asset, bytes);
+                    readMs = msSince(t);
+                    long o = System.nanoTime();
+                    maia.open(data, threads);
+                    openMs = msSince(o);
                 } else if (url != null) {
                     File dir = new File(getContext().getNoBackupFilesDir(), "maia");
                     File model = new File(dir, safeName(version) + ".onnx");
                     if (model.length() != bytes) {
                         ByteBuffer data = download(url, bytes, generation);
                         downloaded = true;
-                        notSaved = !save(dir, model, data);
+                        readMs = msSince(t);
                         checkGeneration(generation);
-                        if (notSaved) maia.open(data, threads);
+                        // Opened from memory at once; written to app storage after, off the way to the first move.
+                        long o = System.nanoTime();
+                        maia.open(data, threads);
+                        openMs = msSince(o);
+                        saveLater(dir, model, data);
+                    } else {
+                        long o = System.nanoTime();
+                        maia.open(model.getPath(), threads);
+                        openMs = msSince(o);
                     }
-                    if (!notSaved) maia.open(model.getPath(), threads);
                 } else {
                     throw new IllegalArgumentException("maiaLoad needs an asset or a url");
                 }
                 checkGeneration(generation);
-                long ms = (System.nanoTime() - t) / 1_000_000;
-                Log.i(TAG, "Maia ready: ONNX Runtime " + ortVersion + ", " + maia.provider() + ", " + threads + " threads, " + ms + " ms");
+                long ms = msSince(t);
+                Log.i(TAG, "Maia ready: ONNX Runtime " + ortVersion + ", " + maia.provider() + ", " + threads + " threads, " + ms + " ms ("
+                        + (asset != null ? "read " : downloaded ? "downloaded " : "") + (asset != null || downloaded ? readMs + " ms, " : "")
+                        + "opened " + openMs + " ms)");
                 JSObject r = new JSObject();
                 r.put("ortVersion", ortVersion);
                 r.put("provider", maia.provider());
@@ -309,6 +328,8 @@ public class ChssEnginesPlugin extends Plugin {
                 r.put("downloaded", downloaded);
                 r.put("notSaved", notSaved);
                 r.put("ms", ms);
+                r.put("readMs", readMs);
+                r.put("openMs", openMs);
                 call.resolve(r);
             } catch (Cancelled e) {
                 maia.close();
@@ -317,6 +338,31 @@ public class ChssEnginesPlugin extends Plugin {
                 maia.close();
                 Log.e(TAG, "Maia did not load", e);
                 call.reject(String.valueOf(e.getMessage() != null ? e.getMessage() : e), errorKind(e));
+            }
+        });
+    }
+
+    private static long msSince(long t) {
+        return (System.nanoTime() - t) / 1_000_000;
+    }
+
+    /** Writes downloaded models to app storage one after the other, off the Maia thread. */
+    private final ExecutorService maiaSaveThread = Executors.newSingleThreadExecutor();
+
+    /**
+     * Keeps a downloaded model in app storage, after it has been opened. If it
+     * cannot be written, the model works now and is downloaded again next time;
+     * the 'maiaNotSaved' event says so.
+     */
+    private void saveLater(File dir, File model, ByteBuffer data) {
+        maiaSaveThread.execute(() -> {
+            long t = System.nanoTime();
+            if (save(dir, model, data)) {
+                Log.i(TAG, "Maia model saved in " + msSince(t) + " ms");
+            } else {
+                JSObject e = new JSObject();
+                e.put("message", "could not be written to app storage");
+                notifyListeners("maiaNotSaved", e);
             }
         });
     }
