@@ -245,12 +245,65 @@ export function sacrifice(
   pv: Uci[],
   cached: { staticLoss?: () => MaterialLoss; forcedLoss?: () => MaterialLoss } = {},
 ): number {
-  const own = [cached.staticLoss ? cached.staticLoss() : staticLoss(fenBefore, uci), pvLoss(fenBefore, uci, pv)].filter((l) => l.ownPieces >= 3);
+  return (
+    sacrificeFrom(
+      cached.staticLoss ? cached.staticLoss() : staticLoss(fenBefore, uci),
+      pvLoss(fenBefore, uci, pv),
+      () => (cached.forcedLoss ? cached.forcedLoss() : forcedLoss(fenBefore)),
+    ) ?? 0
+  );
+}
+
+/**
+ * sacrifice() from its parts. `forced` is asked for only when the move loses
+ * pieces of its own; undefined from it (not worked out yet) makes the result
+ * undefined.
+ */
+export function sacrificeFrom(stat: MaterialLoss, line: MaterialLoss, forced: () => MaterialLoss | undefined): number | undefined {
+  const own = [stat, line].filter((l) => l.ownPieces >= 3);
   if (!own.length) return 0;
-  const base = cached.forcedLoss ? cached.forcedLoss() : forcedLoss(fenBefore);
+  const base = forced();
+  if (!base) return undefined;
   let net = 0;
   for (const l of own) if (l.ownPieces - base.ownPieces >= 3) net = Math.max(net, l.total - base.total);
   return net >= 2 ? net : 0;
+}
+
+/**
+ * The capture searches behind sacrifice(). They can take seconds in a busy
+ * middlegame (forcedLoss searches after every legal move), so the app runs
+ * them in a worker (materialSearch.ts): undefined means not worked out yet,
+ * and the Coach labels the move provisionally until it is.
+ */
+export interface MaterialSearch {
+  staticLoss(fenBefore: string, uci: Uci): MaterialLoss | undefined;
+  forcedLoss(fenBefore: string): MaterialLoss | undefined;
+  clear(): void;
+}
+
+/** MaterialSearch on the calling thread, cached per position. */
+export class LocalMaterialSearch implements MaterialSearch {
+  private statics = new Map<string, MaterialLoss>();
+  private forced = new Map<string, MaterialLoss>();
+
+  staticLoss(fenBefore: string, uci: Uci): MaterialLoss {
+    const k = bookKey(fenBefore) + '|' + uci;
+    let v = this.statics.get(k);
+    if (!v) this.statics.set(k, (v = staticLoss(fenBefore, uci)));
+    return v;
+  }
+
+  forcedLoss(fenBefore: string): MaterialLoss {
+    const k = bookKey(fenBefore);
+    let v = this.forced.get(k);
+    if (!v) this.forced.set(k, (v = forcedLoss(fenBefore)));
+    return v;
+  }
+
+  clear(): void {
+    this.statics.clear();
+    this.forced.clear();
+  }
 }
 
 export const LABEL_NAME: Record<Label, string> = {
@@ -330,9 +383,6 @@ export class Coach {
   private requested = new Set<string>();
   /** Searches that have ended (at their depth, or at their time cap): what they found is final. */
   private searched = new Set<string>();
-  /** Sacrifice inputs that need no engine: capture search per move, forced loss per position. */
-  private staticMemo = new Map<string, MaterialLoss>();
-  private forcedMemo = new Map<string, MaterialLoss>();
   book: OpeningBook | null = null;
 
   constructor(
@@ -340,6 +390,8 @@ export class Coach {
     private request: EvalRequester,
     /** Called when one of the Coach's searches has ended (the labels can be updated). */
     private onSearched: () => void = () => {},
+    /** Sacrifice inputs that need no engine: capture search per move, forced loss per position. */
+    private material: MaterialSearch = new LocalMaterialSearch(),
   ) {}
 
   /** Records engine lines for a position; keeps the deepest. */
@@ -357,24 +409,15 @@ export class Coach {
     this.evals.clear();
     this.requested.clear();
     this.searched.clear();
-    this.staticMemo.clear();
-    this.forcedMemo.clear();
+    this.material.clear();
   }
 
-  /** sacrifice() with the engine-free parts cached, since a provisional label is recomputed often. */
-  private sacrificeOf(fenBefore: string, uci: Uci, pv: Uci[]): number {
-    const pos = bookKey(fenBefore);
-    const memo = <T>(map: Map<string, T>, key: string, f: () => T) => () => {
-      let v = map.get(key);
-      if (v === undefined) map.set(key, (v = f()));
-      return v;
-    };
-    return sacrifice(fenBefore, uci, pv, {
-      staticLoss: memo(this.staticMemo, pos + '|' + uci, () => staticLoss(fenBefore, uci)),
-      forcedLoss: memo(this.forcedMemo, pos, () => forcedLoss(fenBefore)),
-    });
+  /** sacrifice() from the material searches; undefined while they are not worked out. */
+  private sacrificeOf(fenBefore: string, uci: Uci, pv: Uci[]): number | undefined {
+    const stat = this.material.staticLoss(fenBefore, uci);
+    if (!stat) return undefined;
+    return sacrificeFrom(stat, pvLoss(fenBefore, uci, pv), () => this.material.forcedLoss(fenBefore));
   }
-
 
   /**
    * Labels every move it can. `liveFen` is the position the live analysis is
@@ -461,7 +504,9 @@ export class Coach {
     const best = before.lines[0];
     const second = before.lines.find((l) => l.multipv === 2);
     const alt = before.lines.find((l) => l.pv[0] !== rec.uci);
-    const sac = this.sacrificeOf(rec.fenBefore, rec.uci, pvAfter);
+    // While the capture searches run (in a worker), the move is labelled as if it gave nothing up, provisionally.
+    const sacKnown = this.sacrificeOf(rec.fenBefore, rec.uci, pvAfter);
+    const sac = sacKnown ?? 0;
     const label = classify({
       inBook: false,
       playedBest: best.pv[0] === rec.uci,
@@ -481,7 +526,9 @@ export class Coach {
     }
     // A search that ended at its time cap is final at the depth it reached.
     const provisional =
-      !this.settled(before, rec.fenBefore, 2, firm) || (!!after && !this.settled(after, rec.fenAfter, 1, firm));
+      sacKnown === undefined ||
+      !this.settled(before, rec.fenBefore, 2, firm) ||
+      (!!after && !this.settled(after, rec.fenAfter, 1, firm));
     const whiteToMoveBefore = rec.color === 'white';
     const bestBefore = { uci: best.pv[0], san: sanOf(rec.fenBefore, best.pv[0]), ...toWhite(best, whiteToMoveBefore) };
     rec.label = label;

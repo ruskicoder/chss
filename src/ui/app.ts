@@ -12,6 +12,7 @@ import { loadBook, type Book } from '../game/book';
 import { BotController, HumanUnavailableError, MAIA_STYLES, type Fallback } from '../game/bot';
 import { BAD_LABELS, Coach, feedbackText, LABEL_NAME, labelCounts, labelGo, winChance } from '../game/coach';
 import { bookKey, nullMoveFen } from '../game/fen';
+import { WorkerMaterialSearch } from '../game/materialSearch';
 import { GameStore, parseUci, type Label, type MoveRecord } from '../game/store';
 import { avatarView, createCommentator, creditsLine, personaById, PERSONAS, profileOf, type BotProfile, type CommentEvent, type Persona, type PersonaCommentator } from '../persona';
 import { clampRating, loadSettings, RATING_MAX, RATING_MIN, saveSettings, type BotStyle, type HelpToggles, type Mode, type PieceSet } from '../settings';
@@ -113,6 +114,8 @@ export function startApp(): AppHandle {
     store,
     (fen, depth, multiPv) => engine.search('label', { fen, go: labelGo(depth), multiPv }).then(() => {}),
     () => coachUpdate(),
+    // The capture searches behind Brilliant and Great run in a worker: they can take seconds.
+    new WorkerMaterialSearch(() => coachUpdate()),
   );
   engine.onLines = (fen, lines) => coach.record(fen, lines);
 
