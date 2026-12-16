@@ -1,6 +1,11 @@
 // GameStore: the single source of truth for the game. Holds the start
 // position, the move list and the cursor (the move whose resulting position is
 // on the board; -1 means the start position).
+//
+// Nothing here replays the game: each move keeps the position key chess.js
+// gives it (its Zobrist hash, the same one chess.js counts for threefold
+// repetition), and the result of each position is computed once from its FEN
+// and those keys, then cached until the moves after it change.
 
 import { Chess, type Move } from 'chess.js';
 import type { Score, Uci } from '../engine/uci';
@@ -65,6 +70,10 @@ export class GameStore {
   cursor = -1;
   mode: Mode = 'bot';
   userColor: Color = 'white';
+  /** keys[i + 1] is the position key after moves[i]; keys[0] is the start position's. */
+  private keys: string[] = [new Chess(START_FEN).hash()];
+  /** results[i + 1] caches result(i). */
+  private results: (GameResult | undefined)[] = [];
   private listeners: ((e: StoreEvent) => void)[] = [];
 
   on(cb: (e: StoreEvent) => void): () => void {
@@ -91,7 +100,16 @@ export class GameStore {
     return this.cursor < 0 ? undefined : this.moves[this.cursor];
   }
 
-  /** A chess.js game replayed up to the cursor, so repetition draws are detected. */
+  /** FEN of the position after moves[index] (the start position for -1). */
+  fenAt(index = this.cursor): string {
+    const i = Math.max(-1, Math.min(this.moves.length - 1, index));
+    return i < 0 ? this.startFen : this.moves[i].fenAfter;
+  }
+
+  /**
+   * A chess.js game replayed up to the index, with its full history. It costs
+   * a replay of the game, so the store itself never calls it.
+   */
   chessAt(index = this.cursor): Chess {
     const c = new Chess(this.startFen);
     for (let i = 0; i <= index && i < this.moves.length; i++) c.move(parseUci(this.moves[i].uci)!);
@@ -103,13 +121,33 @@ export class GameStore {
   }
 
   result(index = this.cursor): GameResult {
-    const c = this.chessAt(index);
+    const i = Math.max(-1, Math.min(this.moves.length - 1, index));
+    const cached = this.results[i + 1];
+    if (cached) return cached;
+    const res = this.computeResult(i);
+    this.results[i + 1] = res;
+    return res;
+  }
+
+  private computeResult(i: number): GameResult {
+    const c = new Chess(this.fenAt(i));
     if (c.isCheckmate()) return { over: true, result: c.turn() === 'w' ? '0-1' : '1-0', reason: 'checkmate' };
     if (c.isStalemate()) return { over: true, result: '1/2-1/2', reason: 'stalemate' };
     if (c.isInsufficientMaterial()) return { over: true, result: '1/2-1/2', reason: 'insufficient material' };
-    if (c.isThreefoldRepetition()) return { over: true, result: '1/2-1/2', reason: 'threefold repetition' };
+    const key = this.keys[i + 1];
+    let seen = 0;
+    // A position can only repeat with the same side to move, so every other key is enough.
+    for (let k = i + 1; k >= 0 && seen < 3; k -= 2) if (this.keys[k] === key) seen++;
+    if (seen >= 3) return { over: true, result: '1/2-1/2', reason: 'threefold repetition' };
     if (c.isDrawByFiftyMoves()) return { over: true, result: '1/2-1/2', reason: 'fifty-move rule' };
     return { over: false };
+  }
+
+  /** Drops the moves after index, with their keys and cached results. */
+  private truncate(index: number): void {
+    this.moves.length = index + 1;
+    this.keys.length = index + 2;
+    if (this.results.length > index + 2) this.results.length = index + 2;
   }
 
   /**
@@ -121,8 +159,8 @@ export class GameStore {
     const parsed = parseUci(uci);
     if (!parsed) return null;
     if (this.result().over) return null;
-    const c = this.chessAt();
-    const fenBefore = c.fen();
+    const fenBefore = this.fen;
+    const c = new Chess(fenBefore);
     let m: Move;
     try {
       m = c.move(parsed);
@@ -136,8 +174,9 @@ export class GameStore {
       fenAfter: c.fen(),
       color: m.color === 'w' ? 'white' : 'black',
     };
-    this.moves.length = this.cursor + 1;
+    this.truncate(this.cursor);
     this.moves.push(rec);
+    this.keys.push(c.hash());
     this.cursor = this.moves.length - 1;
     this.emit('position');
     return rec;
@@ -151,7 +190,7 @@ export class GameStore {
       const r = this.play(t.toLowerCase());
       if (r) return r;
     }
-    const c = this.chessAt();
+    const c = new Chess(this.fen);
     try {
       const m = c.move(t.replace(/0/g, 'O'), { strict: false });
       return this.play(uciOf(m));
@@ -175,12 +214,13 @@ export class GameStore {
   undo(): void {
     if (this.moves.length === 0) return;
     if (this.mode === 'manual') {
-      this.moves.pop();
+      this.truncate(this.moves.length - 2);
     } else {
       if (!this.moves.some((m) => m.color === this.userColor)) return;
       let removedUserMove = false;
       while (this.moves.length > 0) {
-        const m = this.moves.pop()!;
+        const m = this.moves[this.moves.length - 1];
+        this.truncate(this.moves.length - 2);
         if (m.color === this.userColor) removedUserMove = true;
         const toMove = this.moves.length ? (this.moves[this.moves.length - 1].color === 'white' ? 'black' : 'white') : this.startTurn();
         if (removedUserMove && toMove === this.userColor) break;
@@ -196,9 +236,11 @@ export class GameStore {
 
   /** Starts a new game from a FEN. Throws if chess.js rejects it. */
   load(fen: string): void {
-    new Chess(fen);
+    const c = new Chess(fen);
     this.startFen = fen;
     this.moves = [];
+    this.keys = [c.hash()];
+    this.results = [];
     this.cursor = -1;
     this.emit('position');
   }
@@ -213,13 +255,17 @@ export class GameStore {
     try {
       const c = new Chess(snap.startFen);
       const moves: MoveRecord[] = [];
+      const keys = [c.hash()];
       for (const uci of snap.moves) {
         const fenBefore = c.fen();
         const m = c.move(parseUci(uci)!);
         moves.push({ uci: uciOf(m), san: m.san, fenBefore, fenAfter: c.fen(), color: m.color === 'w' ? 'white' : 'black' });
+        keys.push(c.hash());
       }
       this.startFen = snap.startFen;
       this.moves = moves;
+      this.keys = keys;
+      this.results = [];
       this.cursor = Math.max(-1, Math.min(moves.length - 1, Math.trunc(snap.cursor)));
       this.mode = snap.mode === 'manual' ? 'manual' : 'bot';
       this.userColor = snap.userColor === 'black' ? 'black' : 'white';
