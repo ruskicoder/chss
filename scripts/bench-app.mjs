@@ -194,14 +194,16 @@ async function nativeStockfish(threads) {
       await cap.nativePromise('ChssEngines', 'stockfishStop', {});
       let session = -1;
       const early = [];
+      // Batches of lines (lines[]); an older plugin sent one line per event.
+      const take = (e) => lines.push(...(e.lines ?? [e.line]));
       const h = cap.addListener('ChssEngines', 'stockfishLine', (e) => {
         if ((e.engine ?? 'main') !== 'main') return;
         if (session < 0) early.push(e);
-        else if (e.session === session) lines.push(e.line);
+        else if (e.session === session) take(e);
       });
       const info = await cap.nativePromise('ChssEngines', 'stockfishStart', {});
       session = info.session;
-      for (const e of early) if (e.session === session) lines.push(e.line);
+      for (const e of early) if (e.session === session) take(e);
       const send = (line) => cap.nativePromise('ChssEngines', 'stockfishSend', { line });
       const waitFor = async (pred, timeout) => {
         const end = Date.now() + timeout;

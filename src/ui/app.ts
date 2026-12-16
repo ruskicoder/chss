@@ -377,12 +377,26 @@ export function startApp(): AppHandle {
     engine.analyse(fen, analysisPv, (lines, complete) => {
       if (store.fen !== fen) return;
       analysis = { fen, lines };
-      renderEval();
-      // Arrows are redrawn only when the stabiliser changes them, not on every info line.
-      if (stable.update(fen, lines, complete, MAX_ARROWS)) renderShapes();
-      if (tab === 'analysis') renderAnalysis();
-      if (store.moves.some((m) => !m.label || m.provisional)) coachUpdate();
+      // Drawn at most once a frame: the engine reports far more often than the screen changes.
+      analysisDraw = { fen, lines, complete: complete || (analysisDraw?.fen === fen && analysisDraw.complete) };
+      // A hidden page gets no frames; the coach still labels moves there.
+      analysisFrame ||= document.hidden ? window.setTimeout(drawAnalysis, 100) : requestAnimationFrame(drawAnalysis);
     });
+  }
+
+  let analysisDraw: { fen: string; lines: Line[]; complete: boolean } | null = null;
+  let analysisFrame = 0;
+
+  function drawAnalysis(): void {
+    analysisFrame = 0;
+    const d = analysisDraw;
+    analysisDraw = null;
+    if (!d || store.fen !== d.fen) return;
+    renderEval();
+    // Arrows are redrawn only when the stabiliser changes them, not on every info line.
+    if (stable.update(d.fen, d.lines, d.complete, MAX_ARROWS)) renderShapes();
+    if (tab === 'analysis') renderAnalysis();
+    if (store.moves.some((m) => !m.label || m.provisional)) coachUpdate();
   }
 
   /** Restarts analysis with fresh arrows, e.g. after the number of lines changed. */

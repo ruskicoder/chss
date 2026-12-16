@@ -3,6 +3,7 @@ package io.github.ruskicoder.chss.engines;
 import android.content.res.AssetManager;
 import android.os.Build;
 import android.util.Log;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -20,6 +21,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.channels.FileChannel;
 import java.util.Base64;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -40,7 +42,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  *                           { engine, session, threads, hash, library, abi, net }. If it is
  *                           running, its search is stopped and its session kept.
  *   stockfishSend({ engine, line })   one UCI command
- *   'stockfishLine' event   { engine, session, line }: one per line of engine output
+ *   'stockfishLine' event   { engine, session, lines }: the engine's output lines, at most
+ *                           one event per 50 ms an engine (LineBatcher); bestmove, uciok
+ *                           and readyok go out at once
  *   'stockfishExit' event   { engine, session, message }: the engine's process ended
  *   stockfishStop({ engine })         stops the engine (and any search)
  *
@@ -70,6 +74,8 @@ public class ChssEnginesPlugin extends Plugin {
 
     private final Stockfish stockfish = new Stockfish();
     private final ExecutorService stockfishThread = Executors.newSingleThreadExecutor();
+    private final LineBatcher mainLines = new LineBatcher((s, lines) -> sendLines("main", s, lines));
+    private final LineBatcher evalLines = new LineBatcher((s, lines) -> sendLines("eval", s, lines));
     private RemoteStockfish evalEngine;
     private volatile int evalSession = -1;
     private CpuInfo.Plan plan;
@@ -128,13 +134,7 @@ public class ChssEnginesPlugin extends Plugin {
                     return;
                 }
                 String library = Stockfish.load(CpuInfo.hasDotProduct());
-                int session = stockfish.start(netDir, threads, hash, (s, line) -> {
-                    JSObject e = new JSObject();
-                    e.put("engine", "main");
-                    e.put("session", s);
-                    e.put("line", line);
-                    notifyListeners("stockfishLine", e);
-                });
+                int session = stockfish.start(netDir, threads, hash, mainLines::add);
                 Log.i(TAG, "Stockfish started: " + library + ", " + threads + " threads, " + Build.SUPPORTED_ABIS[0]);
                 call.resolve(started("main", session, threads, hash, library));
             } catch (Throwable t) {
@@ -142,6 +142,14 @@ public class ChssEnginesPlugin extends Plugin {
                 call.reject("Stockfish did not start: " + t, "other");
             }
         });
+    }
+
+    private void sendLines(String engine, int session, List<String> lines) {
+        JSObject e = new JSObject();
+        e.put("engine", engine);
+        e.put("session", session);
+        e.put("lines", new JSArray(lines));
+        notifyListeners("stockfishLine", e);
     }
 
     private JSObject started(String engine, int session, int threads, int hash, String library) {
@@ -161,16 +169,13 @@ public class ChssEnginesPlugin extends Plugin {
             evalEngine = new RemoteStockfish(getContext(), new RemoteStockfish.Listener() {
                 @Override
                 public void onLine(int session, String line) {
-                    JSObject e = new JSObject();
-                    e.put("engine", "eval");
-                    e.put("session", session);
-                    e.put("line", line);
-                    notifyListeners("stockfishLine", e);
+                    evalLines.add(session, line);
                 }
 
                 @Override
                 public void onExit(String message) {
                     Log.w(TAG, "evaluation engine: " + message);
+                    evalLines.flush();
                     JSObject e = new JSObject();
                     e.put("engine", "eval");
                     e.put("session", evalSession);

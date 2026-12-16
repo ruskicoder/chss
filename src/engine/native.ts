@@ -66,7 +66,8 @@ export interface ChssEnginesPlugin {
   stockfishStop(options?: { engine?: NativeEngine }): Promise<void>;
   addListener(
     event: 'stockfishLine',
-    cb: (e: { engine?: NativeEngine; session: number; line: string }) => void,
+    /** lines: a batch of output lines (at most one event per 50 ms an engine); line: one line (older plugin). */
+    cb: (e: StockfishLines) => void,
   ): Promise<PluginListenerHandle>;
   addListener(
     event: 'stockfishExit',
@@ -98,6 +99,18 @@ export function base64ToBuffer(b64: string): ArrayBuffer {
   return out.buffer;
 }
 
+export interface StockfishLines {
+  engine?: NativeEngine;
+  session: number;
+  lines?: string[];
+  line?: string;
+}
+
+/** The lines of a 'stockfishLine' event. */
+export function linesOf(e: StockfishLines): string[] {
+  return e.lines ?? (e.line != null ? [e.line] : []);
+}
+
 interface FakeWorker {
   onmessage: ((e: MessageEvent) => void) | null;
   onerror: ((e: ErrorEvent) => void) | null;
@@ -118,14 +131,14 @@ export function nativeStockfishInfo(): Promise<StockfishInfo> {
 
 /**
  * Stockfish as a Worker for EngineQueue: postMessage(uci command), one
- * message event per line of output, terminate() stops the engine. If the
+ * message event per line of output (the plugin sends them in batches), terminate() stops the engine. If the
  * engine's process ends (only the 'eval' engine has one of its own), the
  * worker reports an error.
  */
 export function nativeStockfishWorker(engine: NativeEngine = 'main', opts: { threads?: number; hash?: number } = {}): Worker {
   let dead = false;
   let session = -1;
-  const early: { session: number; line: string }[] = [];
+  const early: StockfishLines[] = [];
   const w: FakeWorker = {
     onmessage: null,
     onerror: null,
@@ -144,11 +157,16 @@ export function nativeStockfishWorker(engine: NativeEngine = 'main', opts: { thr
       void ChssEngines.stockfishStop({ engine });
     },
   };
-  const deliver = (line: string) => w.onmessage?.({ data: line } as MessageEvent);
+  const deliver = (e: StockfishLines) => {
+    for (const line of linesOf(e)) {
+      if (dead) return;
+      w.onmessage?.({ data: line } as MessageEvent);
+    }
+  };
   const listener = ChssEngines.addListener('stockfishLine', (e) => {
     if (dead || (e.engine ?? 'main') !== engine) return;
     if (session < 0) early.push(e);
-    else if (e.session === session) deliver(e.line);
+    else if (e.session === session) deliver(e);
   });
   const exitListener = ChssEngines.addListener('stockfishExit', (e) => {
     if (dead || e.engine !== engine || e.session !== session) return;
@@ -162,7 +180,7 @@ export function nativeStockfishWorker(engine: NativeEngine = 'main', opts: { thr
         console.info(
           `[chss] Stockfish native${engine === 'eval' ? ' (evaluations)' : ''}: ${r.library} (${r.abi}), ${r.threads} threads, hash ${r.hash} MB, net ${r.net}`,
         );
-        for (const e of early.splice(0)) if (!dead && e.session === session) deliver(e.line);
+        for (const e of early.splice(0)) if (!dead && e.session === session) deliver(e);
       },
       (e) => {
         if (!dead) w.onerror?.({ message: errorText(e) } as ErrorEvent);
