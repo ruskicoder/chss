@@ -623,7 +623,49 @@ export function startApp(): AppHandle {
 
   // Store events --------------------------------------------------------------
 
+  /** Engine and coach work after a history step waits this long, so only the step the player stops on starts it. */
+  const STEP_SETTLE_MS = 150;
+  let stepTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * A step through the history: the board, the current move and the eval bar
+   * change at once; analysis, threat, human arrow and coach start once the
+   * player stops stepping.
+   */
+  function onStep(): void {
+    preview = null;
+    board.cancelPremove();
+    // The old position's analysis stops now; its lines would be dropped anyway.
+    engine.stopAnalysis();
+    engine.cancel('threat');
+    analysisDraw = null;
+    renderBoard();
+    renderEval();
+    renderHistory();
+    renderFeedback();
+    renderAnalysis();
+    renderPreviewBar();
+    clearTimeout(stepTimer);
+    stepTimer = setTimeout(afterStep, STEP_SETTLE_MS);
+  }
+
+  function afterStep(): void {
+    stepTimer = undefined;
+    startAnalysis();
+    requestThreat();
+    requestHuman();
+    coachUpdate();
+    renderShapes();
+    maybeBotMove();
+  }
+
   function onPosition(): void {
+    if (store.lastChange === 'step') {
+      onStep();
+      return;
+    }
+    clearTimeout(stepTimer);
+    stepTimer = undefined;
     preview = null;
     // A new game, a takeback or a jump in the history drops a premove; the bot's move keeps it.
     if (!landingBotMove) board.cancelPremove();
@@ -781,22 +823,97 @@ export function startApp(): AppHandle {
     return { no: startNo + Math.floor((i + offset) / 2), white: (i + offset) % 2 === 0 };
   }
 
+  /** The move list as drawn: one entry per move button, to update it in place. */
+  interface HistoryItem {
+    rec: MoveRecord;
+    btn: HTMLButtonElement;
+    /** The move number before the button, if any. */
+    no?: HTMLElement;
+    sig: string;
+  }
+  let historyItems: HistoryItem[] = [];
+  let historyStart = '';
+  let historyCur: HTMLButtonElement | null = null;
+
+  const historySig = (m: MoveRecord) => `${m.label ?? ''}|${m.provisional ? 1 : 0}`;
+
+  function historyLabel(m: MoveRecord, i: number): string {
+    const { no, white } = moveNumber(i);
+    return `${no}${white ? '.' : '…'} ${m.san}${m.label ? `, ${LABEL_NAME[m.label]}` : ''}`;
+  }
+
+  function historyButtonHTML(m: MoveRecord, i: number): string {
+    const { no, white } = moveNumber(i);
+    const mno = white ? `<span class="mno">${no}.</span>` : i === 0 ? `<span class="mno">${no}…</span>` : '';
+    return `${mno}<button type="button" class="mv" data-i="${i}" aria-label="${esc(historyLabel(m, i))}">${m.label ? badgeHTML(m.label, 14, m.provisional) : ''}${esc(m.san)}</button>`;
+  }
+
+  /**
+   * Updates the move list in place: moves taken back are removed, new moves
+   * appended, changed labels redrawn, and the current move marked. A step
+   * through the history only moves the mark.
+   */
   function renderHistory(): void {
     const el = $('history');
-    if (!store.moves.length) {
-      el.innerHTML = '<span class="empty">No moves yet.</span>';
+    const moves = store.moves;
+    if (!moves.length) {
+      if (historyItems.length || !el.querySelector('.empty')) el.innerHTML = '<span class="empty">No moves yet.</span>';
+      historyItems = [];
+      historyCur = null;
     } else {
-      let html = '';
-      store.moves.forEach((m, i) => {
-        const { no, white } = moveNumber(i);
-        if (white) html += `<span class="mno">${no}.</span>`;
-        else if (i === 0) html += `<span class="mno">${no}…</span>`;
-        const cur = i === store.cursor;
-        const lab = m.label ? `, ${LABEL_NAME[m.label]}` : '';
-        html += `<button type="button" class="mv${cur ? ' cur' : ''}" data-i="${i}" aria-label="${no}${white ? '.' : '…'} ${esc(m.san)}${lab}"${cur ? ' aria-current="true"' : ''}>${m.label ? badgeHTML(m.label, 14, m.provisional) : ''}${esc(m.san)}</button>`;
-      });
-      el.innerHTML = html;
-      const cur = el.querySelector<HTMLElement>('.cur');
+      if (historyStart !== store.startFen || !historyItems.length) {
+        el.innerHTML = '';
+        historyItems = [];
+        historyCur = null;
+        historyStart = store.startFen;
+      }
+      // Keep the moves that are still the same records; drop the rest.
+      let keep = 0;
+      while (keep < historyItems.length && keep < moves.length && historyItems[keep].rec === moves[keep]) keep++;
+      for (const item of historyItems.splice(keep)) {
+        item.no?.remove();
+        item.btn.remove();
+        if (historyCur === item.btn) historyCur = null;
+      }
+      for (let i = 0; i < keep; i++) {
+        const item = historyItems[i];
+        const sig = historySig(item.rec);
+        if (sig === item.sig) continue;
+        item.sig = sig;
+        item.btn.innerHTML = `${item.rec.label ? badgeHTML(item.rec.label, 14, item.rec.provisional) : ''}${esc(item.rec.san)}`;
+        item.btn.setAttribute('aria-label', historyLabel(item.rec, i));
+      }
+      if (keep < moves.length) {
+        let html = '';
+        for (let i = keep; i < moves.length; i++) html += historyButtonHTML(moves[i], i);
+        const tpl = document.createElement('template');
+        tpl.innerHTML = html;
+        const frag = tpl.content;
+        let no: HTMLElement | undefined;
+        for (const node of Array.from(frag.children) as HTMLElement[]) {
+          if (node.classList.contains('mno')) {
+            no = node;
+            continue;
+          }
+          const i = +node.dataset.i!;
+          historyItems.push({ rec: moves[i], btn: node as HTMLButtonElement, no, sig: historySig(moves[i]) });
+          no = undefined;
+        }
+        el.querySelector('.empty')?.remove();
+        el.appendChild(frag);
+      }
+      const cur = store.cursor >= 0 ? (historyItems[store.cursor]?.btn ?? null) : null;
+      if (cur !== historyCur) {
+        if (historyCur) {
+          historyCur.classList.remove('cur');
+          historyCur.removeAttribute('aria-current');
+        }
+        if (cur) {
+          cur.classList.add('cur');
+          cur.setAttribute('aria-current', 'true');
+        }
+        historyCur = cur;
+      }
       if (cur) el.scrollLeft = cur.offsetLeft - el.clientWidth / 2 + cur.offsetWidth / 2;
       else el.scrollLeft = 0;
     }

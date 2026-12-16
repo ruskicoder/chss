@@ -70,6 +70,11 @@ export class GameStore {
   cursor = -1;
   mode: Mode = 'bot';
   userColor: Color = 'white';
+  /**
+   * What the last 'position' event changed: 'step' when only the cursor moved
+   * through the history (goto), 'moves' when the moves or the game changed.
+   */
+  lastChange: 'step' | 'moves' = 'moves';
   /** keys[i + 1] is the position key after moves[i]; keys[0] is the start position's. */
   private keys: string[] = [new Chess(START_FEN).hash()];
   /** results[i + 1] caches result(i). */
@@ -85,6 +90,12 @@ export class GameStore {
 
   emit(e: StoreEvent): void {
     for (const l of this.listeners) l(e);
+  }
+
+  /** Emits 'position' for a change of the moves or the game (not a step through the history). */
+  private changed(): void {
+    this.lastChange = 'moves';
+    this.emit('position');
   }
 
   /** FEN of the position on the board. */
@@ -178,7 +189,7 @@ export class GameStore {
     this.moves.push(rec);
     this.keys.push(c.hash());
     this.cursor = this.moves.length - 1;
-    this.emit('position');
+    this.changed();
     return rec;
   }
 
@@ -203,6 +214,7 @@ export class GameStore {
     const i = Math.max(-1, Math.min(this.moves.length - 1, index));
     if (i === this.cursor) return;
     this.cursor = i;
+    this.lastChange = 'step';
     this.emit('position');
   }
 
@@ -227,7 +239,7 @@ export class GameStore {
       }
     }
     this.cursor = this.moves.length - 1;
-    this.emit('position');
+    this.changed();
   }
 
   startTurn(): Color {
@@ -242,7 +254,7 @@ export class GameStore {
     this.keys = [c.hash()];
     this.results = [];
     this.cursor = -1;
-    this.emit('position');
+    this.changed();
   }
 
   /** The game as plain data, to keep it across a page reload. */
@@ -272,7 +284,7 @@ export class GameStore {
     } catch {
       return false;
     }
-    this.emit('position');
+    this.changed();
     return true;
   }
 
