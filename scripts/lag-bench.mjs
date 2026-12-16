@@ -6,8 +6,15 @@
 //   frames  frame times for 10 s while the engine analyses the game's last
 //           position, with the board in view and with the Analysis tab open
 //
+// For the slowest steps it lists what ran in them: the click handler's time,
+// the long animation frames (script, style and layout, the scripts by
+// invoker) where the WebView reports them, and from one more held run under
+// the V8 profiler, not counted, garbage collection against work outside
+// script against script by entry point.
+//
 //   node scripts/lag-bench.mjs --android io.github.ruskicoder.chss --label new --out lag/new.json
-//   node scripts/lag-bench.mjs --url http://localhost:4173/chss/ --label new --out lag/new.json
+//   node scripts/lag-bench.mjs --url http://localhost:4173/chss/ --label new --out lag/new.json [--cpu-slowdown 6]
+//       desktop Chromium; --cpu-slowdown throttles the CPU for the steps and frames, closer to a phone
 //   node scripts/lag-bench.mjs --report lag/old.json lag/new.json --md lag/lag.md [--check]
 //       the table, old against new; with --check it fails when one step of
 //       the new run took longer than 100 ms, or when the new run has no steps
@@ -33,6 +40,7 @@ const { values: args, positionals } = parseArgs({
     report: { type: 'boolean', default: false },
     md: { type: 'string' },
     check: { type: 'boolean', default: false },
+    'cpu-slowdown': { type: 'string' },
   },
 });
 
@@ -69,6 +77,31 @@ function dist(values) {
   if (!v.length) return null;
   const q = (p) => v[Math.min(v.length - 1, Math.floor(p * v.length))];
   return { n: v.length, mean: v.reduce((a, b) => a + b, 0) / v.length, median: q(0.5), p90: q(0.9), max: v.at(-1) };
+}
+
+/** The slowest steps of a run, one line each. */
+function slowStepLines(slow) {
+  return (slow ?? []).map((s) => {
+    let line = `${ms(s.ms)} to ply ${s.ply} (click handler ${ms(s.sync)})`;
+    if (s.frames?.length) {
+      line += `; long frames: ${s.frames
+        .map((f) => `${f.ms} ms (script ${f.script}, style and layout ${f.styleLayout}${f.scripts.length ? `: ${f.scripts.map((x) => `${x.what} ${x.ms} ms`).join(', ')}` : ''})`)
+        .join('; ')}`;
+    } else if (s.frames) line += '; no long frame';
+    return line;
+  });
+}
+
+/** The profiled run's slowest steps, one line each. */
+function profiledLines(p) {
+  if (!p) return [];
+  if (p.error) return [`profiled held run: ${p.error}`];
+  const out = [`profiled held run (not counted): ${p.n} steps, mean ${ms(p.mean)}, slowest ${ms(p.max)}`];
+  for (const s of p.slow) {
+    out.push(`  ${ms(s.ms)} to ply ${s.ply}: garbage collection ${s.split.gc} ms, outside script (style, layout, paint) ${s.split.program} ms, script ${s.split.script} ms, idle ${s.split.idle} ms`);
+    for (const x of s.script) out.push(`    ${x}`);
+  }
+  return out;
 }
 
 function report(files) {
@@ -111,6 +144,23 @@ function report(files) {
     md.push(`| ${name}: 90th percentile frame | ${f.map((x) => (x ? ms(x.p90) : '–')).join(' | ')} |`);
     md.push(`| ${name}: slowest frame | ${f.map((x) => (x ? ms(x.max) : '–')).join(' | ')} |`);
     md.push(`| ${name}: engine updates drawn | ${f.map((x) => (x?.updates != null ? x.updates : '–')).join(' | ')} |`);
+  }
+  const longFrames = [];
+  for (const r of runs) {
+    for (const view of ['board', 'analysis']) {
+      for (const l of r.frames?.[view]?.long ?? []) {
+        longFrames.push(`- ${r.label}, ${view === 'board' ? 'board in view' : 'Analysis tab open'}: a ${l.ms} ms frame (style and layout ${l.styleLayout} ms${l.scripts.length ? `; ${l.scripts.join(', ')}` : ''})`);
+      }
+    }
+  }
+  if (longFrames.length) md.push('', 'Frames over 50 ms, with the scripts that ran in them:', '', ...longFrames);
+  for (const r of runs) {
+    if (!r.slowSteps && !r.profiled) continue;
+    md.push('');
+    md.push(`Slowest steps, ${r.label}${r.loaf === false ? ' (this WebView does not report long animation frames)' : ''}:`);
+    md.push('');
+    for (const mode of ['held', 'tapped']) for (const line of slowStepLines(r.slowSteps?.[mode])) md.push(`- ${mode}: ${line}`);
+    for (const line of profiledLines(r.profiled)) md.push(line.replace(/^( *)/, (m) => `${m}- `));
   }
   const text = md.join('\n') + '\n';
   if (args.md) {
@@ -232,24 +282,156 @@ async function waitForLabels() {
   return n;
 }
 
-/** Presses the back button `n` times; returns each press's time to the next frame. */
+/** Steps listed in the report per run: the slowest ones, with what ran in them. */
+const SLOW_LIST = 5;
+
+/**
+ * Presses the back button `n` times. Returns each press's time to the next
+ * frame, and for the slowest presses: the ply shown, the time in the click
+ * handler and, where the WebView reports long animation frames, how that
+ * frame split into script, style and layout, and paint, with the scripts that
+ * ran in it (a timer, an engine message, the click).
+ */
 function steps(n, gapMs) {
   return page.evaluate(
-    async ({ n, gapMs }) => {
+    async ({ n, gapMs, slowList }) => {
       const back = document.getElementById('navPrev');
+      const loafs = [];
+      let obs = null;
+      if (PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')) {
+        obs = new PerformanceObserver((l) => loafs.push(...l.getEntries()));
+        obs.observe({ type: 'long-animation-frame' });
+      }
       const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      const times = [];
+      const info = [];
+      for (let i = 0; i < n; i++) {
+        const t0 = performance.now();
+        back.click();
+        const sync = performance.now() - t0;
+        await frame();
+        const t = performance.now() - t0;
+        times.push(t);
+        const cur = document.querySelector('#history button.mv.cur');
+        info.push({ i, t0, ms: t, sync, ply: cur ? +cur.dataset.i + 1 : 0 });
+        if (gapMs) await new Promise((r) => setTimeout(r, Math.max(0, gapMs - (performance.now() - t0))));
+      }
+      if (obs) {
+        for (const e of obs.takeRecords()) loafs.push(e);
+        obs.disconnect();
+      }
+      const slow = [...info].sort((a, b) => b.ms - a.ms).slice(0, slowList);
+      for (const s of slow) {
+        const end = s.t0 + s.ms;
+        const frames = loafs.filter((e) => e.startTime < end && e.startTime + e.duration > s.t0);
+        s.t0 = undefined;
+        if (!obs) continue;
+        const r = (x) => Math.round(x);
+        s.frames = frames.map((e) => {
+          const renderStart = e.renderStart || e.startTime + e.duration;
+          const layoutStart = e.styleAndLayoutStart || renderStart;
+          const scripts = (e.scripts ?? []).map((x) => ({
+            ms: r(x.duration),
+            // The bench's own loop shows as a timer with no source file; the app's work names its file.
+            what: [x.invokerType, x.invoker, x.sourceFunctionName, x.sourceURL ? x.sourceURL.split('/').pop().split('?')[0] : 'bench'].filter(Boolean).join(' '),
+          }));
+          return {
+            ms: r(e.duration),
+            blocking: r(e.blockingDuration ?? 0),
+            script: r(scripts.reduce((a, x) => a + x.ms, 0)),
+            beforeRender: r(renderStart - e.startTime),
+            styleLayout: r(e.startTime + e.duration - layoutStart),
+            scripts: scripts.sort((a, b) => b.ms - a.ms).slice(0, 4),
+          };
+        });
+      }
+      return { times, slow, loaf: !!obs };
+    },
+    { n, gapMs, slowList: SLOW_LIST },
+  );
+}
+
+/**
+ * One more held run, not counted, under the V8 sampling profiler: splits the
+ * slowest steps into garbage collection, the engine's own work outside script
+ * ("(program)": style, layout, paint, the bridge) and script by entry point.
+ * Best effort: the result says why when the WebView has no profiler.
+ */
+async function profiledSteps(n) {
+  let cdp;
+  try {
+    cdp = await page.context().newCDPSession(page);
+    await cdp.send('Profiler.enable');
+    await cdp.send('Profiler.setSamplingInterval', { interval: 250 });
+    await cdp.send('Profiler.start');
+  } catch (e) {
+    return { error: `no profiler: ${String(e?.message ?? e).split('\n')[0]}` };
+  }
+  let res;
+  let profile;
+  try {
+    res = await page.evaluate(async (n) => {
+      // A marker the profile can be lined up with: a busy loop under a known name.
+      const marker = { __chssProfileMark() { const e = performance.now() + 30; while (performance.now() < e); return performance.now(); } };
+      const markEnd = marker.__chssProfileMark();
+      const back = document.getElementById('navPrev');
       const out = [];
       for (let i = 0; i < n; i++) {
         const t0 = performance.now();
         back.click();
-        await frame();
-        out.push(performance.now() - t0);
-        if (gapMs) await new Promise((r) => setTimeout(r, Math.max(0, gapMs - (performance.now() - t0))));
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+        const cur = document.querySelector('#history button.mv.cur');
+        out.push({ t0: t0 - markEnd, ms: performance.now() - t0, ply: cur ? +cur.dataset.i + 1 : 0 });
       }
       return out;
-    },
-    { n, gapMs },
-  );
+    }, n);
+    ({ profile } = await cdp.send('Profiler.stop'));
+  } finally {
+    await cdp.detach().catch(() => {});
+  }
+  const byId = new Map(profile.nodes.map((nd) => [nd.id, nd]));
+  const parent = new Map();
+  for (const nd of profile.nodes) for (const c of nd.children ?? []) parent.set(c, nd.id);
+  const name = (nd) => nd.callFrame.functionName || '(anonymous)';
+  let t = profile.startTime;
+  const samples = profile.samples.map((id, k) => ({ id, t: (t += profile.timeDeltas[k]) / 1000 }));
+  const marks = samples.filter((x) => {
+    for (let id = x.id; id != null; id = parent.get(id)) if (name(byId.get(id)) === '__chssProfileMark') return true;
+    return false;
+  });
+  if (!marks.length) return { error: 'the marker is not in the profile' };
+  const zero = marks.at(-1).t;
+  const steps = res.sort((a, b) => b.ms - a.ms).slice(0, 3);
+  for (const s of steps) {
+    const parts = { gc: 0, program: 0, idle: 0, script: 0 };
+    const entries = new Map();
+    let last = null;
+    for (const x of samples) {
+      const at = x.t - zero;
+      if (at < s.t0 || at > s.t0 + s.ms) continue;
+      const dt = last == null ? 0 : x.t - last;
+      last = x.t;
+      const leaf = name(byId.get(x.id));
+      if (leaf === '(garbage collector)') parts.gc += dt;
+      else if (leaf === '(program)') parts.program += dt;
+      else if (leaf === '(idle)') parts.idle += dt;
+      else {
+        parts.script += dt;
+        // The entry point: the outermost script frame under the root.
+        let id = x.id;
+        while (parent.get(id) != null && name(byId.get(parent.get(id))) !== '(root)') id = parent.get(id);
+        const entry = byId.get(id);
+        const f = entry.callFrame;
+        const k = `${name(entry)}${f.url ? ` ${f.url.split('/').pop()}:${f.lineNumber + 1}` : ''} > ${leaf}`;
+        entries.set(k, (entries.get(k) ?? 0) + dt);
+      }
+    }
+    s.split = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)]));
+    s.script = [...entries].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${Math.round(v)} ms ${k}`);
+    s.t0 = undefined;
+  }
+  const times = res.map((x) => x.ms);
+  return { n: times.length, max: Math.max(...times), mean: times.reduce((a, b) => a + b, 0) / times.length, slow: steps };
 }
 
 /** Frame times for `seconds`, and how many times the eval bar's text changed meanwhile. */
@@ -260,6 +442,9 @@ function frames(seconds) {
     const obs = txt ? new MutationObserver(() => updates++) : null;
     obs?.observe(document.getElementById('anLines'), { childList: true, subtree: true });
     obs?.observe(txt, { childList: true, characterData: true, subtree: true });
+    const loafs = [];
+    const lo = PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame') ? new PerformanceObserver((l) => loafs.push(...l.getEntries())) : null;
+    lo?.observe({ type: 'long-animation-frame' });
     const times = [];
     await new Promise((resolve) => {
       const end = performance.now() + seconds * 1000;
@@ -271,6 +456,24 @@ function frames(seconds) {
       requestAnimationFrame(tick);
     });
     obs?.disconnect();
+    if (lo) {
+      loafs.push(...lo.takeRecords());
+      lo.disconnect();
+    }
+    const r = (x) => Math.round(x);
+    // The frames over 50 ms, with the scripts that ran in them.
+    const long = loafs
+      .filter((e) => e.duration > 50)
+      .sort((a, b) => b.duration - a.duration)
+      .slice(0, 3)
+      .map((e) => ({
+        ms: r(e.duration),
+        styleLayout: r(e.startTime + e.duration - (e.styleAndLayoutStart || e.renderStart || e.startTime + e.duration)),
+        scripts: (e.scripts ?? [])
+          .sort((a, b) => b.duration - a.duration)
+          .slice(0, 4)
+          .map((x) => `${[x.invokerType, x.invoker, x.sourceFunctionName, x.sourceURL ? x.sourceURL.split('/').pop().split('?')[0] : ''].filter(Boolean).join(' ')} ${r(x.duration)} ms`),
+      }));
     const d = [];
     for (let i = 1; i < times.length; i++) d.push(times[i] - times[i - 1]);
     d.sort((a, b) => a - b);
@@ -280,6 +483,7 @@ function frames(seconds) {
       p90: d[Math.floor(0.9 * d.length)] ?? 0,
       max: d.at(-1) ?? 0,
       updates,
+      long: lo ? long : undefined,
     };
   }, seconds);
 }
@@ -307,12 +511,34 @@ try {
   // The analysis of the last position runs a little, as in a game.
   await sleep(3000);
 
-  result.steps.held = await steps(STEPS, 0);
-  console.log(`held: ${STEPS} steps, slowest ${ms(Math.max(...result.steps.held))}`);
+  if (args['cpu-slowdown'] && !args.android) {
+    const rate = Number(args['cpu-slowdown']);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    result.device += `, CPU ${rate}× slower`;
+  }
+  result.slowSteps = {};
+  for (const [mode, gap] of [['held', 0], ['tapped', TAP_MS]]) {
+    if (mode === 'tapped') {
+      await page.locator('#navLast').click();
+      await sleep(2000);
+    }
+    const r = await steps(STEPS, gap);
+    result.steps[mode] = r.times;
+    result.slowSteps[mode] = r.slow;
+    result.loaf = r.loaf;
+    console.log(`${mode}: ${STEPS} steps, slowest ${ms(Math.max(...r.times))}`);
+    for (const line of slowStepLines(r.slow)) console.log(`  ${line}`);
+  }
+  // Not counted: the same held run once more under the profiler.
   await page.locator('#navLast').click();
   await sleep(2000);
-  result.steps.tapped = await steps(STEPS, TAP_MS);
-  console.log(`tapped: ${STEPS} steps, slowest ${ms(Math.max(...result.steps.tapped))}`);
+  try {
+    result.profiled = await profiledSteps(STEPS);
+  } catch (e) {
+    result.profiled = { error: String(e?.message ?? e).split('\n')[0] };
+  }
+  for (const line of profiledLines(result.profiled)) console.log(line);
 
   await page.locator('#navLast').click();
   await sleep(2000);

@@ -28,19 +28,72 @@ const BRUSHES = {
   edge3: { key: 'ee3', color: '#141414', opacity: 0.2, lineWidth: 10 },
 };
 
-export function legalDests(fen: string): Dests {
+type RawMove = { from: number; to: number };
+type WithRawMoves = { _moves?: (o: { legal: boolean }) => RawMove[] };
+
+/** A 0x88 square index as an algebraic square (a8 is 0, h1 is 119). */
+const algebraic = (s: number): Key => ('abcdefgh'[s & 15] + (8 - (s >> 4))) as Key;
+
+/**
+ * The legal destinations by origin square. Uses chess.js's internal move
+ * generator when it is there: the public `moves({ square, verbose })` builds
+ * SAN and both FENs for every move, about 30 times the work, and the board
+ * asks for this on every history step. Falls back to the public API.
+ */
+function computeDests(c: Chess): Dests {
   const dests: Dests = new Map();
-  let c: Chess;
-  try {
-    c = new Chess(fen);
-  } catch {
-    return dests;
+  const raw = (c as unknown as WithRawMoves)._moves;
+  if (typeof raw === 'function') {
+    try {
+      for (const m of raw.call(c, { legal: true })) {
+        const from = algebraic(m.from);
+        const to = algebraic(m.to);
+        const list = dests.get(from);
+        if (!list) dests.set(from, [to]);
+        else if (!list.includes(to)) list.push(to);
+      }
+      return dests;
+    } catch {
+      dests.clear();
+    }
   }
   for (const sq of SQUARES) {
     const ms = c.moves({ square: sq, verbose: true });
     if (ms.length) dests.set(sq as Key, [...new Set(ms.map((m) => m.to as Key))]);
   }
   return dests;
+}
+
+/** Recent positions' destinations: stepping back and forth asks for the same positions again. */
+const destsCache = new Map<string, Dests>();
+const DESTS_CACHE_SIZE = 64;
+
+export function legalDests(fen: string, chess?: Chess): Dests {
+  const hit = destsCache.get(fen);
+  if (hit) {
+    destsCache.delete(fen);
+    destsCache.set(fen, hit);
+    return copyDests(hit);
+  }
+  let c = chess;
+  if (!c) {
+    try {
+      c = new Chess(fen);
+    } catch {
+      return new Map();
+    }
+  }
+  const dests = computeDests(c);
+  destsCache.set(fen, dests);
+  if (destsCache.size > DESTS_CACHE_SIZE) destsCache.delete(destsCache.keys().next().value!);
+  return copyDests(dests);
+}
+
+/** Chessground keeps the map it is given; callers get their own copy so the cache stays as computed. */
+function copyDests(d: Dests): Dests {
+  const out: Dests = new Map();
+  for (const [k, v] of d) out.set(k, v.slice());
+  return out;
 }
 
 export interface PositionView {
@@ -52,6 +105,8 @@ export interface PositionView {
   /** Colour the user may premove while the other side (the bot) is to move. */
   premove?: Color;
   showDests: boolean;
+  /** Slide the pieces to the new position (default true). Off for quick history steps. */
+  animate?: boolean;
 }
 
 export interface EditorHandlers {
@@ -109,6 +164,7 @@ export class Board {
     // A premove is kept while the user may premove or move; anything else (a view only position) drops it.
     if (!premove && !canMove) this.cancelPremove();
     this.cg.set({
+      animation: { enabled: v.animate !== false },
       fen: v.fen,
       orientation: v.orientation,
       turnColor: turn,
@@ -118,7 +174,7 @@ export class Board {
       movable: {
         free: false,
         color: canMove ? turn : premove,
-        dests: canMove ? legalDests(v.fen) : new Map(),
+        dests: canMove ? legalDests(v.fen, c) : new Map(),
         showDests: v.showDests,
       },
       premovable: { enabled: !!premove, showDests: v.showDests },

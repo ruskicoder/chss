@@ -628,7 +628,16 @@ export function startApp(): AppHandle {
 
   /** Engine and coach work after a history step waits this long, so only the step the player stops on starts it. */
   const STEP_SETTLE_MS = 150;
+  /**
+   * While the player taps through the history in a rhythm (steps less than
+   * this far apart), the work waits this long instead: it would otherwise start
+   * between two taps and land on the next one.
+   */
+  const STEP_RHYTHM_MS = 400;
+  /** A step this soon after the last one shows its position at once: the last slide would not have finished. */
+  const STEP_ANIMATE_GAP_MS = 200;
   let stepTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastStepAt = -Infinity;
 
   /**
    * A step through the history: the board, the current move and the eval bar
@@ -642,14 +651,17 @@ export function startApp(): AppHandle {
     engine.stopAnalysis();
     engine.cancel('threat');
     analysisDraw = null;
-    renderBoard();
+    const now = performance.now();
+    const gap = now - lastStepAt;
+    renderBoard(gap >= STEP_ANIMATE_GAP_MS);
+    lastStepAt = now;
     renderEval();
     renderHistory();
     renderFeedback();
     renderAnalysis();
     renderPreviewBar();
     clearTimeout(stepTimer);
-    stepTimer = setTimeout(afterStep, STEP_SETTLE_MS);
+    stepTimer = setTimeout(afterStep, gap < STEP_RHYTHM_MS ? STEP_RHYTHM_MS : STEP_SETTLE_MS);
   }
 
   function afterStep(): void {
@@ -764,7 +776,7 @@ export function startApp(): AppHandle {
     board.setShapes(preview ? preview.shapes : shapes());
   }
 
-  function renderBoard(): void {
+  function renderBoard(animate = true): void {
     if (setup.active) return;
     $('board').parentElement!.classList.toggle('board-preview', !!preview);
     if (preview) {
@@ -785,6 +797,7 @@ export function startApp(): AppHandle {
       movable,
       premove: premoveColor(),
       showDests: settings.dots,
+      animate,
     });
     board.setShapes(shapes());
   }
@@ -917,13 +930,24 @@ export function startApp(): AppHandle {
         }
         historyCur = cur;
       }
-      if (cur) el.scrollLeft = cur.offsetLeft - el.clientWidth / 2 + cur.offsetWidth / 2;
-      else el.scrollLeft = 0;
+      // The scroll reads the layout: it waits for the frame, after the board and the panels have changed.
+      historyScrollFrame ||= requestAnimationFrame(scrollHistory);
     }
     ($('navFirst') as HTMLButtonElement).disabled = store.cursor < 0;
     ($('navPrev') as HTMLButtonElement).disabled = store.cursor < 0;
     ($('navNext') as HTMLButtonElement).disabled = store.atEnd;
     ($('navLast') as HTMLButtonElement).disabled = store.atEnd;
+  }
+
+  let historyScrollFrame = 0;
+
+  /** Centres the current move in the move list. */
+  function scrollHistory(): void {
+    historyScrollFrame = 0;
+    const el = $('history');
+    const cur = historyCur;
+    if (cur?.isConnected) el.scrollLeft = cur.offsetLeft - el.clientWidth / 2 + cur.offsetWidth / 2;
+    else el.scrollLeft = 0;
   }
 
   function renderFeedback(): void {
