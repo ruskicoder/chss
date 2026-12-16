@@ -9,7 +9,8 @@
 //       plays the 20 moves (the player's moves are picked from the legal
 //       moves with a fixed seed) and writes every reply time
 //   node scripts/bot-timing.mjs --report timing/old.json timing/new.json --md timing/timing.md [--check]
-//       the table, old against new; with --check it fails when a reply of
+//       the table, old against new, with every reply, the change per reply and
+//       the slowest reply (also printed at the end of each run); with --check it fails when a reply of
 //       the new run took longer than the bot's budget (1.5 s) plus 2 s, or
 //       when the new run has fewer than 20 replies
 //
@@ -58,15 +59,30 @@ function stats(replies) {
   const ms = replies.map((r) => r.ms).sort((a, b) => a - b);
   if (!ms.length) return null;
   const q = (p) => ms[Math.min(ms.length - 1, Math.floor(p * ms.length))];
+  const slowest = replies.reduce((a, r) => (r.ms > a.ms ? r : a));
   return {
     n: ms.length,
     mean: ms.reduce((a, b) => a + b, 0) / ms.length,
     median: q(0.5),
     p90: q(0.9),
     max: ms.at(-1),
+    slowest,
     over: ms.filter((m) => m > BUDGET_MS + SLACK_MS).length,
     stuck: replies.filter((r) => r.stuck).length,
   };
+}
+
+/** A reply as "Rook endgame, move 3 (Kf3 … Rb4)". */
+const where = (r) => `${r.position}, move ${r.move}${r.user ? ` (${r.user} … ${r.bot ?? 'no reply'})` : ''}`;
+
+/** The lines a run ends with: every reply's time, then mean, median, 90th percentile and the slowest reply. */
+function summaryLines(label, replies) {
+  const s = stats(replies);
+  if (!s) return [`${label}: no replies`];
+  return [
+    `${label}: reply times: ${replies.map((r) => fmt(r.ms).replace(' s', '')).join(', ')} s`,
+    `${label}: ${s.n} replies; mean ${fmt(s.mean)}, median ${fmt(s.median)}, 90th percentile ${fmt(s.p90)}; slowest ${fmt(s.max)}, ${where(s.slowest)}; over ${(BUDGET_MS + SLACK_MS) / 1000} s: ${s.over}; stuck: ${s.stuck}`,
+  ];
 }
 
 function report(files) {
@@ -84,21 +100,28 @@ function report(files) {
   for (const r of runs) if (r.error) md.push(`- ${r.label}: no result (${r.error})`);
   for (const r of runs) if (r.device) md.push(`- ${r.label}: ${r.device}`);
   md.push('');
-  md.push(`| # | Position | ${cols.join(' | ')} |`);
-  md.push(`|---|---|${cols.map(() => '---:').join('|')}|`);
+  // Old against new: the last column is the change from the first run to the last.
+  const diff = runs.length === 2;
+  const change = (a, b) => (a == null || b == null ? '–' : `${b - a >= 0 ? '+' : '−'}${(Math.abs(b - a) / 1000).toFixed(2)} s`);
+  md.push(`| # | Position | ${cols.join(' | ')}${diff ? ' | change |' : ' |'}`);
+  md.push(`|---|---|${cols.map(() => '---:').join('|')}${diff ? '|---:|' : '|'}`);
   const rows = Math.max(0, ...runs.map((r) => r.replies.length));
   for (let i = 0; i < rows; i++) {
     const any = runs.find((r) => r.replies[i])?.replies[i];
-    md.push(`| ${i + 1} | ${any ? `${any.position}, move ${any.move}` : ''} | ${runs.map((r) => fmt(r.replies[i]?.ms)).join(' | ')} |`);
+    const cells = runs.map((r) => fmt(r.replies[i]?.ms));
+    if (diff) cells.push(change(runs[0].replies[i]?.ms, runs[1].replies[i]?.ms));
+    md.push(`| ${i + 1} | ${any ? `${any.position}, move ${any.move}` : ''} | ${cells.join(' | ')} |`);
   }
   const st = runs.map((r) => stats(r.replies));
-  const row = (name, f) => md.push(`| | **${name}** | ${st.map((s) => (s ? f(s) : '–')).join(' | ')} |`);
-  row('mean', (s) => fmt(s.mean));
-  row('median', (s) => fmt(s.median));
-  row('90th percentile', (s) => fmt(s.p90));
-  row('slowest', (s) => fmt(s.max));
+  const row = (name, f, d) => md.push(`| | **${name}** | ${st.map((s) => (s ? f(s) : '–')).join(' | ')}${diff ? ` | ${d && st[0] && st[1] ? change(d(st[0]), d(st[1])) : ''} |` : ' |'}`);
+  row('mean', (s) => fmt(s.mean), (s) => s.mean);
+  row('median', (s) => fmt(s.median), (s) => s.median);
+  row('90th percentile', (s) => fmt(s.p90), (s) => s.p90);
+  row('slowest', (s) => `${fmt(s.max)}: ${where(s.slowest)}`, (s) => s.max);
   row(`over ${(BUDGET_MS + SLACK_MS) / 1000} s`, (s) => `${s.over} of ${s.n}`);
   row('stuck', (s) => `${s.stuck}`);
+  md.push('');
+  for (const r of runs) for (const line of summaryLines(r.label + (r.head ? ` (${r.head})` : ''), r.replies)) md.push(`- ${line}`);
   const text = md.join('\n') + '\n';
   if (args.md) {
     mkdirSync(dirname(args.md), { recursive: true });
@@ -309,5 +332,6 @@ if (args.out) {
   writeFileSync(args.out, JSON.stringify({ label: args.label, head, device: deviceText, replies }, null, 2));
 }
 await close();
+for (const line of summaryLines(args.label + (head ? ` (${head})` : ''), replies)) console.log(line);
 console.log(failed ? 'bot timing: failed' : `bot timing: ${replies.length} replies`);
 process.exit(failed ? 1 : 0);

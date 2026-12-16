@@ -541,10 +541,16 @@ jobs:
             echo
             echo "Screenshots and logs: the e2e-screenshots-api${{ matrix.api-level }} artifact."
           } >> "$GITHUB_STEP_SUMMARY"
-          grep -q '^e2e: passed' e2e-out/e2e-offline.txt
-          grep -q '^e2e: passed' e2e-out/e2e-lite.txt
-          node scripts/lag-bench.mjs --report e2e-out/lag/old.json e2e-out/lag/new.json --check
-          node scripts/bot-timing.mjs --report e2e-out/timing/old.json e2e-out/timing/new.json --check
+          # Every check runs and prints its table here too; the step fails after them if one failed.
+          failed=0
+          for f in offline lite; do
+            if grep -q '^e2e: passed' "e2e-out/e2e-$f.txt"; then echo "e2e $f: passed"; else echo "e2e $f: failed"; grep -E '^(FAIL|device:)' "e2e-out/e2e-$f.txt" || true; failed=1; fi
+          done
+          echo "== History steps and frames, old head 40b916e against this head"
+          node scripts/lag-bench.mjs --report e2e-out/lag/old.json e2e-out/lag/new.json --check || failed=1
+          echo "== Bot replies, old head 40b916e against this head"
+          node scripts/bot-timing.mjs --report e2e-out/timing/old.json e2e-out/timing/new.json --check || failed=1
+          exit $failed
 
       - uses: actions/upload-artifact@v4
         if: always()
