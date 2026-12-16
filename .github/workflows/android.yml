@@ -369,9 +369,14 @@ jobs:
       # Each part runs on an emulator of its own, started fresh: the long
       # timing runs used to share one emulator with the end-to-end tests, and
       # that emulator went away during them (runs 49638918430, 49659696026).
-      # A timing run whose emulator goes away runs once more on a new one. The
-      # timing emulators run without Vulkan (-feature -Vulkan): the WebView
-      # draws with OpenGL ES through the emulator's SwiftShader.
+      # A timing run whose emulator goes away runs once more on a new one. All
+      # emulators run without Vulkan (-feature -Vulkan): the WebView draws with
+      # OpenGL ES through the emulator's SwiftShader. With Vulkan on, the
+      # emulator process itself ended during the end-to-end tests (after
+      # "ERROR | bad color buffer handle" from its gfxstream renderer; runs
+      # 49638918430, 49659696026, 49740321821 on API 34), and the test then
+      # waited 30 s for the board's bounding box from a WebView that was gone.
+      # The timing emulators, without Vulkan, ran 10 minutes each without that.
       - name: Play on the emulator
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
@@ -383,7 +388,7 @@ jobs:
           ram-size: 4096M
           cores: 4
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim -no-snapshot
           script: |
             mkdir -p e2e-out/offline e2e-out/lite
             sleep 60
@@ -494,6 +499,13 @@ jobs:
           free -m
           df -h /
           sudo dmesg | grep -iE 'out of memory|oom|killed process|qemu' | tail -20 || true
+          # The emulator keeps its own crash reports ("Storing crashdata in" at its start).
+          if ls -d /tmp/android-runner/emu-crash* > /dev/null 2>&1; then
+            mkdir -p e2e-out/emulator-crash
+            for d in /tmp/android-runner/emu-crash*; do echo "== $d"; find "$d" -type f -printf '%TT %s %p\n' | tail -20; cp -r "$d" e2e-out/emulator-crash/ || true; done
+          else
+            echo "no emulator crash reports"
+          fi
 
       - name: Job summary
         if: always()

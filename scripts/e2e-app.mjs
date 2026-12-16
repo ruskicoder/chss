@@ -107,8 +107,32 @@ page.on('response', (r) => {
   if (r.status() >= 400) logs.push(`[http ${r.status()}] ${r.url()}`);
 });
 if (!args.android) page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
-page.on('crash', () => logs.push('[crash] the page crashed'));
+page.on('crash', () => logs.push(`[crash] the page crashed, ${at()}`));
 const step = (what) => console.log(`- ${what}`);
+
+/**
+ * Android, after a failure: whether the device still answers adb, and whether
+ * the app's process is still there. A locator that times out because the
+ * emulator went away says so here, not only "Timeout 30000ms exceeded".
+ */
+async function deviceCheck() {
+  const { execFile } = await import('node:child_process');
+  const adb = (cmd, ms = 10_000) =>
+    new Promise((resolve) =>
+      execFile('adb', ['-s', device.serial(), ...cmd], { timeout: ms }, (err, out) =>
+        resolve(err ? { ok: false, text: err.killed ? `no answer in ${ms / 1000} s` : String(err.message).split('\n')[0] } : { ok: true, text: String(out).trim() }),
+      ),
+    );
+  const state = await adb(['get-state']);
+  if (!state.ok || state.text !== 'device') {
+    return `the emulator stopped answering adb (get-state: ${state.text}): the device went away, not the app`;
+  }
+  const pid = await adb(['shell', 'pidof', args.android]);
+  const app = pid.ok && pid.text ? `the app runs as process ${pid.text}${lastPid > 0 ? ` (its WebView was process ${lastPid})` : ''}` : 'the app process is gone';
+  const crash = await adb(['logcat', '-d', '-b', 'crash', '-t', '20']);
+  const crashes = crash.ok ? crash.text.split('\n').filter((l) => l && !l.startsWith('-----')) : [];
+  return `the device answers adb; ${app}${crashes.length ? `; crash log:\n  ${crashes.join('\n  ')}` : '; the crash log is empty'}`;
+}
 
 // Every text the human model box shows, to see whether a download was shown.
 async function watchMaiaBox() {
@@ -427,6 +451,7 @@ try {
     }))
     .catch((e) => `page not reachable: ${e.message.split('\n')[0]}`);
   console.log('page state:', JSON.stringify(state));
+  if (args.android) console.log(`device: ${await deviceCheck().catch((e) => `no check (${e.message.split('\n')[0]})`)}`);
   console.log(`last console lines:\n  ${logs.slice(-30).join('\n  ')}`);
   await screenshot('error.png').catch(() => undefined);
 }
